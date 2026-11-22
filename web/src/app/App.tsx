@@ -7,7 +7,7 @@ import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
 import { session } from '../lib/session'
 import CustomerQuotationScreen from '../screens/CustomerQuotationScreen'
-import FollowUpScreen from '../screens/FollowUpScreen'
+import RemindersScreen from '../screens/RemindersScreen'
 import OrderDeskScreen from '../screens/OrderDeskScreen'
 import OrdersScreen from '../screens/OrdersScreen'
 import OverviewScreen from '../screens/OverviewScreen'
@@ -84,7 +84,8 @@ function TheShopsOwnScreens() {
             screen the shop opens in the morning. The orders list used to be
             here only because it was the one screen that existed. */}
         <Route path="/" element={<OverviewScreen />} />
-        <Route path="/follow-up" element={<FollowUpScreen />} />
+        <Route path="/reminders" element={<RemindersScreen />} />
+        <Route path="/follow-up" element={<Navigate to="/reminders" replace />} />
         <Route path="/orders" element={<OrdersScreen />} />
         {/* The order opens as a panel over the list, with the list still
             behind it, so closing it puts you back where you were. The address

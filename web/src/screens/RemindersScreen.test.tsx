@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
-import FollowUpScreen from './FollowUpScreen'
+import RemindersScreen from './RemindersScreen'
 
 /**
  * What needs chasing.
@@ -17,13 +17,13 @@ function show(today = new Date(2026, 10, 4)) {
   return render(
     <QueryClientProvider client={queries}>
       <MemoryRouter>
-        <FollowUpScreen today={today} />
+        <RemindersScreen today={today} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-describe('follow up', () => {
+describe('reminders', () => {
   it('shows a card for an order sent and not answered', async () => {
     show()
 

@@ -95,7 +95,7 @@ function whatsApp(phone: string): string {
   return `https://wa.me/${international}`
 }
 
-export default function FollowUpScreen({ today = new Date() }: { today?: Date }) {
+export default function RemindersScreen({ today = new Date() }: { today?: Date }) {
   const goTo = useNavigate()
   const [narrow, setNarrow] = useState<Narrow>('all')
   const [looking, setLooking] = useState('')
@@ -151,7 +151,7 @@ export default function FollowUpScreen({ today = new Date() }: { today?: Date })
     <>
       <PageHead
         icon={BellRing}
-        title="Follow up"
+        title="Reminders"
         what="Orders waiting on a customer, and orders past their date."
         actions={
           <button

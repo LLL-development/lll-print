@@ -41,7 +41,7 @@ const destinations: {
   to?: string
 }[] = [
   { name: 'Overview', what: 'What is waiting this morning', icon: LayoutDashboard, to: '/' },
-  { name: 'Follow up', what: 'Customers who have not answered', icon: BellRing, to: '/follow-up' },
+  { name: 'Reminders', what: 'Customers who have not answered', icon: BellRing, to: '/reminders' },
   { name: 'Jobs', what: 'Shirts being made', icon: Hammer },
   { name: 'Orders', what: 'Quotations and invoices', icon: FileText, to: '/orders' },
   { name: 'Contacts', what: 'The people the shop sells to', icon: Contact },

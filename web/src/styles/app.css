@@ -1565,7 +1565,7 @@ ul.plain {
   color: var(--ink-3);
 }
 
-/* Matches an anchor as well as a button: on Follow up the WhatsApp action is
+/* Matches an anchor as well as a button: on Reminders the WhatsApp action is
    a real link, because it leaves the page. */
 .plain {
   display: inline-flex;
@@ -1588,7 +1588,7 @@ ul.plain {
 }
 
 /* ============================================================
-   Follow up: what needs chasing
+   Reminders: what needs chasing
    ============================================================ */
 
 /* The numbers on this page read figure first, in a coloured circle, with the
