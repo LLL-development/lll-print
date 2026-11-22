@@ -6,7 +6,7 @@ import type {
   Line,
   Order,
   SignedIn,
-} from './types'
+} from '../types'
 import { RefusedByTheServer } from './server'
 
 /**

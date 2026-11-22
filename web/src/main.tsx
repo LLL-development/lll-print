@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import DeskApp from './DeskApp'
+import App from './app/App'
 
 createRoot(document.getElementById('desk')!).render(
   <StrictMode>
-    <DeskApp />
+    <App />
   </StrictMode>,
 )

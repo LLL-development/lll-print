@@ -12,8 +12,8 @@ import {
   Printer,
 } from 'lucide-react'
 
-import { Counter, Counters, PageHead } from '../components/Frame'
-import { data } from '../data/source'
+import { Counter, Counters, PageHead } from '../components/layout/Frame'
+import { data } from '../lib/api/source'
 
 /**
  * The first screen of the morning, built to the shape of the reference's own

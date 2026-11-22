@@ -1,4 +1,4 @@
-import type { Account } from './data/types'
+import type { Account } from './types'
 
 /**
  * Who is signed in, for as long as this tab is open.

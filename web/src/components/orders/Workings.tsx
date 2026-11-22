@@ -1,5 +1,5 @@
-import { ringgit } from '../data/money'
-import type { Line } from '../data/types'
+import { ringgit } from '../../lib/money'
+import type { Line } from '../../lib/types'
 
 /**
  * The working out behind the total (FR-1.7).

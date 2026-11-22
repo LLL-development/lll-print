@@ -7,7 +7,7 @@ import type {
   Refusal,
   SignedIn,
   TypedOrder,
-} from './types'
+} from '../types'
 
 /**
  * Talking to the real server.

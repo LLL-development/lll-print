@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 
-import SizeGrid from '../components/SizeGrid'
-import Workings from '../components/Workings'
-import { ringgit } from '../data/money'
-import { data } from '../data/source'
+import SizeGrid from '../components/orders/SizeGrid'
+import Workings from '../components/orders/Workings'
+import { ringgit } from '../lib/money'
+import { data } from '../lib/api/source'
 
 /**
  * What the customer sees when they open the link Admin sent them (FR-2.4).

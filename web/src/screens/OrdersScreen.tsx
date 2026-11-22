@@ -4,10 +4,10 @@ import { useNavigate } from 'react-router-dom'
 
 import { FileText, Inbox, Plus, Search } from 'lucide-react'
 
-import { PageHead } from '../components/Frame'
-import { ringgit } from '../data/money'
-import { data } from '../data/source'
-import type { Order, OrderState } from '../data/types'
+import { PageHead } from '../components/layout/Frame'
+import { ringgit } from '../lib/money'
+import { data } from '../lib/api/source'
+import type { Order, OrderState } from '../lib/types'
 
 /**
  * The orders, newest first (FR-1.2, FR-14).

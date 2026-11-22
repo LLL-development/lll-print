@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom'
 
 import { BellRing, CheckCircle2, MessageCircle, RefreshCw, Search } from 'lucide-react'
 
-import { Alert, Alerts, Chip, Chips, PageHead } from '../components/Frame'
-import { data } from '../data/source'
-import type { Customer, Order } from '../data/types'
+import { Alert, Alerts, Chip, Chips, PageHead } from '../components/layout/Frame'
+import { data } from '../lib/api/source'
+import type { Customer, Order } from '../lib/types'
 
 /**
  * What needs chasing.

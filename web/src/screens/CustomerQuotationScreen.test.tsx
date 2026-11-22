@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import CustomerQuotationScreen from './CustomerQuotationScreen'
-import { sampleLink } from '../data/demo'
+import { sampleLink } from '../lib/api/demo'
 
 /**
  * The page a customer opens from the link.

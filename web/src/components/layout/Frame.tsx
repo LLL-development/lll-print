@@ -10,7 +10,7 @@ import {
   LogOut,
 } from 'lucide-react'
 
-import type { Account } from '../data/types'
+import type { Account } from '../../lib/types'
 
 /**
  * The frame every screen of the order desk sits inside.

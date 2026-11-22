@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Building2 } from 'lucide-react'
 
-import { data, runningOnSampleData } from '../data/source'
-import type { Account } from '../data/types'
-import { session } from '../session'
+import { data, runningOnSampleData } from '../lib/api/source'
+import type { Account } from '../lib/types'
+import { session } from '../lib/session'
 
 /**
  * Signing in (FR-10, SEC-1).
