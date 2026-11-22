@@ -49,17 +49,19 @@ describe('AppShell layout component', () => {
     renderAppShell()
     const nav = screen.getByRole('navigation', { name: /desktop primary navigation/i })
     expect(nav).toBeInTheDocument()
+    expect(within(nav).getByRole('button', { name: /overview/i })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /contacts/i })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /quotations/i })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: /print jobs/i })).toBeInTheDocument()
   })
 
-  it('renders the 3-item mobile bottom navigation bar', () => {
+  it('renders the 4-item mobile bottom navigation bar', () => {
     renderAppShell()
     const bottomNav = screen.getByRole('navigation', { name: /bottom navigation/i })
     expect(bottomNav).toBeInTheDocument()
     const buttons = bottomNav.querySelectorAll('button')
-    expect(buttons.length).toBe(3)
+    expect(buttons.length).toBe(4)
+    expect(within(bottomNav).getByRole('button', { name: /overview/i })).toBeInTheDocument()
     expect(within(bottomNav).getByRole('button', { name: /contacts/i })).toBeInTheDocument()
   })
 
@@ -108,7 +110,7 @@ describe('AppShell layout component', () => {
 
     // Navigate to /overview
     fireEvent.click(screen.getByTestId('nav-overview'))
-    expect(screen.getByText('Production overview')).toBeInTheDocument()
+    expect(screen.getByText('Your workspace at a glance.')).toBeInTheDocument()
     expect(screen.queryByText('Plan, track, and complete every customer order.')).not.toBeInTheDocument()
 
     // Navigate back to /jobs

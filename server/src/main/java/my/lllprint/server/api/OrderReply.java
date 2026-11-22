@@ -22,6 +22,7 @@ public record OrderReply(
 		Long contactId,
 		String customerName,
 		LocalDate dateWanted,
+		LocalDate validUntil,
 		String sourceNote,
 		long pieces,
 		long basePricePerPieceSen,
@@ -32,6 +33,8 @@ public record OrderReply(
 		List<Specification> specifications,
 		List<GarmentGroup> garmentGroups,
 		List<Charge> charges,
+		/** The customer's link once it is sent, for Admin to copy and send (FR-2.4). */
+		String publicToken,
 		Long version) {
 
 	/** One line of the working out: what it is, how many, the price each, the result. */
@@ -86,6 +89,7 @@ public record OrderReply(
 				quotation.contactId(),
 				quotation.customerName(),
 				quotation.dateWanted(),
+				quotation.validUntil(),
 				quotation.sourceNote(),
 				saved.workings().pieces(),
 				quotation.pricePerPieceSen(),
@@ -96,6 +100,7 @@ public record OrderReply(
 				specifications,
 				groups,
 				charges,
+				quotation.publicToken(),
 				quotation.version());
 	}
 
@@ -116,9 +121,10 @@ public record OrderReply(
 	/** Used by the list, where the levels and the working out are not wanted. */
 	public static OrderReply summaryOf(my.lllprint.server.order.Quotation quotation) {
 		return new OrderReply(quotation.id(), quotation.number(), quotation.state().code(), quotation.jobTitle(),
-				quotation.contactId(), quotation.customerName(), quotation.dateWanted(), quotation.sourceNote(),
-				0, quotation.pricePerPieceSen(), quotation.itemSubtotalSen(), quotation.shippingChargeSen(),
-				quotation.grandTotalSen(), List.of(), List.of(), List.of(), List.of(), quotation.version());
+				quotation.contactId(), quotation.customerName(), quotation.dateWanted(), quotation.validUntil(),
+				quotation.sourceNote(), 0, quotation.pricePerPieceSen(), quotation.itemSubtotalSen(),
+				quotation.shippingChargeSen(), quotation.grandTotalSen(), List.of(), List.of(), List.of(),
+				List.of(), quotation.publicToken(), quotation.version());
 	}
 
 }

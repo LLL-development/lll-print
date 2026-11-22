@@ -83,6 +83,35 @@ public class Quotation {
 	@Column(name = "grand_total_sen", nullable = false)
 	private long grandTotalSen;
 
+	/**
+	 * The customer's link, set when the quotation is sent (FR-2.4, SEC-5).
+	 *
+	 * <p>A long random value with no relation to {@code Q-0001}, so counting up
+	 * from one order to the next reaches nothing. Clearing it kills the link and
+	 * leaves the quotation itself untouched.
+	 */
+	@Column(name = "public_token", length = 64)
+	private String publicToken;
+
+	@Column(name = "sent_at")
+	private Instant sentAt;
+
+	/** The only thing that marks agreement (FR-2.5). */
+	@Column(name = "agreed_at")
+	private Instant agreedAt;
+
+	@Column(name = "cancelled_at")
+	private Instant cancelledAt;
+
+	@Column(name = "cancel_reason", length = 500)
+	private String cancelReason;
+
+	@Column(name = "revision_of")
+	private Long revisionOf;
+
+	@Column(name = "replaced_by")
+	private Long replacedBy;
+
 	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)
 	private Instant createdAt;
 
@@ -125,8 +154,32 @@ public class Quotation {
 		this.grandTotalSen = grandTotalSen;
 	}
 
+	/**
+	 * Sends it: the validity date is set, the customer's link is made, and from
+	 * here the priced columns are frozen (FR-2.3, FR-2.4, SEC-9a).
+	 *
+	 * <p>Whether this is allowed at all is decided before this is called. This
+	 * only writes it.
+	 */
+	public void sent(LocalDate validUntil, String publicToken, Instant at) {
+		this.state = QuotationState.SENT;
+		this.validUntil = validUntil;
+		this.publicToken = publicToken;
+		this.sentAt = at;
+	}
+
 	public boolean isDraft() {
 		return state == QuotationState.DRAFT;
+	}
+
+	/**
+	 * Whether its prices are no longer offered (FR-2.3).
+	 *
+	 * <p>Passing the date never deletes or changes anything. The customer's copy
+	 * still answers and says plainly that it has passed.
+	 */
+	public boolean hasPassedItsValidityDate(LocalDate today) {
+		return validUntil != null && today.isAfter(validUntil);
 	}
 
 	public Long id() {
@@ -195,6 +248,34 @@ public class Quotation {
 
 	public long grandTotalSen() {
 		return grandTotalSen;
+	}
+
+	public String publicToken() {
+		return publicToken;
+	}
+
+	public Instant sentAt() {
+		return sentAt;
+	}
+
+	public Instant agreedAt() {
+		return agreedAt;
+	}
+
+	public Instant cancelledAt() {
+		return cancelledAt;
+	}
+
+	public String cancelReason() {
+		return cancelReason;
+	}
+
+	public Long revisionOf() {
+		return revisionOf;
+	}
+
+	public Long replacedBy() {
+		return replacedBy;
 	}
 
 	public Instant createdAt() {

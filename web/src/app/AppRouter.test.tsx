@@ -20,7 +20,7 @@ describe('application routes and navigation destinations', () => {
     expect(resolveDestination('/overview')).toBe('overview')
     expect(resolveDestination('/')).toBe('overview')
     expect(resolveDestination('/quotations')).toBe('quotations')
-    expect(resolveDestination('/documents')).toBe('quotations')
+    expect(resolveDestination('/documents')).toBe('overview')
     expect(resolveDestination('/jobs')).toBe('jobs')
     expect(resolveDestination('/billing')).toBe('billing')
     expect(resolveDestination('/more')).toBe('more')

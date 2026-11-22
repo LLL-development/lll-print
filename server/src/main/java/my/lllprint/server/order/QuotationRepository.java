@@ -12,4 +12,14 @@ public interface QuotationRepository extends JpaRepository<Quotation, Long> {
 
 	List<Quotation> findByShopIdOrderByIdDesc(Long shopId);
 
+	/**
+	 * The one lookup in the whole server that does not name the shop, because
+	 * the customer's link is not signed in and names no shop (SEC-5).
+	 *
+	 * <p>The token is the authority on its own: it is long and random, it bears
+	 * no relation to {@code Q-0001}, and it reaches exactly one quotation. The
+	 * shop comes off the row that is found.
+	 */
+	Optional<Quotation> findByPublicToken(String publicToken);
+
 }

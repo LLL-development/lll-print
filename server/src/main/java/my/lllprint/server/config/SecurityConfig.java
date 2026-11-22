@@ -2,6 +2,8 @@ package my.lllprint.server.config;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -12,6 +14,7 @@ import my.lllprint.server.api.RefusalReply;
 import my.lllprint.server.api.TokenFilter;
 import my.lllprint.server.identity.SignInSettings;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +28,9 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * How a request is let in at all.
@@ -40,8 +46,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain api(HttpSecurity http, TokenFilter tokens, ObjectMapper json) throws Exception {
+	SecurityFilterChain api(HttpSecurity http, TokenFilter tokens, ObjectMapper json,
+			CorsConfigurationSource screensAllowedToCall) throws Exception {
 		return http
+				.cors(cors -> cors.configurationSource(screensAllowedToCall))
 				// There is no cookie and no browser session, so there is nothing for a
 				// cross-site form to ride on. The token is sent deliberately by our own
 				// screens on every request.
@@ -59,6 +67,31 @@ public class SecurityConfig {
 						.authenticationEntryPoint(refusalEntryPoint(json))
 						.accessDeniedHandler(refusalDeniedHandler(json)))
 				.build();
+	}
+
+	/**
+	 * Which addresses the screens may call the server from.
+	 *
+	 * <p>The screens are served from their own address, so without this a
+	 * browser refuses to let them call the server at all. The list is
+	 * configuration rather than code, because the development address and the
+	 * published one are different and neither belongs in a Java file.
+	 *
+	 * <p>No cookie is ever sent, so credentials stay switched off: the token
+	 * travels in the Authorization header, deliberately, on each request.
+	 */
+	@Bean
+	CorsConfigurationSource screensAllowedToCall(
+			@Value("${lllprint.screens.allowed-origins}") List<String> origins) {
+		CorsConfiguration allowed = new CorsConfiguration();
+		allowed.setAllowedOrigins(origins);
+		allowed.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		allowed.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+		allowed.setMaxAge(Duration.ofHours(1));
+
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/api/**", allowed);
+		return source;
 	}
 
 	/** Hashed with bcrypt, and never readable back (SEC-6). */

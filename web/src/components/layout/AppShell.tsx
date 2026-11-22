@@ -14,6 +14,7 @@ interface SidebarItem {
 }
 
 const SIDEBAR_ITEMS: SidebarItem[] = [
+  { key: 'overview', label: 'Overview', path: '/overview', icon: '🏠' },
   { key: 'contacts', label: 'Contacts', path: '/contacts', icon: '📇' },
   { key: 'quotations', label: 'Quotations', path: '/quotations', icon: '▤' },
   { key: 'jobs', label: 'Print Jobs', path: '/jobs', icon: '▣' },
@@ -25,8 +26,8 @@ export default function AppShell({ children }: { children?: ReactNode }) {
   const { toast, guardedRun } = useSyntheticStore()
 
   function isActive(item: SidebarItem): boolean {
-    if (item.key === 'quotations') {
-      return location.pathname === '/quotations' || location.pathname === '/'
+    if (item.key === 'overview') {
+      return location.pathname === '/overview' || location.pathname === '/'
     }
     return location.pathname.startsWith(item.path)
   }

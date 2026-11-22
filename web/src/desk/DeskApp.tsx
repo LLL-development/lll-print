@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
+
+import { Frame } from './components/Frame'
+import { data, runningOnSampleData } from './data/source'
+import type { Account } from './data/types'
+import { session } from './session'
+import CustomerQuotationScreen from './screens/CustomerQuotationScreen'
+import FollowUpScreen from './screens/FollowUpScreen'
+import OrderDeskScreen from './screens/OrderDeskScreen'
+import OrdersScreen from './screens/OrdersScreen'
+import OverviewScreen from './screens/OverviewScreen'
+import SignInScreen from './screens/SignInScreen'
+import './desk.css'
+
+/**
+ * The order desk: the shop's own screens, talking to the real server.
+ *
+ * <p>Built fresh rather than grown out of the earlier prototype, which ran on
+ * made-up data held in the browser.
+ *
+ * <p>Addresses are kept after the `#` so that the published site needs no
+ * redirect rules to let somebody open a link straight to one page.
+ */
+
+const queries = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // An order's total is the server's answer, not something to keep showing
+      // from memory while it may have moved on.
+      staleTime: 10_000,
+      retry: false,
+      refetchOnWindowFocus: false,
+    },
+  },
+})
+
+export default function DeskApp() {
+  return (
+    <QueryClientProvider client={queries}>
+      <HashRouter>
+        <Routes>
+          {/* The customer's own page. No sign in, and nothing else reachable from it. */}
+          <Route path="/q/:token" element={<CustomerPage />} />
+          <Route path="/*" element={<TheShopsOwnScreens />} />
+        </Routes>
+      </HashRouter>
+    </QueryClientProvider>
+  )
+}
+
+function CustomerPage() {
+  const { token } = useParams()
+  return <CustomerQuotationScreen token={token ?? ''} />
+}
+
+function TheShopsOwnScreens() {
+  const [account, setAccount] = useState<Account | null>(() => session.account())
+
+  if (account === null) {
+    return <SignInScreen onSignedIn={setAccount} />
+  }
+
+  async function signOut() {
+    try {
+      await data.signOut()
+    }
+    catch {
+      // Even if the server cannot be reached, this browser stops holding it.
+    }
+    session.ended()
+    setAccount(null)
+  }
+
+  return (
+    <Frame
+      account={account}
+      onSignOut={() => void signOut()}
+      banner={runningOnSampleData ? <SampleNotice /> : undefined}
+    >
+      <Routes>
+        {/* Signing in lands on Overview, which is the top of the menu and the
+            screen the shop opens in the morning. The orders list used to be
+            here only because it was the one screen that existed. */}
+        <Route path="/" element={<OverviewScreen />} />
+        <Route path="/follow-up" element={<FollowUpScreen />} />
+        <Route path="/orders" element={<OrdersScreen />} />
+        {/* The order opens as a panel over the list, with the list still
+            behind it, so closing it puts you back where you were. The address
+            still names the order, so a link straight to one still works. */}
+        <Route
+          path="/orders/:id"
+          element={<><OrdersScreen /><OrderPage /></>}
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Frame>
+  )
+}
+
+function OrderPage() {
+  const { id } = useParams()
+  const orderId = Number(id)
+  if (!Number.isFinite(orderId)) {
+    return <Navigate to="/" replace />
+  }
+  return <OrderDeskScreen orderId={orderId} />
+}
+
+function SampleNotice() {
+  return (
+    <p className="notice notice-sample">
+      <strong>Sample data.</strong> No server is connected, so this shows a made-up order and
+      nothing can be saved. The real order desk runs against the shop&rsquo;s own server.
+    </p>
+  )
+}

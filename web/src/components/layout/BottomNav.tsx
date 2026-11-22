@@ -9,6 +9,7 @@ interface BottomNavItem {
 }
 
 const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
+  { key: 'overview', label: 'Overview', path: '/overview', icon: '🏠' },
   { key: 'contacts', label: 'Contacts', path: '/contacts', icon: '📇' },
   { key: 'quotations', label: 'Quotations', path: '/quotations', icon: '▤' },
   { key: 'jobs', label: 'Print Jobs', path: '/jobs', icon: '▣' },
@@ -20,8 +21,8 @@ export default function BottomNav() {
   const { guardedRun } = useSyntheticStore()
 
   function isActive(item: BottomNavItem): boolean {
-    if (item.key === 'quotations') {
-      return location.pathname === '/quotations' || location.pathname === '/'
+    if (item.key === 'overview') {
+      return location.pathname === '/overview' || location.pathname === '/'
     }
     return location.pathname.startsWith(item.path)
   }

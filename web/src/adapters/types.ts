@@ -58,6 +58,8 @@ export interface T2FoundationAdapter {
   getJob(id: string): JobView | undefined
   listJobs(filters?: { status?: 'All' | JobStatus; query?: string }): JobView[]
   listJobActivity(id: string, page?: { limit?: number; cursor?: string }): Page<ActivityEntry>
+  /** Lists the most recent activity across all entities. Limit defaults to 10. */
+  listRecentActivity(limit?: number): ActivityEntry[]
 
   // Foundation supporting entity queries
   addContact(contact: Omit<Contact, 'id'>): Contact

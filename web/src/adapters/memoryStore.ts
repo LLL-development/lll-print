@@ -713,6 +713,10 @@ export class MemoryStore implements T2FoundationAdapter {
     return paginate(items, `jobActivity:${id}`, page)
   }
 
+  listRecentActivity(limit = 10): ActivityEntry[] {
+    return this.activities.slice(0, limit).map((a) => deepClone(a))
+  }
+
   // --- Supporting Entities ---
 
   addContact(contact: Omit<Contact, 'id'>): Contact {

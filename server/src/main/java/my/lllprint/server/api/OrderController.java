@@ -1,9 +1,11 @@
 package my.lllprint.server.api;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import my.lllprint.server.order.OrderService;
@@ -71,8 +73,24 @@ public class OrderController {
 		return OrderReply.of(orders.save(current.requireAdmin(), id, typed));
 	}
 
+	/**
+	 * Sends it: sets the validity date, makes the customer's link, and freezes
+	 * what the customer was shown (FR-2.3, FR-2.4, SEC-9a).
+	 *
+	 * <p>The server sends nothing itself. It replies with the link, and Admin
+	 * copies it and sends it to the customer (FR-2.4).
+	 */
+	@PostMapping("/{id}/send")
+	public OrderReply send(@PathVariable Long id, @Valid @RequestBody Send request) {
+		return OrderReply.of(orders.send(current.requireAdmin(), id, request.validUntil()));
+	}
+
 	/** All that is needed to start: what the order is called (FR-1.2). */
 	public record StartOrder(@NotBlank(message = "Type the job title.") @Size(max = 200) String jobTitle) {
+	}
+
+	/** The last day these prices are offered (FR-2.3). */
+	public record Send(@NotNull(message = "Choose the last day this quotation is good for.") LocalDate validUntil) {
 	}
 
 }

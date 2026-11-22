@@ -1,0 +1,275 @@
+import type {
+  CatalogueOption,
+  CustomerQuotation,
+  Customer,
+  GarmentGroup,
+  Line,
+  Order,
+  SignedIn,
+} from './types'
+import { RefusedByTheServer } from './server'
+
+/**
+ * Sample data, for the published site where there is no server.
+ *
+ * <p>It is a made-up order, already typed and already sent, so the screens can
+ * be clicked through and read by anybody with the link. No real customer and
+ * no real job appears here.
+ *
+ * <p>**It never does arithmetic.** Every figure here is a literal copied from
+ * what the real server worked out and what the tests check. Working a total out in the browser is the one thing this system's
+ * design forbids, so a sample that calculated its own totals could drift away
+ * from the truth and nobody would notice. Nothing can be saved here either;
+ * saving asks for the real server and says so.
+ */
+
+const SENT_LINK = 'sample-link-not-a-real-one'
+
+export const sampleLink = SENT_LINK
+
+const options: CatalogueOption[] = [
+  opt(1, 'material', 'EYELAT 170gsm', 2800, 'piece', 1),
+  opt(2, 'material', 'EYELAT 150gsm', 2400, 'piece', 2),
+  opt(3, 'printing_method', 'Sublimation', 200, 'piece', 1),
+  opt(4, 'printing_method', 'Silkscreen', 150, 'piece', 2),
+  opt(5, 'neck', 'Roundneck', 0, 'piece', 1),
+  opt(6, 'neck', 'Collar Zip', 300, 'piece', 2),
+  opt(7, 'neck', 'Polo', 400, 'piece', 3),
+  opt(8, 'sleeve', 'Short sleeve', 0, 'piece', 1),
+  opt(9, 'sleeve', 'Long sleeve', 400, 'order', 2),
+  opt(10, 'size', 'S', 0, 'piece', 1),
+  opt(11, 'size', 'M', 0, 'piece', 2),
+  opt(12, 'size', 'L', 0, 'piece', 3),
+  opt(13, 'size', 'XL', 0, 'piece', 4),
+  opt(14, 'size', 'Kids', -200, 'piece', 5),
+]
+
+function opt(
+  id: number,
+  kind: string,
+  name: string,
+  standardPriceSen: number,
+  chargedPer: 'piece' | 'order',
+  sortOrder: number,
+): CatalogueOption {
+  return { id, kind, name, standardPriceSen, chargedPer, offered: true, sortOrder, version: 0 }
+}
+
+const customers: Customer[] = [
+  { id: 1, name: 'Kelab Sukan Seri Indah', phone: '0123456789', email: null, address: null },
+  { id: 2, name: 'Sekolah Kebangsaan Losong', phone: '0987654321', email: null, address: null },
+]
+
+/** The five garment groups and twenty size entries of the real order. */
+const groupsOnTheOrder: { neck: string; sleeve: string; counts: number[] }[] = [
+  { neck: 'Collar Zip', sleeve: 'Long sleeve', counts: [3, 4, 2, 1] },
+  { neck: 'Roundneck', sleeve: 'Long sleeve', counts: [2, 5, 3, 1] },
+  { neck: 'Roundneck', sleeve: 'Short sleeve', counts: [3, 4, 3, 1] },
+  { neck: 'Roundneck', sleeve: 'Short sleeve', counts: [2, 5, 3, 1] },
+  { neck: 'Roundneck', sleeve: 'Short sleeve', counts: [3, 5, 3, 1] },
+]
+
+const SIZE_NAMES = ['S', 'M', 'L', 'XL']
+
+/** Which catalogue option each name is, so the order form shows what was chosen. */
+const NECK_IDS: Record<string, number> = { Roundneck: 5, 'Collar Zip': 6, Polo: 7 }
+const SLEEVE_IDS: Record<string, number> = { 'Short sleeve': 8, 'Long sleeve': 9 }
+const SIZE_IDS: Record<string, number> = { S: 10, M: 11, L: 12, XL: 13, Kids: 14 }
+
+function garmentGroups(): GarmentGroup[] {
+  return groupsOnTheOrder.map((group, index) => ({
+    id: index + 1,
+    neck: { catalogueOptionId: NECK_IDS[group.neck] ?? null, name: group.neck, priceSen: group.neck === 'Collar Zip' ? 300 : 0, chargedPer: 'piece' },
+    sleeve: { catalogueOptionId: SLEEVE_IDS[group.sleeve] ?? null, name: group.sleeve, priceSen: group.sleeve === 'Long sleeve' ? 400 : 0, chargedPer: group.sleeve === 'Long sleeve' ? 'order' : 'piece' },
+    note: null,
+    sizes: group.counts.map((quantity, at) => ({
+      id: index * 10 + at + 1,
+      catalogueOptionId: SIZE_IDS[SIZE_NAMES[at]] ?? null,
+      name: SIZE_NAMES[at],
+      priceSen: 0,
+      quantity,
+      note: null,
+    })),
+  }))
+}
+
+/**
+ * The working out, exactly as the server produced it.
+ *
+ * <p>The size lines are every size entry at RM 0.00. A free option is shown at
+ * RM 0.00 rather than hidden, which is a rule of this system, so they are all
+ * here rather than tidied away.
+ */
+function workings(): Line[] {
+  const lines: Line[] = [
+    { part: 'price_per_piece', what: 'EYELAT 170gsm', howMany: 55, eachSen: 2800, amountSen: 154000 },
+    { part: 'specification', what: 'Sublimation', howMany: 55, eachSen: 200, amountSen: 11000 },
+    { part: 'garment_group_option', what: 'Collar Zip', howMany: 10, eachSen: 300, amountSen: 3000 },
+    { part: 'garment_group_option', what: 'Long sleeve', howMany: 1, eachSen: 400, amountSen: 400 },
+  ]
+  for (const group of groupsOnTheOrder) {
+    group.counts.forEach((quantity, at) => {
+      lines.push({
+        part: 'size_option',
+        what: SIZE_NAMES[at],
+        howMany: quantity,
+        eachSen: 0,
+        amountSen: 0,
+      })
+    })
+  }
+  lines.push({ part: 'order_charge', what: 'Artwork setup', howMany: 1, eachSen: 5000, amountSen: 5000 })
+  return lines
+}
+
+const theRealOrder: Order = {
+  id: 1,
+  number: 'Q-0001',
+  state: 'sent',
+  jobTitle: 'Baju Sukan Tahunan',
+  contactId: 1,
+  customerName: 'Kelab Sukan Seri Indah',
+  dateWanted: '2026-10-05',
+  validUntil: '2026-11-15',
+  sourceNote: null,
+  pieces: 55,
+  basePricePerPieceSen: 2800,
+  itemSubtotalSen: 173400,
+  shippingChargeSen: 0,
+  grandTotalSen: 173400,
+  workings: workings(),
+  specifications: [
+    { id: 1, kind: 'material', catalogueOptionId: 1, name: 'EYELAT 170gsm', priceSen: 2800, chargedPer: 'piece' },
+    { id: 2, kind: 'printing_method', catalogueOptionId: 3, name: 'Sublimation', priceSen: 200, chargedPer: 'piece' },
+  ],
+  garmentGroups: garmentGroups(),
+  charges: [{ id: 1, name: 'Artwork setup', amountSen: 5000, chargedPer: 'order' }],
+  publicToken: SENT_LINK,
+  version: 2,
+}
+
+const aDraft: Order = {
+  id: 2,
+  number: 'Q-0002',
+  state: 'draft',
+  jobTitle: 'Baju sukan SK Losong',
+  contactId: 2,
+  customerName: 'Sekolah Kebangsaan Losong',
+  dateWanted: null,
+  validUntil: null,
+  sourceNote: null,
+  pieces: 0,
+  basePricePerPieceSen: 0,
+  itemSubtotalSen: 0,
+  shippingChargeSen: 0,
+  grandTotalSen: 0,
+  workings: [],
+  specifications: [],
+  garmentGroups: [],
+  charges: [],
+  publicToken: null,
+  version: 0,
+}
+
+const orders = [theRealOrder, aDraft]
+
+function onlyTheRealServerCanDoThis(): never {
+  throw new RefusedByTheServer({
+    refusal: 'sample_only',
+    message: 'This is the sample site, so nothing can be saved. The real order desk runs against the server.',
+    fields: {},
+  })
+}
+
+export const sampleData = {
+  readOnly: true,
+
+  async signIn(): Promise<SignedIn> {
+    return {
+      token: 'sample',
+      expiresAt: '2026-11-15T00:00:00Z',
+      account: { id: 1, name: 'Muflih', username: 'admin', role: 'admin', admin: true, grants: [] },
+    }
+  },
+
+  async signOut(): Promise<void> {
+    // Nothing to end: no session was ever started anywhere.
+  },
+
+  async catalogue(): Promise<CatalogueOption[]> {
+    return options
+  },
+
+  async customers(): Promise<Customer[]> {
+    return customers
+  },
+
+  async orders(): Promise<Order[]> {
+    return orders
+  },
+
+  async order(id: number): Promise<Order> {
+    const found = orders.find(order => order.id === id)
+    if (found === undefined) {
+      throw new RefusedByTheServer({ refusal: 'not_found', message: 'No such order.', fields: {} })
+    }
+    return found
+  },
+
+  async startOrder(): Promise<Order> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async saveOrder(): Promise<Order> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async sendOrder(): Promise<Order> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async customerQuotation(token: string): Promise<CustomerQuotation> {
+    if (token !== SENT_LINK) {
+      throw new RefusedByTheServer({
+        refusal: 'not_found',
+        message: 'This link does not open a quotation.',
+        fields: {},
+      })
+    }
+    return {
+      shop: {
+        name: 'LLL Print',
+        registrationNumber: 'SSM sample number',
+        address: 'Kuala Terengganu, Terengganu',
+        phone: '0123456789',
+        email: null,
+        colourDisclaimer: 'Colours may differ slightly from what a screen shows.',
+      },
+      number: theRealOrder.number,
+      jobTitle: theRealOrder.jobTitle,
+      customerName: theRealOrder.customerName,
+      dateWanted: theRealOrder.dateWanted,
+      validUntil: theRealOrder.validUntil,
+      validityDatePassed: false,
+      pieces: theRealOrder.pieces,
+      basePricePerPieceSen: theRealOrder.basePricePerPieceSen,
+      itemSubtotalSen: theRealOrder.itemSubtotalSen,
+      shippingChargeSen: theRealOrder.shippingChargeSen,
+      grandTotalSen: theRealOrder.grandTotalSen,
+      workings: theRealOrder.workings,
+      specifications: theRealOrder.specifications.map(({ kind, name, priceSen, chargedPer }) => ({
+        kind,
+        name,
+        priceSen,
+        chargedPer,
+      })),
+      garmentGroups: theRealOrder.garmentGroups.map(group => ({
+        neck: group.neck === null ? null : { name: group.neck.name, priceSen: group.neck.priceSen, chargedPer: group.neck.chargedPer },
+        sleeve: group.sleeve === null ? null : { name: group.sleeve.name, priceSen: group.sleeve.priceSen, chargedPer: group.sleeve.chargedPer },
+        note: group.note,
+        sizes: group.sizes.map(({ name, priceSen, quantity, note }) => ({ name, priceSen, quantity, note })),
+      })),
+      charges: theRealOrder.charges.map(({ name, amountSen, chargedPer }) => ({ name, amountSen, chargedPer })),
+    }
+  },
+}

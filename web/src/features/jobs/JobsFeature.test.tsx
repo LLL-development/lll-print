@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryStore } from '../../adapters/memoryStore'
 import { SyntheticStoreProvider } from '../../context/SyntheticStoreContext'
@@ -13,9 +14,11 @@ describe('Jobs Feature Interactive Journey (AT-03, AT-06)', () => {
   it('renders JobBoard with desktop and mobile views and supports searching/filtering', () => {
     const jobs = memoryStore.getState().jobs
     render(
-      <SyntheticStoreProvider>
-        <JobBoard jobs={jobs} onSelectJob={() => {}} onNavigateToQuotations={() => {}} />
-      </SyntheticStoreProvider>,
+      <MemoryRouter>
+        <SyntheticStoreProvider>
+          <JobBoard jobs={jobs} onSelectJob={() => {}} onNavigateToQuotations={() => {}} />
+        </SyntheticStoreProvider>
+      </MemoryRouter>
     )
 
     // J-1048 is present

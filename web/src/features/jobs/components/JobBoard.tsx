@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { formatMalaysiaDate } from '../../../lib/formatters'
 import { filterJobs, formatDeliveryLabel, formatJobStatusLabel, formatStageLabel } from '../domain/selectors'
 import type { JobStatus, JobView, Stage } from '../domain/types'
@@ -10,9 +11,12 @@ interface JobBoardProps {
 }
 
 export default function JobBoard({ jobs, onSelectJob, onNavigateToQuotations }: JobBoardProps) {
+  const [searchParams] = useSearchParams()
+  const initialStatus = (searchParams.get('status') as JobStatus) || 'All'
+  const initialStage = (searchParams.get('stage') as Stage) || 'All'
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'All' | JobStatus>('All')
-  const [stageFilter, setStageFilter] = useState<'All' | Stage>('All')
+  const [statusFilter, setStatusFilter] = useState<'All' | JobStatus>(initialStatus)
+  const [stageFilter, setStageFilter] = useState<'All' | Stage>(initialStage)
 
   const filtered = useMemo(
     () => filterJobs(jobs, query, statusFilter, stageFilter),

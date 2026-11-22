@@ -67,6 +67,6 @@ export function resolveDestination(pathname: string): PrimaryDestination {
   if (clean.startsWith('/quotations')) return 'quotations'
   if (clean.startsWith('/jobs')) return 'jobs'
   if (clean.startsWith('/billing')) return 'billing'
-  if (clean.startsWith('/documents')) return 'quotations'
+  if (clean.startsWith('/documents')) return 'overview'
   return 'more'
 }
