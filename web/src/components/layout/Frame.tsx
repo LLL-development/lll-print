@@ -156,37 +156,3 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
     </span>
   )
 }
-
-/**
- * The top of every page: where you are, what it is called, what the page is
- * for, and the buttons that act on it.
- */
-export function PageHead({
-  title,
-  what,
-  crumb,
-  icon: Icon,
-  actions,
-}: {
-  title: string
-  what?: string
-  crumb?: ReactNode
-  icon?: ComponentType<{ size?: number }>
-  actions?: ReactNode
-}) {
-  return (
-    <header className="page-head">
-      <div className="page-named">
-        {Icon !== undefined && (
-          <span className="page-badge" aria-hidden="true"><Icon size={22} /></span>
-        )}
-        <div>
-          {crumb !== undefined && <p className="crumbs">{crumb}</p>}
-          <h1>{title}</h1>
-          {what !== undefined && <p className="page-what">{what}</p>}
-        </div>
-      </div>
-      {actions !== undefined && <div className="page-acts">{actions}</div>}
-    </header>
-  )
-}

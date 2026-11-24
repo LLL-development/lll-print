@@ -6,32 +6,33 @@ import { describe, expect, it } from 'vitest'
 import OrdersScreen from './OrdersScreen'
 
 /**
- * The orders list.
+ * Documents, laid out like canvas-F Orders.html. Quotations only for now.
  *
- * <p>Written after the list was rebuilt as a table, because until then this
- * screen had no tests at all and a whole rewrite of it broke nothing.
+ * <p>The clock is handed in, because whether a quote has expired depends on
+ * the day. The sample quote is valid until 15 November 2026.
  */
-function show() {
+function show(today = new Date(2026, 10, 4)) {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queries}>
       <MemoryRouter>
-        <OrdersScreen />
+        <OrdersScreen today={today} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-describe('the orders list', () => {
-  it('is one table, with a row for each order', async () => {
+const statusBox = () => screen.getByRole('combobox', { name: 'Quote status' })
+
+describe('documents', () => {
+  it('is one table, with a row for each quotation', async () => {
     show()
 
     await screen.findByText('Q-0001')
 
     expect(screen.getAllByRole('table')).toHaveLength(1)
-    // The reference's own column order, slot for slot.
     expect(screen.getAllByRole('columnheader').map(cell => cell.textContent))
-      .toEqual(['Number', 'Date', 'Customer', 'Job', 'Amount', 'Status'])
+      .toEqual(['Doc ID', 'Customer', 'Title', 'Amount', 'Status', 'Actions'])
 
     const rows = screen.getAllByRole('row')
     // The heading row and the two sample orders.
@@ -45,22 +46,44 @@ describe('the orders list', () => {
     expect(sent.getByText('Pending')).toBeInTheDocument()
   })
 
-  it('says where an order has got to in the words a document system uses', async () => {
+  it('shows only what the server can fill today', async () => {
     show()
 
     await screen.findByText('Q-0001')
 
-    // Only inside the table, because the narrowing box offers the same words
-    // as its options.
-    const rows = within(screen.getByRole('table'))
+    // Invoices, the sent date and the print method are not in the list yet.
+    expect(screen.queryByRole('button', { name: /Invoices/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Date' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Service' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Total pieces')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Time' })).not.toBeInTheDocument()
+  })
 
-    // "Being typed" and "Sent to customer" were this project's own invention
-    // and the user did not recognise them. A draft is a draft, and a quotation
-    // waiting on the customer is pending.
-    expect(rows.getByText('Draft')).toBeInTheDocument()
-    expect(rows.getByText('Pending')).toBeInTheDocument()
-    expect(screen.queryByText('Being typed')).not.toBeInTheDocument()
-    expect(screen.queryByText('Sent to customer')).not.toBeInTheDocument()
+  it('adds up the totals the server worked out, quote by quote', async () => {
+    show()
+
+    await screen.findByText('Q-0001')
+
+    const totals = within(screen.getByRole('list', { name: 'Totals' }))
+    const quoted = totals.getByText('Total quoted').closest('li') as HTMLElement
+    const waiting = totals.getByText('Waiting on customer').closest('li') as HTMLElement
+
+    expect(within(quoted).getByText('2 quotes')).toBeInTheDocument()
+    expect(within(quoted).getByText('RM 1,734.00')).toBeInTheDocument()
+    expect(within(waiting).getByText('1 quote')).toBeInTheDocument()
+    expect(within(waiting).getByText('RM 1,734.00')).toBeInTheDocument()
+  })
+
+  it('offers Continue Quote on a draft, and view on a sent quote', async () => {
+    show()
+
+    await screen.findByText('Q-0001')
+
+    const rows = screen.getAllByRole('row')
+    expect(within(rows[1]).getByRole('button', { name: 'View quotation Q-0001' })).toBeInTheDocument()
+    expect(await within(rows[1]).findByRole('link', { name: /WhatsApp/ }))
+      .toHaveAttribute('href', 'https://wa.me/60123456789')
+    expect(within(rows[2]).getByRole('button', { name: 'Continue Quote' })).toBeInTheDocument()
   })
 
   it('narrows to one status, and says so when nothing is left', async () => {
@@ -68,26 +91,37 @@ describe('the orders list', () => {
 
     await screen.findByText('Q-0001')
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Show only one status' }), {
-      target: { value: 'draft' },
-    })
+    fireEvent.change(statusBox(), { target: { value: 'draft' } })
 
     expect(screen.queryByText('Q-0001')).not.toBeInTheDocument()
     expect(screen.getByText('Q-0002')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Show only one status' }), {
-      target: { value: 'cancelled' },
-    })
+    fireEvent.change(statusBox(), { target: { value: 'cancelled' } })
 
-    expect(screen.getByText(/Nothing matches/)).toBeInTheDocument()
+    expect(screen.getByText(/No quotations found/)).toBeInTheDocument()
   })
 
-  it('finds an order by its number, its job or its customer', async () => {
+  it('marks a sent quote as expired once its valid-until day has passed', async () => {
+    show(new Date(2026, 10, 23))
+
+    await screen.findByText('Q-0001')
+
+    const rows = screen.getAllByRole('row')
+    expect(within(rows[1]).getByText('Expired')).toBeInTheDocument()
+    expect(within(rows[1]).queryByText('Pending')).not.toBeInTheDocument()
+
+    fireEvent.change(statusBox(), { target: { value: 'expired' } })
+
+    expect(screen.getByText('Q-0001')).toBeInTheDocument()
+    expect(screen.queryByText('Q-0002')).not.toBeInTheDocument()
+  })
+
+  it('finds a quotation by its number, its title or its customer', async () => {
     show()
 
     await screen.findByText('Q-0001')
 
-    const box = screen.getByRole('searchbox', { name: 'Find an order' })
+    const box = screen.getByRole('searchbox', { name: 'Search documents' })
 
     fireEvent.change(box, { target: { value: 'losong' } })
     expect(screen.getByText('Q-0002')).toBeInTheDocument()
@@ -98,13 +132,11 @@ describe('the orders list', () => {
     expect(screen.queryByText('Q-0002')).not.toBeInTheDocument()
   })
 
-  it('gives a keyboard the number itself to open the order with', async () => {
+  it('gives a keyboard the number itself to open the quotation with', async () => {
     show()
 
     await screen.findByText('Q-0001')
 
-    // The whole row answers a click, which a keyboard cannot reach, so the
-    // number is a real button rather than only text.
     expect(screen.getByRole('button', { name: 'Q-0001' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Q-0002' })).toBeInTheDocument()
   })
@@ -115,11 +147,18 @@ describe('the orders list', () => {
     await screen.findByText('Q-0001')
 
     // The reference opens the form straight away and the job title is a field
-    // inside it. Asking for a name first, on the list, was this project's own
-    // invention.
-    fireEvent.click(screen.getByRole('button', { name: /Start an order/ }))
+    // inside it.
+    fireEvent.click(screen.getByRole('button', { name: /New Quote/ }))
 
     expect(screen.queryByLabelText('What is the order called?')).not.toBeInTheDocument()
     expect(screen.queryByText('What is the order called?')).not.toBeInTheDocument()
+  })
+
+  it('has no em or en dash in its text', async () => {
+    const { container } = show()
+
+    await screen.findByText('Q-0001')
+
+    expect(container.textContent).not.toMatch(/[–—]/)
   })
 })
