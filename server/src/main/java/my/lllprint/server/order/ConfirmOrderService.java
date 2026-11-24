@@ -142,9 +142,16 @@ public class ConfirmOrderService {
 	public record InvoiceRow(Invoice invoice, Job job, String quotationNumber, List<String> services,
 			PaidSoFar paid, List<Payment> payments) {
 
-		/** The deposit is the payment Confirm order recorded, at the very moment the job was made. */
+		/**
+		 * The deposit is the payment Confirm order recorded, at the very moment the job was made.
+		 * Only the first such payment counts, so a later payment recorded within the same
+		 * instant is never mistaken for the deposit.
+		 */
 		public boolean isDeposit(Payment payment) {
-			return payment.recordedAt().equals(job.confirmedAt());
+			return payment.recordedAt().equals(job.confirmedAt()) && payments.stream()
+					.filter(each -> each.recordedAt().equals(job.confirmedAt()))
+					.map(Payment::id).min(Long::compare)
+					.map(first -> first.equals(payment.id())).orElse(false);
 		}
 
 	}
