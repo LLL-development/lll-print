@@ -13,6 +13,7 @@ import { Sheet } from '../components/ui/Sheet'
 import { data } from '../lib/api/source'
 import { whatsAppLink } from '../lib/whatsApp'
 import type { Customer, Order } from '../lib/types'
+import { may, me, seesPrices } from '../lib/access'
 import '../styles/customers.css'
 
 /**
@@ -35,6 +36,11 @@ export default function CustomersScreen() {
   const [refused, setRefused] = useState<string | null>(null)
 
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
+  // Only what this person may do (BUILD_PLAN step 7). History is all money.
+  const canAdd = may(me(), 'customers', 'add')
+  const canEdit = may(me(), 'customers', 'edit')
+  const canQuote = may(me(), 'documents', 'add') && seesPrices(me())
+  const canHistory = seesPrices(me())
 
   const startFor = useMutation({
     mutationFn: async (customer: Customer) => ({ customer, started: await data.startOrder(NEW_QUOTE_TITLE) }),
@@ -59,10 +65,12 @@ export default function CustomersScreen() {
         actions={(
           <div className="pact">
             <SearchField label="Search customers" value={looking} onChange={setLooking} placeholder="Search customers..." />
-            <button type="button" className="primary" onClick={() => setAdding(true)}>
-              <UserPlus size={17} strokeWidth={2.2} aria-hidden="true" />
-              Add Customer
-            </button>
+            {canAdd && (
+              <button type="button" className="primary" onClick={() => setAdding(true)}>
+                <UserPlus size={17} strokeWidth={2.2} aria-hidden="true" />
+                Add Customer
+              </button>
+            )}
           </div>
         )}
       />
@@ -91,9 +99,11 @@ export default function CustomersScreen() {
                 {showing.map(customer => (
                   <tr key={customer.id}>
                     <td className="c-nm">
-                      <button type="button" className="nml" title="Open history" onClick={() => setOpened(customer.id)}>
-                        {customer.name}
-                      </button>
+                      {canHistory ? (
+                        <button type="button" className="nml" title="Open history" onClick={() => setOpened(customer.id)}>
+                          {customer.name}
+                        </button>
+                      ) : <span className="nm">{customer.name}</span>}
                     </td>
                     <td className="c-ph"><span className="ph">{customer.phone ?? ''}</span></td>
                     <td className="c-em">{customer.email ?? ''}</td>
@@ -119,15 +129,17 @@ export default function CustomersScreen() {
                             <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
                           </a>
                         )}
-                        <button
-                          type="button"
-                          className="sbtn"
-                          disabled={startFor.isPending}
-                          onClick={() => startFor.mutate(customer)}
-                        >
-                          New Quote
-                        </button>
-                        <span className="more">
+                        {canQuote && (
+                          <button
+                            type="button"
+                            className="sbtn"
+                            disabled={startFor.isPending}
+                            onClick={() => startFor.mutate(customer)}
+                          >
+                            New Quote
+                          </button>
+                        )}
+                        {canEdit && <span className="more">
                           <button
                             type="button"
                             className="ibtn"
@@ -160,7 +172,7 @@ export default function CustomersScreen() {
                               </button>
                             </div>
                           )}
-                        </span>
+                        </span>}
                       </div>
                     </td>
                   </tr>

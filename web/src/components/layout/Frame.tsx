@@ -8,6 +8,7 @@ import { data } from '../../lib/api/source'
 import { useDismissed } from '../../lib/dismissed'
 import { needsADeadlineReminder, needsAPaymentReminder } from '../../lib/jobs'
 import { needsChasing } from '../../lib/reminders'
+import { mayOpen, roleWord, seesPrices, type Page } from '../../lib/access'
 import type { Account } from '../../lib/types'
 
 /**
@@ -21,20 +22,18 @@ const destinations: {
   name: string
   icon: ComponentType<{ size?: number; strokeWidth?: number }>
   to: string
+  /** The grid's page; the Dashboard has none, everybody sees it. */
+  page?: Page
 }[] = [
   { name: 'Dashboard', icon: LayoutDashboard, to: '/' },
-  { name: 'Reminders', icon: Calendar, to: '/reminders' },
-  { name: 'Print Jobs', icon: Printer, to: '/jobs' },
-  { name: 'Documents', icon: FileText, to: '/orders' },
-  { name: 'Customers', icon: Users, to: '/customers' },
+  { name: 'Reminders', icon: Calendar, to: '/reminders', page: 'reminders' },
+  { name: 'Print Jobs', icon: Printer, to: '/jobs', page: 'print_jobs' },
+  { name: 'Documents', icon: FileText, to: '/orders', page: 'documents' },
+  { name: 'Customers', icon: Users, to: '/customers', page: 'customers' },
 ]
 
 const cmyk = ['var(--cyan)', 'var(--magenta)', 'var(--yellow)']
 
-/** The server stores "admin" or "staff"; the top bar shows it as a word. */
-function roleWord(role: string): string {
-  return role.slice(0, 1).toUpperCase() + role.slice(1)
-}
 
 export function Frame({
   account,
@@ -51,9 +50,15 @@ export function Frame({
 
   // The same list and dismissals the Reminders screen reads, so the count
   // always matches the cards it shows.
-  const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
+  // Only what this person may read; the count is of the cards Reminders shows them.
+  const reminders = mayOpen(account, 'reminders')
+  const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders(), enabled: reminders })
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
-  const invoices = useQuery({ queryKey: ['invoices'], queryFn: () => data.invoices() })
+  const invoices = useQuery({
+    queryKey: ['invoices'],
+    queryFn: () => data.invoices(),
+    enabled: reminders && seesPrices(account),
+  })
   const dismissed = useDismissed()
   const toChase = useMemo(() => {
     const today = new Date()
@@ -80,7 +85,7 @@ export function Frame({
           </div>
         </Link>
         <div className="menu">
-          {destinations.map(({ name, icon: Icon, to }) => (
+          {destinations.filter(one => one.page === undefined || mayOpen(account, one.page)).map(({ name, icon: Icon, to }) => (
             <NavLink
               key={name}
               to={to}
@@ -157,7 +162,7 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
         <span className="ava" aria-hidden="true">{account.name.slice(0, 1).toUpperCase()}</span>
         <span className="uname">
           <b>{account.name}</b>
-          <span>{roleWord(account.role)}</span>
+          <span>{roleWord(account)}</span>
         </span>
         <span className="sr">Account menu for {account.name}</span>
       </button>

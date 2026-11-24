@@ -8,6 +8,7 @@ import { ringgit } from '../../lib/money'
 import { whatsAppLink } from '../../lib/whatsApp'
 import type { Customer, CustomerHistory as History, Invoice } from '../../lib/types'
 import { RecordPayment } from '../orders/RecordPayment'
+import { may, me } from '../../lib/access'
 import '../../styles/confirm-order.css'
 import '../../styles/customers.css'
 
@@ -182,9 +183,9 @@ export function CustomerHistory({
                   WhatsApp
                 </a>
               )}
-              <button type="button" onClick={() => onEdit(found.customer)}>Edit customer</button>
-              <button type="button" onClick={() => onNewQuote(found.customer)}>New Quote</button>
-              {owing !== undefined && (
+              {may(me(), 'customers', 'edit') && <button type="button" onClick={() => onEdit(found.customer)}>Edit customer</button>}
+              {may(me(), 'documents', 'add') && <button type="button" onClick={() => onNewQuote(found.customer)}>New Quote</button>}
+              {owing !== undefined && may(me(), 'documents', 'edit') && (
                 <button type="button" className="go2" onClick={() => void recordPayment()}>Record payment</button>
               )}
             </div>

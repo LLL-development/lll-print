@@ -252,11 +252,14 @@ class PrintJobsTests extends ApiTest {
 	}
 
 	@Test
-	void staff_without_admin_cannot_see_jobs() throws Exception {
+	void staff_with_no_boxes_ticked_read_jobs_for_the_dashboard_but_cannot_change_one() throws Exception {
 		account("staff-jobs", StaffRole.STAFF);
 		String staff = signIn("staff-jobs");
 
+		// Staff always see the Dashboard's production numbers (BUILD_PLAN step 7).
 		server.perform(get("/api/v1/jobs").header("Authorization", "Bearer " + staff))
+				.andExpect(status().isOk());
+		server.perform(post("/api/v1/jobs/" + jobId + "/cancel").header("Authorization", "Bearer " + staff))
 				.andExpect(status().isForbidden());
 	}
 

@@ -6,6 +6,7 @@ import type {
   Customer,
   CustomerHistory,
   Settings,
+  Person,
   JobFile,
   StaffChoice,
   GarmentGroup,
@@ -611,6 +612,25 @@ export const sampleData = {
   },
 
   async savePricing(): Promise<Settings> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  /** canvas-F Settings.html Staff tab: Muflih the owner, Ina (Admin preset), Hakim (Staff preset). */
+  async staff(): Promise<Person[]> {
+    return [
+      { id: 1, name: 'Muflih', username: 'muflih', phone: null, role: 'owner', preset: null, canSeePrices: true, permissions: [], active: true, version: 0 },
+      { id: 2, name: 'Ina', username: 'ina', phone: null, role: 'staff', preset: 'admin', canSeePrices: true, active: true, version: 0,
+        permissions: ['reminders:view', 'reminders:add', 'reminders:edit', 'reminders:delete', 'print_jobs:view', 'print_jobs:add', 'print_jobs:edit', 'print_jobs:delete', 'documents:view', 'documents:add', 'documents:edit', 'customers:view', 'customers:add', 'customers:edit'] },
+      { id: 3, name: 'Hakim', username: 'hakim', phone: null, role: 'staff', preset: 'staff', canSeePrices: false, active: true, version: 0,
+        permissions: ['reminders:view', 'print_jobs:view', 'print_jobs:edit'] },
+    ]
+  },
+
+  async addStaff(): Promise<Person> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async changeStaff(): Promise<Person> {
     return onlyTheRealServerCanDoThis()
   },
 

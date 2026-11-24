@@ -35,9 +35,33 @@ public class CurrentAccount {
 		return account;
 	}
 
-	/** For Settings, which only the shop's owner opens (BUILD_PLAN product rules). */
+	/** For Settings and Staff, which only the shop's owner opens (BUILD_PLAN product rules). */
 	public AskingAccount requireOwner() {
 		return requireAdmin();
+	}
+
+	/**
+	 * For a page of the permission grid: the owner always, staff with that box
+	 * ticked (BUILD_PLAN step 7). Any one of the boxes given is enough.
+	 */
+	public AskingAccount requirePage(String... pageActions) {
+		AskingAccount account = get();
+		for (String pageAction : pageActions) {
+			String[] parts = pageAction.split(":");
+			if (account.mayOpen(parts[0], parts[1])) {
+				return account;
+			}
+		}
+		throw Refused.notAllowed();
+	}
+
+	/** As {@link #requirePage}, and the person must also see prices. */
+	public AskingAccount requirePageWithPrices(String... pageActions) {
+		AskingAccount account = requirePage(pageActions);
+		if (!account.seesPrices()) {
+			throw Refused.notAllowed();
+		}
+		return account;
 	}
 
 	/** For one of the eleven granted actions (FR-10.2, SEC-3). */

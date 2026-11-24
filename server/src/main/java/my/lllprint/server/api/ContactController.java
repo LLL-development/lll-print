@@ -54,7 +54,8 @@ public class ContactController {
 	 */
 	@GetMapping
 	public List<ContactListReply> list(@RequestParam(required = false) String search) {
-		AskingAccount account = current.requireAdmin();
+		// Customers, and the quotation form's customer search.
+		AskingAccount account = current.requirePage("customers:view", "documents:view");
 		Map<Long, CustomerHistoryService.Summary> summaries = histories.summaries(account);
 		return contacts.list(account, search).stream()
 				.map(contact -> ContactListReply.of(contact, summaries.get(contact.id())))
@@ -64,26 +65,26 @@ public class ContactController {
 	/** Customer history: quotations, invoices, payments and the totals (canvas-F CustomerHistory.html). */
 	@GetMapping("/{id}/history")
 	public HistoryReply history(@PathVariable Long id) {
-		CustomerHistoryService.History found = histories.history(current.requireAdmin(), id);
+		CustomerHistoryService.History found = histories.history(current.requirePageWithPrices("customers:view"), id);
 		return new HistoryReply(ContactReply.of(found.contact()), found.totalInvoicedSen(), found.invoiceCount(),
 				found.outstandingSen(), found.orderCount(), found.quotations(), found.invoices(), found.payments());
 	}
 
 	@GetMapping("/{id}")
 	public ContactReply one(@PathVariable Long id) {
-		return ContactReply.of(contacts.one(current.requireAdmin(), id));
+		return ContactReply.of(contacts.one(current.requirePage("customers:view", "documents:view"), id));
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public ContactReply add(@Valid @RequestBody CustomerDetails request) {
-		return ContactReply.of(contacts.add(current.requireAdmin(), request.name(), request.phone(),
+		return ContactReply.of(contacts.add(current.requirePage("customers:add", "documents:add"), request.name(), request.phone(),
 				request.email(), request.address(), request.internalNote()));
 	}
 
 	@PutMapping("/{id}")
 	public ContactReply change(@PathVariable Long id, @Valid @RequestBody ChangeCustomer request) {
-		return ContactReply.of(contacts.change(current.requireAdmin(), id, request.version(), request.name(),
+		return ContactReply.of(contacts.change(current.requirePage("customers:edit"), id, request.version(), request.name(),
 				request.phone(), request.email(), request.address(), request.internalNote()));
 	}
 

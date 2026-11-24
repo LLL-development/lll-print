@@ -16,6 +16,8 @@ import { trackingLink } from '../lib/customerLink'
 import { formatCalendarDate } from '../lib/dates'
 import { dueFlag, isLate, jobCounts, whatsAppLink } from '../lib/jobs'
 import type { Job, JobGroup } from '../lib/types'
+import { may, me } from '../lib/access'
+import '../styles/staff.css'
 import '../styles/jobs.css'
 
 /**
@@ -63,7 +65,14 @@ export default function JobsScreen({
   const [copied, setCopied] = useState<string | null>(null)
 
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
-  const all = useMemo(() => jobs.data ?? [], [jobs.data])
+  const every = useMemo(() => jobs.data ?? [], [jobs.data])
+  // Staff start on My jobs: the jobs with a stage given to them and not yet
+  // finished (StaffJobs.html). The owner sees every job.
+  const myId = me()?.id
+  const staffView = me()?.admin === false
+  const [whose, setWhose] = useState<'mine' | 'all'>('mine')
+  const mine = useMemo(() => every.filter(job => myStage(job, myId) !== null), [every, myId])
+  const all = staffView && whose === 'mine' ? mine : every
 
   const cancel = useMutation({
     mutationFn: (id: number) => data.cancelJob(id),
@@ -95,7 +104,7 @@ export default function JobsScreen({
       : found.slice().sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))
   }, [all, chip, service, customer, lateOnly, looking, sort, today])
 
-  const counts = jobCounts(all, today)
+  const counts = jobCounts(every, today)
   const opened = openId === null ? undefined : all.find(job => job.id === openId)
   const edited = editing === null ? undefined : all.find(job => job.id === editing)
   const tooled = tool === null ? undefined : all.find(job => job.id === tool.id)
@@ -112,6 +121,13 @@ export default function JobsScreen({
           { label: 'On track', value: String(counts.onTrack), sub: 'Active, not late' },
         ]}
       />
+
+      {staffView && (
+        <div className="who" role="group" aria-label="Whose jobs">
+          <button type="button" aria-pressed={whose === 'mine'} onClick={() => setWhose('mine')}>My jobs <span className="c">{mine.length}</span></button>
+          <button type="button" aria-pressed={whose === 'all'} onClick={() => setWhose('all')}>All jobs <span className="c">{every.length}</span></button>
+        </div>
+      )}
 
       <Sheet>
         <div className="filters" aria-label="Find a job" role="search">
@@ -267,7 +283,7 @@ function JobCard({
   const done = job.group === 'completed' || job.group === 'cancelled'
   const flag = dueFlag(job, today)
   const [first, ...more] = job.services
-  const canCancel = job.state === 'active' && job.handedOverAt === null
+  const canCancel = job.state === 'active' && job.handedOverAt === null && may(me(), 'print_jobs', 'delete')
 
   return (
     <li className={late ? 'job late' : done ? 'job done' : 'job'}>
@@ -286,6 +302,9 @@ function JobCard({
           )}
         </div>
         <h2 className="jt"><button type="button" onClick={onOpen}>{job.jobTitle}</button></h2>
+        {me()?.admin === false && myStage(job, me()?.id) !== null && (
+          <span className="mine">Assigned to you &middot; {myStage(job, me()?.id)}</span>
+        )}
         <div className="jmeta">
           <b>{job.customerName ?? 'No customer'}</b>
           <span className="u">
@@ -312,7 +331,7 @@ function JobCard({
             <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
           </a>
         )}
-        {job.state === 'active' && (
+        {job.state === 'active' && may(me(), 'print_jobs', 'edit') && (
           <button type="button" className="ibtn" aria-label={`Edit job ${job.number}`} onClick={onEdit}>
             <Pencil size={18} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -336,7 +355,7 @@ function JobCard({
           {menuOpen && (
             <div className="mmenu" role="menu" aria-label="Job actions">
               <button type="button" role="menuitem" onClick={onCopyLink}>Copy tracking link</button>
-              {job.state === 'active' && job.handedOverAt === null && job.stages.length > 0 && (
+              {job.state === 'active' && job.handedOverAt === null && job.stages.length > 0 && may(me(), 'print_jobs', 'edit') && (
                 <button type="button" role="menuitem" onClick={onAssign}>Assign staff</button>
               )}
               {canCancel && (
@@ -348,4 +367,9 @@ function JobCard({
       </div>
     </li>
   )
+}
+
+/** The stage of this job given to this person and not yet finished, or null. */
+function myStage(job: Job, myId: number | undefined): string | null {
+  return job.stages.find(stage => stage.assignedToId === myId && stage.finishedAt === null)?.label ?? null
 }

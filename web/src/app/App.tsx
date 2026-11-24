@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 
+import { AccessDenied } from '../components/layout/AccessDenied'
 import { Frame } from '../components/layout/Frame'
+import { mayOpen } from '../lib/access'
 import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
 import { session } from '../lib/session'
@@ -103,22 +105,22 @@ function TheShopsOwnScreens() {
             screen the shop opens in the morning. The orders list used to be
             here only because it was the one screen that existed. */}
         <Route path="/" element={<OverviewScreen />} />
-        <Route path="/reminders" element={<RemindersScreen />} />
+        <Route path="/reminders" element={mayOpen(account, 'reminders') ? <RemindersScreen /> : <AccessDenied page="reminders" />} />
         <Route path="/follow-up" element={<Navigate to="/reminders" replace />} />
-        <Route path="/orders" element={<OrdersScreen />} />
+        <Route path="/orders" element={mayOpen(account, 'documents') ? <OrdersScreen /> : <AccessDenied page="documents" />} />
         {/* The order opens as a panel over the list, with the list still
             behind it, so closing it puts you back where you were. The address
             still names the order, so a link straight to one still works. */}
         <Route
           path="/orders/:id"
-          element={<><OrdersScreen /><OrderPage /></>}
+          element={mayOpen(account, 'documents') ? <><OrdersScreen /><OrderPage /></> : <AccessDenied page="documents" />}
         />
-        <Route path="/jobs" element={<JobsScreen />} />
-        <Route path="/customers" element={<CustomersScreen />} />
+        <Route path="/jobs" element={mayOpen(account, 'print_jobs') ? <JobsScreen /> : <AccessDenied page="print_jobs" />} />
+        <Route path="/customers" element={mayOpen(account, 'customers') ? <CustomersScreen /> : <AccessDenied page="customers" />} />
         {/* Settings is the owner's alone; the server refuses anybody else too. */}
-        <Route path="/settings" element={account.admin ? <SettingsScreen /> : <Navigate to="/" replace />} />
+        <Route path="/settings" element={account.admin ? <SettingsScreen /> : <AccessDenied page="settings" />} />
         {/* The job opens as a popup over the list, like an order does. */}
-        <Route path="/jobs/:id" element={<JobPage />} />
+        <Route path="/jobs/:id" element={mayOpen(account, 'print_jobs') ? <JobPage /> : <AccessDenied page="print_jobs" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Frame>

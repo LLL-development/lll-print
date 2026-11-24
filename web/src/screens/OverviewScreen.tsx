@@ -12,6 +12,7 @@ import { data } from '../lib/api/source'
 import { shopDayPlus } from '../lib/deposit'
 import { daysToDue, dueFlag, isLate, isOpen } from '../lib/jobs'
 import type { Job } from '../lib/types'
+import { mayOpen, me } from '../lib/access'
 import '../styles/overview.css'
 
 /**
@@ -59,7 +60,9 @@ function dayOf(iso: string): string {
 export default function OverviewScreen({ today = new Date() }: { today?: Date }) {
   const [period, setPeriod] = useState<Period>('week')
 
-  const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
+  // Staff without Reminders or Documents see production numbers only.
+  const canReadQuotes = mayOpen(me(), 'reminders') || mayOpen(me(), 'documents')
+  const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders(), enabled: canReadQuotes })
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
 
   const waitingOnCustomer = useMemo(
@@ -94,7 +97,8 @@ export default function OverviewScreen({ today = new Date() }: { today?: Date })
       <StatCards
         stats={[
           count('Overdue jobs', overdueJobs, 'Past the due date', true),
-          count('Waiting on customer', waitingOnCustomer, 'Quotes sent, no answer'),
+          // Staff who cannot read quotations see the three production cards (StaffDashboard.html).
+          ...(canReadQuotes ? [count('Waiting on customer', waitingOnCustomer, 'Quotes sent, no answer')] : []),
           count('In production', inProduction, 'Jobs not finished'),
           count('Completed', completed, inPeriod[period]),
         ]}

@@ -1,0 +1,57 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { AccessDenied } from '../components/layout/AccessDenied'
+import JobsScreen from './JobsScreen'
+import RemindersScreen from './RemindersScreen'
+
+/**
+ * The shop as Hakim sees it: the board's Staff preset, Reminders (view) and
+ * Print Jobs (view, edit), no prices (canvas-F StaffJobs.html, AccessDenied.html).
+ */
+beforeEach(() => {
+  window.sessionStorage.setItem('lll-print.desk.account', JSON.stringify({
+    id: 3, name: 'Hakim', username: 'hakim', role: 'staff', admin: false, grants: [],
+    permissions: ['reminders:view', 'print_jobs:view', 'print_jobs:edit'], canSeePrices: false, preset: 'staff',
+  }))
+})
+
+function show(screenToShow: ReactNode) {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queries}>
+      <MemoryRouter>{screenToShow}</MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('the staff view', () => {
+  it('shows no money on Reminders', async () => {
+    show(<RemindersScreen />)
+    await screen.findByText('Total Alerts')
+
+    expect(screen.queryByText('Outstanding')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Unpaid/ })).not.toBeInTheDocument()
+  })
+
+  it('starts Print Jobs on My jobs and hides Cancel job without Delete', async () => {
+    show(<JobsScreen />)
+
+    expect(await screen.findByRole('button', { name: /My jobs/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /All jobs/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Q-0007' }))
+    expect(screen.queryByRole('menuitem', { name: 'Cancel job' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit job Q-0007' })).toBeInTheDocument()
+  })
+
+  it('says a blocked page is not theirs to open', () => {
+    show(<AccessDenied page="documents" />)
+
+    expect(screen.getByRole('heading', { name: 'You can’t open this page' })).toBeInTheDocument()
+    expect(screen.getByText(/does not have access to Documents/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Print Jobs' })).toBeInTheDocument()
+  })
+})

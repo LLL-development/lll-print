@@ -28,6 +28,7 @@ import { RecordPayment } from '../components/orders/RecordPayment'
 import { ringgit } from '../lib/money'
 import { daysLeft, needsChasing, quoteExpired } from '../lib/reminders'
 import type { Customer, Invoice, Job, Order } from '../lib/types'
+import { mayOpen, me, seesPrices } from '../lib/access'
 import '../styles/reminders.css'
 
 /**
@@ -84,9 +85,15 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
 
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
-  const invoices = useQuery({ queryKey: ['invoices'], queryFn: () => data.invoices() })
+  // Without "Can see prices" there is no Unpaid tab and no Outstanding (BUILD_PLAN step 7).
+  const prices = seesPrices(me())
+  const invoices = useQuery({ queryKey: ['invoices'], queryFn: () => data.invoices(), enabled: prices })
   const [payingFor, setPayingFor] = useState<number | null>(null)
-  const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
+  const customers = useQuery({
+    queryKey: ['customers'],
+    queryFn: () => data.customers(),
+    enabled: mayOpen(me(), 'customers') || mayOpen(me(), 'documents'),
+  })
 
   const phoneOf = useMemo(() => {
     const byId = new Map<number, Customer>()
@@ -146,11 +153,11 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
         stats={[
           { label: 'Total Alerts', value: String(cards.length), sub: 'Need a follow-up' },
           { label: 'Overdue Jobs', value: String(overdueJobs), sub: 'Past the due date', due: overdueJobs > 0 },
-          {
+          ...(prices ? [{
             label: 'Outstanding',
             value: ringgit(outstanding),
             sub: `${unpaidInvoices.length} unpaid ${unpaidInvoices.length === 1 ? 'invoice' : 'invoices'}`,
-          },
+          }] : []),
           { label: 'Pending Feedback', value: String(quoteCards.length), sub: 'Quotes sent, no answer' },
         ]}
       />
@@ -161,7 +168,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
           choices={[
             { value: 'all', label: `All Reminders (${cards.length})` },
             { value: 'deadlines', label: `Job Deadlines (${deadlineCards.length})` },
-            { value: 'unpaid', label: `Unpaid (${unpaidInvoices.length})` },
+            ...(prices ? [{ value: 'unpaid' as const, label: `Unpaid (${unpaidInvoices.length})` }] : []),
             { value: 'quotes', label: `Quote Follow-ups (${quoteCards.length})` },
           ]}
           chosen={narrow}

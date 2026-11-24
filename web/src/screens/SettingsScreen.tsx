@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 
+import { StaffTab } from '../components/settings/StaffTab'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHead } from '../components/ui/PageHead'
 import { data } from '../lib/api/source'
@@ -14,16 +15,17 @@ import '../styles/settings.css'
  * stages and Pricing rules. Only the owner opens it; the server refuses
  * anybody else.
  *
- * <p>Left off: the Staff tab (build step 7). The add-on rules are kept for the
+ * <p>The add-on rules are kept for the
  * quotation; the server does not price them on a quotation yet.
  */
 
-type Tab = 'shop' | 'flow' | 'price'
+type Tab = 'shop' | 'flow' | 'price' | 'staff'
 
 const TABS: [Tab, string][] = [
   ['shop', 'Shop details'],
   ['flow', 'Production stages'],
   ['price', 'Pricing rules'],
+  ['staff', 'Staff'],
 ]
 
 export default function SettingsScreen() {
@@ -49,6 +51,7 @@ export default function SettingsScreen() {
           {tab === 'shop' && <ShopTab key={settings.data.shop.version} found={settings.data} />}
           {tab === 'flow' && <StagesTab found={settings.data} />}
           {tab === 'price' && <PricingTab found={settings.data} />}
+          {tab === 'staff' && <StaffTab />}
         </section>
       )}
     </div>

@@ -247,8 +247,39 @@ export interface Account {
   name: string
   username: string
   role: string
+  /** True for the shop's owner, who may open everything. */
   admin: boolean
   grants: string[]
+  /** Staff: the ticked boxes as "page:action", e.g. "print_jobs:edit". */
+  permissions?: string[]
+  canSeePrices?: boolean
+  /** Staff: admin, staff or custom. */
+  preset?: string | null
+}
+
+/** One person on Settings, Staff. "owner" is the shop's owner. */
+export interface Person {
+  id: number
+  name: string
+  username: string
+  phone: string | null
+  role: 'owner' | 'staff'
+  preset: 'admin' | 'staff' | 'custom' | null
+  canSeePrices: boolean
+  permissions: string[]
+  active: boolean
+  version: number
+}
+
+export interface TypedPerson {
+  name: string
+  username: string
+  phone: string | null
+  password: string
+  preset: 'admin' | 'staff' | 'custom'
+  canSeePrices: boolean
+  permissions: string[]
+  version?: number
 }
 
 export interface SignedIn {

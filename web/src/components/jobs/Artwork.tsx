@@ -5,6 +5,7 @@ import { Upload, X } from 'lucide-react'
 import { data } from '../../lib/api/source'
 import { formatMalaysiaDate } from '../../lib/dates'
 import type { Job, JobFile } from '../../lib/types'
+import { may, me } from '../../lib/access'
 import '../../styles/confirm-order.css'
 import '../../styles/production-tools.css'
 
@@ -37,6 +38,8 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
   const dialog = useRef<HTMLDivElement>(null)
   const held = useQueryClient()
   const [refused, setRefused] = useState<string | null>(null)
+  // Anybody on Print Jobs sees the files; only Edit adds or removes them.
+  const canEdit = may(me(), 'print_jobs', 'edit')
 
   const files = useQuery({ queryKey: ['job-files', job.id], queryFn: () => data.jobFiles(job.id) })
 
@@ -90,6 +93,7 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
             return (
               <div key={one.kind} style={{ display: 'contents' }}>
                 <div className="k2">{one.title}</div>
+                {canEdit && (
                 <label className="drop">
                   <Upload size={22} strokeWidth={1.8} aria-hidden="true" />
                   <div><b>{one.what}</b><span>{one.hint}</span></div>
@@ -112,13 +116,14 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
                     }}
                   />
                 </label>
+                )}
                 {theirs.length > 0 && (
                   <div className="files">
                     {theirs.map(file => (
                       <div key={file.id} className="file">
                         <span className="thumb">{ending(file.fileName)}</span>
                         <div><b>{file.fileName}</b><span>{size(file.sizeBytes)} &middot; added {formatMalaysiaDate(file.addedAt)}</span></div>
-                        <button type="button" className="rm2" disabled={remove.isPending} onClick={() => remove.mutate(file.id)}>Remove</button>
+                        {canEdit && <button type="button" className="rm2" disabled={remove.isPending} onClick={() => remove.mutate(file.id)}>Remove</button>}
                       </div>
                     ))}
                   </div>

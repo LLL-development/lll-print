@@ -15,6 +15,7 @@ import {
   totalDuration,
 } from '../../lib/jobs'
 import type { HandOver, Job, JobStage, SentWith } from '../../lib/types'
+import { may, me } from '../../lib/access'
 import '../../styles/job-popup.css'
 
 /**
@@ -50,6 +51,9 @@ export function JobPopup({
   onEdit: () => void
 }) {
   const titleId = useId()
+  // Staff see the stages; only Print Jobs Edit moves them, only Delete cancels.
+  const canEdit = may(me(), 'print_jobs', 'edit')
+  const canDelete = may(me(), 'print_jobs', 'delete')
   const dialog = useRef<HTMLDivElement>(null)
   const held = useQueryClient()
   const [handing, setHanding] = useState(false)
@@ -128,7 +132,7 @@ export function JobPopup({
             </div>
           </div>
           <div className="jact">
-            {active && (
+            {active && canEdit && (
               <button
                 type="button"
                 className="ib"
@@ -143,7 +147,7 @@ export function JobPopup({
                 Restart
               </button>
             )}
-            {active && !handedOver && (
+            {active && !handedOver && canDelete && (
               <button
                 type="button"
                 className="ib warn"
@@ -158,7 +162,7 @@ export function JobPopup({
                 Cancel job
               </button>
             )}
-            {active && (
+            {active && canEdit && (
               <button type="button" className="ib sq" aria-label="Edit job" onClick={onEdit}>
                 <Pencil size={17} strokeWidth={2} aria-hidden="true" />
               </button>
@@ -187,22 +191,22 @@ export function JobPopup({
                   <div className="stop">
                     <span className="num">{state === 'done' ? '✓' : stage.position}</span>
                     <span className="sn">{stage.label}</span>
-                    {button === 'start' && (
+                    {canEdit && button === 'start' && (
                       <button type="button" className="sbt go" disabled={busy} onClick={() => move.mutate({ stage, to: 'start' })}>
                         Start
                       </button>
                     )}
-                    {button === 'finish' && (
+                    {canEdit && button === 'finish' && (
                       <button type="button" className="sbt go" disabled={busy} onClick={() => move.mutate({ stage, to: 'finish' })}>
                         Finish
                       </button>
                     )}
-                    {button === 'reopen' && active && (
+                    {canEdit && button === 'reopen' && active && (
                       <button type="button" className="sbt redo" disabled={busy} onClick={() => move.mutate({ stage, to: 'reopen' })}>
                         Re-open
                       </button>
                     )}
-                    {button === 'locked' && state === 'wait' && (
+                    {canEdit && button === 'locked' && state === 'wait' && (
                       <button type="button" className="sbt" disabled>Start</button>
                     )}
                   </div>
@@ -227,7 +231,7 @@ export function JobPopup({
                       id={inputId}
                       type="date"
                       value={stage.targetDate ?? ''}
-                      disabled={!active || busy}
+                      disabled={!active || busy || !canEdit}
                       onChange={event => target.mutate({ stage, day: event.target.value === '' ? null : event.target.value })}
                     />
                     {late && <span className="late">Late</span>}
@@ -241,17 +245,17 @@ export function JobPopup({
               <div className="stop">
                 <span className="num">{handedOver ? '✓' : lastNumber}</span>
                 <span className="sn">{handedOver ? job.stageNow : 'Sent out / Collected'}</span>
-                {active && handReady && !handing && (
+                {canEdit && active && handReady && !handing && (
                   <button type="button" className="sbt go" disabled={busy} onClick={() => setHanding(true)}>
                     Hand over
                   </button>
                 )}
-                {active && handedOver && (
+                {canEdit && active && handedOver && (
                   <button type="button" className="sbt redo" disabled={busy} onClick={() => reopenHandOver.mutate()}>
                     Re-open
                   </button>
                 )}
-                {active && !handedOver && !handReady && (
+                {canEdit && active && !handedOver && !handReady && (
                   <button type="button" className="sbt" disabled>Start</button>
                 )}
               </div>

@@ -7,6 +7,8 @@ import type {
   CustomerDetails,
   CustomerHistory,
   AddOnRule,
+  Person,
+  TypedPerson,
   JobFile,
   StaffChoice,
   Settings,
@@ -143,6 +145,18 @@ export const theServer = {
 
   async savePricing(depositPercent: number, rules: AddOnRule[]): Promise<Settings> {
     return ask<Settings>('/settings/pricing', { method: 'PUT', body: JSON.stringify({ depositPercent, rules }) })
+  },
+
+  async staff(): Promise<Person[]> {
+    return ask<Person[]>('/staff')
+  },
+
+  async addStaff(typed: TypedPerson): Promise<Person> {
+    return ask<Person>('/staff', { method: 'POST', body: JSON.stringify(typed) })
+  },
+
+  async changeStaff(id: number, typed: TypedPerson): Promise<Person> {
+    return ask<Person>(`/staff/${id}`, { method: 'PUT', body: JSON.stringify(typed) })
   },
 
   async depositPercent(): Promise<number> {

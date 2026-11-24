@@ -1,0 +1,22 @@
+/*
+ * Build step 7, copied as it is from canvas-F: AccessDenied.html (.den),
+ * StaffJobs.html (.who My jobs / All jobs, .mine "Assigned to you") and the
+ * Settings.html Staff tab (in settings.css, under .set).
+ */
+
+.den{max-width:560px;margin:60px auto 0;padding:36px 32px;align-items:center;text-align:center;gap:12px}
+.den h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.den p{margin:0;color:#3F3F46;font-size:15px}
+.den .dicon{width:56px;height:56px;border:2px solid #18181B;display:flex;align-items:center;justify-content:center}
+.den .dacts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.den .primary{font:inherit;font-size:15px;font-weight:700;height:46px;padding:0 20px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;display:inline-flex;align-items:center;text-decoration:none}
+.den .primary:hover{background:#C4005F;color:#FFFFFF}
+.den .obtn{font:inherit;font-size:15px;font-weight:700;height:46px;padding:0 18px;border:1.5px solid #18181B;border-radius:2px;background:#FFFFFF;color:#18181B;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+
+.who{display:flex;border:1.5px solid #18181B;border-radius:2px;width:max-content;background:#FFFFFF}
+.who button{font:inherit;font-size:14px;font-weight:700;height:42px;padding:0 16px;border:0;background:transparent;color:#18181B;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.who button+button{border-left:1px solid #CFCDC5}
+.who button[aria-pressed="true"]{background:#18181B;color:#FFFFFF}
+.who button:hover:not(:disabled){color:inherit;border-color:#CFCDC5}
+.who .c{font-family:'IBM Plex Mono',monospace;font-size:12px}
+.mine{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;border:1.5px solid #18181B;padding:1px 7px}

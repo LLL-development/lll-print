@@ -37,6 +37,8 @@ public class SignInService {
 
 	private final StaffGrantRepository grants;
 
+	private final StaffPermissionRepository permissions;
+
 	private final StaffSessionRepository sessions;
 
 	private final PasswordEncoder passwords;
@@ -48,10 +50,11 @@ public class SignInService {
 	private final Clock clock;
 
 	public SignInService(StaffAccountRepository accounts, StaffGrantRepository grants,
-			StaffSessionRepository sessions, PasswordEncoder passwords, SignedToken tokens,
+			StaffPermissionRepository permissions, StaffSessionRepository sessions, PasswordEncoder passwords, SignedToken tokens,
 			SignInSettings settings, Clock clock) {
 		this.accounts = accounts;
 		this.grants = grants;
+		this.permissions = permissions;
 		this.sessions = sessions;
 		this.passwords = passwords;
 		this.tokens = tokens;
@@ -125,8 +128,12 @@ public class SignInService {
 		for (StaffGrant grant : grants.findByStaffAccountId(account.id())) {
 			held.add(grant.action());
 		}
+		Set<String> ticked = new java.util.HashSet<>();
+		for (StaffPermission one : permissions.findByStaffAccountId(account.id())) {
+			ticked.add(one.page() + ":" + one.action());
+		}
 		return new AskingAccount(account.id(), account.shopId(), sessionId, account.name(), account.username(),
-				account.role(), held);
+				account.role(), held, ticked, account.canSeePrices(), account.preset());
 	}
 
 	private static Optional<StaffAccount> onlyOneMatch(List<StaffAccount> found) {

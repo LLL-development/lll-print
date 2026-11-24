@@ -48,6 +48,17 @@ public class StaffAccount {
 	@Column(name = "role", nullable = false, length = 10)
 	private StaffRole role;
 
+	@Column(name = "phone", length = 40)
+	private String phone;
+
+	/** Staff only: the preset the grid was ticked from, admin, staff or custom. */
+	@Column(name = "preset", length = 10)
+	private String preset;
+
+	/** Staff only: off hides every price and amount from this person. */
+	@Column(name = "can_see_prices", nullable = false)
+	private boolean canSeePrices;
+
 	/**
 	 * How an account is stopped. Setting this false refuses its next request on
 	 * every device at once, because the server reads this row every time
@@ -110,6 +121,35 @@ public class StaffAccount {
 
 	public boolean isActive() {
 		return active;
+	}
+
+	public String phone() {
+		return phone;
+	}
+
+	public String preset() {
+		return preset;
+	}
+
+	public boolean canSeePrices() {
+		return canSeePrices;
+	}
+
+	/** Settings, Staff: what the owner typed and ticked. A blank password keeps the old one. */
+	public void staffDetails(String name, String username, String phone, String preset, boolean canSeePrices,
+			String newPasswordHash) {
+		this.name = name;
+		this.username = username;
+		this.phone = phone;
+		this.preset = preset;
+		this.canSeePrices = canSeePrices;
+		if (newPasswordHash != null) {
+			this.passwordHash = newPasswordHash;
+		}
+	}
+
+	public void switchOn() {
+		this.active = true;
 	}
 
 	public void switchOff() {

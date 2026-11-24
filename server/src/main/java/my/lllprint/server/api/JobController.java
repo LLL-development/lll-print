@@ -54,13 +54,13 @@ public class JobController {
 	/** Assign staff: who a stage can be given to, with their open jobs (canvas-F AssignStaff.html). */
 	@GetMapping("/staff-choices")
 	public List<JobService.StaffChoice> staffChoices() {
-		return jobs.staffChoices(current.requireAdmin());
+		return jobs.staffChoices(current.requirePage("print_jobs:edit"));
 	}
 
 	/** One stage, or with no stage every stage not yet finished ("Whole job"). No one takes it away. */
 	@PutMapping("/{id}/assign")
 	public JobReply assign(@PathVariable Long id, @RequestBody Assign request) {
-		return JobReply.of(jobs.assign(current.requireAdmin(), id, request.stageId(), request.staffAccountId()));
+		return JobReply.of(jobs.assign(current.requirePage("print_jobs:edit"), id, request.stageId(), request.staffAccountId()));
 	}
 
 	public record Assign(Long stageId, Long staffAccountId) {
@@ -69,20 +69,20 @@ public class JobController {
 	/** Artwork: the mockup and the print file (canvas-F Artwork.html). */
 	@GetMapping("/{id}/files")
 	public List<JobFileService.Listed> files(@PathVariable Long id) {
-		return files.list(current.requireAdmin(), id);
+		return files.list(current.requirePage("print_jobs:view"), id);
 	}
 
 	@PostMapping(path = "/{id}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
 	public JobFileService.Listed addFile(@PathVariable Long id, @RequestParam String kind,
 			@RequestParam MultipartFile file) throws IOException {
-		return files.add(current.requireAdmin(), id, kind, file.getOriginalFilename(), file.getContentType(),
+		return files.add(current.requirePage("print_jobs:edit"), id, kind, file.getOriginalFilename(), file.getContentType(),
 				file.getBytes());
 	}
 
 	@GetMapping("/{id}/files/{fileId}")
 	public ResponseEntity<byte[]> file(@PathVariable Long id, @PathVariable Long fileId) {
-		JobFileService.Content found = files.read(current.requireAdmin(), id, fileId);
+		JobFileService.Content found = files.read(current.requirePage("print_jobs:view"), id, fileId);
 		return ResponseEntity.ok()
 				.contentType(MediaType.parseMediaType(found.contentType()))
 				.header(HttpHeaders.CONTENT_DISPOSITION,
@@ -93,22 +93,22 @@ public class JobController {
 	@DeleteMapping("/{id}/files/{fileId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void removeFile(@PathVariable Long id, @PathVariable Long fileId) {
-		files.remove(current.requireAdmin(), id, fileId);
+		files.remove(current.requirePage("print_jobs:edit"), id, fileId);
 	}
 
 	@GetMapping
 	public List<JobReply> list() {
-		return jobs.list(current.requireAdmin()).stream().map(JobReply::of).toList();
+		return jobs.list(current.get()).stream().map(JobReply::of).toList();
 	}
 
 	@GetMapping("/{id}")
 	public JobReply one(@PathVariable Long id) {
-		return JobReply.of(jobs.read(current.requireAdmin(), id));
+		return JobReply.of(jobs.read(current.get(), id));
 	}
 
 	@PutMapping("/{id}")
 	public JobReply edit(@PathVariable Long id, @Valid @RequestBody Edit request) {
-		return JobReply.of(jobs.edit(current.requireAdmin(), id, new JobService.Edited(request.jobTitle(),
+		return JobReply.of(jobs.edit(current.requirePage("print_jobs:edit"), id, new JobService.Edited(request.jobTitle(),
 				request.dueDate(), request.handoverPlan(), request.notes(),
 				request.rows() == null ? List.of() : request.rows().stream()
 						.map(row -> new JobService.Row(row.variant(), row.size(),
@@ -119,43 +119,43 @@ public class JobController {
 
 	@PostMapping("/{id}/stages/{stageId}/start")
 	public JobReply start(@PathVariable Long id, @PathVariable Long stageId) {
-		return JobReply.of(jobs.start(current.requireAdmin(), id, stageId));
+		return JobReply.of(jobs.start(current.requirePage("print_jobs:edit"), id, stageId));
 	}
 
 	@PostMapping("/{id}/stages/{stageId}/finish")
 	public JobReply finish(@PathVariable Long id, @PathVariable Long stageId) {
-		return JobReply.of(jobs.finish(current.requireAdmin(), id, stageId));
+		return JobReply.of(jobs.finish(current.requirePage("print_jobs:edit"), id, stageId));
 	}
 
 	@PostMapping("/{id}/stages/{stageId}/reopen")
 	public JobReply reopen(@PathVariable Long id, @PathVariable Long stageId) {
-		return JobReply.of(jobs.reopen(current.requireAdmin(), id, stageId));
+		return JobReply.of(jobs.reopen(current.requirePage("print_jobs:edit"), id, stageId));
 	}
 
 	@PutMapping("/{id}/stages/{stageId}/target")
 	public JobReply target(@PathVariable Long id, @PathVariable Long stageId, @RequestBody Target request) {
-		return JobReply.of(jobs.target(current.requireAdmin(), id, stageId, request.targetDate()));
+		return JobReply.of(jobs.target(current.requirePage("print_jobs:edit"), id, stageId, request.targetDate()));
 	}
 
 	@PostMapping("/{id}/hand-over")
 	public JobReply handOver(@PathVariable Long id, @Valid @RequestBody HandOver request) {
-		return JobReply.of(jobs.handOver(current.requireAdmin(), id,
+		return JobReply.of(jobs.handOver(current.requirePage("print_jobs:edit"), id,
 				new JobService.HandOver(request.how(), request.via(), request.trackingNumber())));
 	}
 
 	@PostMapping("/{id}/hand-over/reopen")
 	public JobReply reopenHandOver(@PathVariable Long id) {
-		return JobReply.of(jobs.reopenHandOver(current.requireAdmin(), id));
+		return JobReply.of(jobs.reopenHandOver(current.requirePage("print_jobs:edit"), id));
 	}
 
 	@PostMapping("/{id}/restart")
 	public JobReply restart(@PathVariable Long id) {
-		return JobReply.of(jobs.restart(current.requireAdmin(), id));
+		return JobReply.of(jobs.restart(current.requirePage("print_jobs:edit"), id));
 	}
 
 	@PostMapping("/{id}/cancel")
 	public JobReply cancel(@PathVariable Long id) {
-		return JobReply.of(jobs.cancel(current.requireAdmin(), id));
+		return JobReply.of(jobs.cancel(current.requirePage("print_jobs:delete"), id));
 	}
 
 	public record Edit(

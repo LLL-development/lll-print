@@ -37,6 +37,15 @@ public record OrderReply(
 		String publicToken,
 		Long version) {
 
+	/**
+	 * The same quotation with every price and amount taken out, for staff whose
+	 * "Can see prices" is off (BUILD_PLAN step 7). Only the list reaches them.
+	 */
+	public OrderReply withoutPrices() {
+		return new OrderReply(id, number, state, jobTitle, contactId, customerName, dateWanted, validUntil, sourceNote,
+				pieces, 0, 0, 0, 0, List.of(), List.of(), List.of(), List.of(), null, version);
+	}
+
 	/** One line of the working out: what it is, how many, the price each, the result. */
 	public record Line(String part, String what, long howMany, long eachSen, long amountSen) {
 	}

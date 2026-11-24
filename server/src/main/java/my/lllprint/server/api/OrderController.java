@@ -1,5 +1,7 @@
 package my.lllprint.server.api;
 
+import my.lllprint.server.identity.AskingAccount;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -50,19 +52,22 @@ public class OrderController {
 
 	@GetMapping
 	public List<OrderReply> list() {
-		return orders.list(current.requireAdmin()).stream().map(OrderReply::summaryOf).toList();
+		// Documents, and Reminders' quote follow-ups. Without prices, the amounts are taken out.
+		AskingAccount account = current.requirePage("documents:view", "reminders:view");
+		return orders.list(account).stream().map(OrderReply::summaryOf)
+				.map(reply -> account.seesPrices() ? reply : reply.withoutPrices()).toList();
 	}
 
 	@GetMapping("/{id}")
 	public OrderReply one(@PathVariable Long id) {
-		return OrderReply.of(orders.read(current.requireAdmin(), id));
+		return OrderReply.of(orders.read(current.requirePageWithPrices("documents:view"), id));
 	}
 
 	/** Starts a draft. The job title is the first thing typed (FR-1.2). */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public OrderReply start(@Valid @RequestBody StartOrder request) {
-		return OrderReply.summaryOf(orders.startDraft(current.requireAdmin(), request.jobTitle()));
+		return OrderReply.summaryOf(orders.startDraft(current.requirePageWithPrices("documents:add"), request.jobTitle()));
 	}
 
 	/**
@@ -74,7 +79,7 @@ public class OrderController {
 	 */
 	@PutMapping("/{id}")
 	public OrderReply save(@PathVariable Long id, @Valid @RequestBody TypedOrder typed) {
-		return OrderReply.of(orders.save(current.requireAdmin(), id, typed));
+		return OrderReply.of(orders.save(current.requirePageWithPrices("documents:add", "documents:edit"), id, typed));
 	}
 
 	/**
@@ -86,7 +91,7 @@ public class OrderController {
 	 */
 	@PostMapping("/{id}/send")
 	public OrderReply send(@PathVariable Long id, @Valid @RequestBody Send request) {
-		return OrderReply.of(orders.send(current.requireAdmin(), id, request.validUntil()));
+		return OrderReply.of(orders.send(current.requirePageWithPrices("documents:edit"), id, request.validUntil()));
 	}
 
 	/**
@@ -99,7 +104,7 @@ public class OrderController {
 	@PostMapping("/{id}/confirm")
 	@ResponseStatus(HttpStatus.CREATED)
 	public ConfirmedReply confirm(@PathVariable Long id, @Valid @RequestBody Confirm request) {
-		return ConfirmedReply.of(confirming.confirm(current.requireAdmin(), id,
+		return ConfirmedReply.of(confirming.confirm(current.requirePageWithPrices("documents:edit"), id,
 				new ConfirmOrderService.ToConfirm(request.depositSen(), request.method(), request.paidOn(),
 						request.dueDate(), request.notes())));
 	}

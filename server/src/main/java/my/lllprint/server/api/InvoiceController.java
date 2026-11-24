@@ -41,19 +41,19 @@ public class InvoiceController {
 
 	@GetMapping
 	public List<InvoiceReply> list() {
-		return confirming.invoices(current.requireAdmin()).stream().map(InvoiceReply::of).toList();
+		return confirming.invoices(current.requirePageWithPrices("documents:view", "reminders:view")).stream().map(InvoiceReply::of).toList();
 	}
 
 	@GetMapping("/{id}")
 	public InvoiceReply one(@PathVariable Long id) {
-		return InvoiceReply.of(paying.read(current.requireAdmin(), id));
+		return InvoiceReply.of(paying.read(current.requirePageWithPrices("documents:view"), id));
 	}
 
 	/** Record payment: any amount up to the balance. The reply is the invoice with the new balance. */
 	@PostMapping("/{id}/payments")
 	@ResponseStatus(HttpStatus.CREATED)
 	public InvoiceReply pay(@PathVariable Long id, @Valid @RequestBody Pay request) {
-		return InvoiceReply.of(paying.record(current.requireAdmin(), id,
+		return InvoiceReply.of(paying.record(current.requirePageWithPrices("documents:edit"), id,
 				new PaymentService.ToRecord(request.amountSen(), request.method(), request.paidOn())));
 	}
 

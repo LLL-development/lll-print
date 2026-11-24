@@ -19,7 +19,7 @@ describe('settings', () => {
     show()
 
     expect((await screen.findAllByRole('tab')).map(tab => tab.textContent))
-      .toEqual(['Shop details', 'Production stages', 'Pricing rules'])
+      .toEqual(['Shop details', 'Production stages', 'Pricing rules', 'Staff'])
     expect(screen.getByRole('tab', { name: 'Production stages' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('textbox', { name: 'Stage name' }).map(box => (box as HTMLInputElement).value))
       .toEqual(['Printing', 'Sewing', 'Packing'])
