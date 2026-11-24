@@ -9,113 +9,103 @@ export type GridGroup = {
   sizes: { name: string | null; quantity: number; note: string | null }[]
 }
 
+interface StyleRow {
+  name: string
+  bySize: Map<string, number>
+  pieces: number
+}
+
 /**
- * Every garment group and every size in one grid, read across.
+ * The board's "Size & quantity" table (canvas-F CustomerQuote.html): a row
+ * per style, the sizes across the top, totals down the right and along the
+ * foot.
  *
- * <p>Sizes run across the top and each garment group is a row, so five groups
- * and twenty size entries can be taken in at a glance instead of as five
- * separate tables down the page.
+ * <p>Garment groups with the same collar, sleeve and note are one style, so
+ * three "Roundneck Short sleeve" groups read as one row, as on the board.
  *
- * <p>The only number worked out here is a count of pieces, from the very
- * quantities printed in the same row, so it cannot disagree with what is on
- * the screen. **No money is worked out anywhere in the browser.** Every price
- * and every total comes from the server.
+ * <p>The only numbers worked out here are counts of pieces, from the very
+ * quantities printed in the same table, so they cannot disagree with what is
+ * on the screen. **No money is worked out anywhere in the browser.**
  */
 export default function SizeGrid({ groups }: { groups: GridGroup[] }) {
-  const rowNames = namesFor(groups)
   const sizeNames: string[] = []
+  const styles: StyleRow[] = []
+
   for (const group of groups) {
+    const name = styleName(group)
+    let style = styles.find(one => one.name === name)
+    if (style === undefined) {
+      style = { name, bySize: new Map(), pieces: 0 }
+      styles.push(style)
+    }
     for (const size of group.sizes) {
-      if (size.name !== null && !sizeNames.includes(size.name)) {
+      if (size.name === null) {
+        continue
+      }
+      if (!sizeNames.includes(size.name)) {
         sizeNames.push(size.name)
       }
+      style.bySize.set(size.name, (style.bySize.get(size.name) ?? 0) + size.quantity)
+      style.pieces += size.quantity
     }
   }
 
   if (sizeNames.length === 0) {
-    return <p className="quiet">No sizes typed yet.</p>
+    return <p className="note">No sizes yet.</p>
   }
 
-  const named: { group: string; size: string; note: string }[] = []
-  groups.forEach((group, at) => {
-    for (const size of group.sizes) {
-      if (size.note !== null && size.note !== '') {
-        named.push({ group: rowNames[at], size: size.name ?? '', note: size.note })
-      }
-    }
-  })
+  const named = groups.flatMap(group =>
+    group.sizes
+      .filter(size => size.note !== null && size.note.trim() !== '')
+      .map(size => ({ style: styleName(group), size: size.name ?? '', note: size.note ?? '' })))
+
+  const sizeTotal = (size: string) => styles.reduce((sum, style) => sum + (style.bySize.get(size) ?? 0), 0)
+  const allPieces = styles.reduce((sum, style) => sum + style.pieces, 0)
 
   return (
     <>
-      <div className="grid-scrolls">
-        <table className="size-grid">
+      <div className="szscroll">
+        <table>
           <thead>
             <tr>
-              <th scope="col">Garment</th>
-              {sizeNames.map(name => (
-                <th scope="col" className="count" key={name}>{name}</th>
-              ))}
-              <th scope="col" className="count">Pieces</th>
+              <th scope="col" className="left">Style</th>
+              {sizeNames.map(name => <th scope="col" key={name}>{name}</th>)}
+              <th scope="col">Total</th>
             </tr>
           </thead>
           <tbody>
-            {groups.map((group, at) => {
-              const byName = new Map<string, number>()
-              for (const size of group.sizes) {
-                if (size.name !== null) {
-                  byName.set(size.name, (byName.get(size.name) ?? 0) + size.quantity)
-                }
-              }
-              let pieces = 0
-              for (const quantity of byName.values()) pieces += quantity
-              return (
-                <tr key={at}>
-                  <th scope="row">{rowNames[at]}</th>
-                  {sizeNames.map(name => (
-                    <td className="count" key={name}>
-                      {byName.has(name) ? byName.get(name) : <span className="quiet">—</span>}
-                    </td>
-                  ))}
-                  <td className="count strong">{pieces}</td>
-                </tr>
-              )
-            })}
+            {styles.map(style => (
+              <tr key={style.name}>
+                <th scope="row">{style.name}</th>
+                {sizeNames.map(size => <td key={size}>{style.bySize.get(size) ?? ''}</td>)}
+                <td><b>{style.pieces}</b></td>
+              </tr>
+            ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              {sizeNames.map(size => <td key={size}>{sizeTotal(size)}</td>)}
+              <td>{allPieces}</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 
       {named.length > 0 && (
-        <div className="named-list">
-          <h3>Names and numbers</h3>
-          <ul className="plain">
-            {named.map((one, at) => (
-              <li key={at}>
-                <span className="quiet">{one.group}, {one.size} — </span>{one.note}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="named" aria-label="Notes on sizes">
+          {named.map((one, at) => (
+            <li key={at}><span>{one.style}, {one.size}:</span> {one.note}</li>
+          ))}
+        </ul>
       )}
     </>
   )
 }
 
-/**
- * What to call a row. Three groups can be Roundneck, Short sleeve, so a
- * repeat is numbered rather than printed three times the same.
- */
-function namesFor(groups: GridGroup[]): string[] {
-  const plain = groups.map((group, at) => {
-    const parts = [group.neck?.name, group.sleeve?.name].filter(Boolean)
-    return parts.length > 0 ? parts.join(', ') : `Garment ${at + 1}`
-  })
-  const seen = new Map<string, number>()
-  const total = new Map<string, number>()
-  for (const name of plain) total.set(name, (total.get(name) ?? 0) + 1)
-  return plain.map(name => {
-    if ((total.get(name) ?? 0) < 2) return name
-    const next = (seen.get(name) ?? 0) + 1
-    seen.set(name, next)
-    return `${name} (${next})`
-  })
+/** "Collar Zip Long sleeve", with the group's note after it when it has one. */
+function styleName(group: GridGroup): string {
+  const parts = [group.neck?.name, group.sleeve?.name].filter(Boolean).join(' ')
+  const name = parts === '' ? 'Garment' : parts
+  return group.note !== null && group.note.trim() !== '' ? `${name} · ${group.note.trim()}` : name
 }

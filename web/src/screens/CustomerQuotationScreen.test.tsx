@@ -6,7 +6,8 @@ import CustomerQuotationScreen from './CustomerQuotationScreen'
 import { sampleLink } from '../lib/api/demo'
 
 /**
- * The page a customer opens from the link.
+ * The page a customer opens from the link, laid out like canvas-F
+ * CustomerQuote.html.
  *
  * <p>Run against the sample data, which is a made-up order as the
  * server worked it out. So this also checks the figure the whole project is
@@ -25,58 +26,66 @@ describe('the customer\'s page', () => {
   it('shows the shop, the order and the total', async () => {
     show(sampleLink)
 
-    expect(await screen.findByText('LLL Print')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Quotation' })).toBeInTheDocument()
     expect(screen.getByText('Q-0001')).toBeInTheDocument()
+    expect(screen.getByText('15 Nov 2026')).toBeInTheDocument()
+    expect(screen.getByText('Kelab Sukan Seri Indah')).toBeInTheDocument()
     expect(screen.getByText('Baju Sukan Tahunan')).toBeInTheDocument()
-    expect(screen.getByText('55 pieces')).toBeInTheDocument()
+    expect(screen.getByText('55 pcs')).toBeInTheDocument()
 
-    // The figure the whole project is measured against, read off the Total row
-    // rather than from anywhere on the page it happens to appear.
-    expect(screen.getByText('Total').closest('div')).toHaveTextContent('RM 1,734.00')
+    // The figure the whole project is measured against, read off the Grand
+    // total row rather than from anywhere on the page it happens to appear.
+    const summary = within(screen.getByRole('group', { name: 'Price summary' }))
+    expect(summary.getByText('Grand total').parentElement).toHaveTextContent('RM 1,734.00')
   })
 
-  it('shows the five garments as one grid, sizes read across', async () => {
+  it('offers a reply on WhatsApp to the shop and a PDF, but no Accept button', async () => {
     show(sampleLink)
 
-    await screen.findByText('The garments')
+    expect(await screen.findByRole('link', { name: 'Reply on WhatsApp' }))
+      .toHaveAttribute('href', 'https://wa.me/60123456789')
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Accept/ })).not.toBeInTheDocument()
+  })
 
-    // Only inside the garments, because the working out below lists every size
-    // entry again as its own priced line.
-    const garments = within(screen.getByRole('region', { name: 'The garments' }))
+  it('hides what the server does not send yet', async () => {
+    const { container } = show(sampleLink)
 
-    // One grid, not five stacked tables.
-    expect(garments.getAllByRole('table')).toHaveLength(1)
+    await screen.findByText('Q-0001')
+    for (const hidden of ['Issue date', 'Tax', 'Deposit', 'Balance', 'job sheet']) {
+      expect(container.textContent).not.toContain(hidden)
+    }
+  })
 
-    // The sizes are the columns, named once each rather than five times.
-    expect(garments.getAllByRole('columnheader').map(cell => cell.textContent))
-      .toEqual(['Garment', 'S', 'M', 'L', 'XL', 'Pieces'])
+  it('shows the sizes as one table, one row per style, with totals', async () => {
+    show(sampleLink)
 
-    // Five garment groups, one row each. Three of them are the same neck and
-    // sleeve, so the repeats are numbered rather than printed the same.
-    expect(garments.getAllByRole('row').map(row => row.firstChild?.textContent))
-      .toEqual([
-        'Garment',
-        'Collar Zip, Long sleeve',
-        'Roundneck, Long sleeve',
-        'Roundneck, Short sleeve (1)',
-        'Roundneck, Short sleeve (2)',
-        'Roundneck, Short sleeve (3)',
-      ])
+    const sizes = within(await screen.findByRole('region', { name: 'Size & quantity' }))
 
-    // The first group is 3 + 4 + 2 + 1, which is ten pieces.
-    const first = within(garments.getAllByRole('row')[1])
-    expect(first.getAllByRole('cell').map(cell => cell.textContent))
-      .toEqual(['3', '4', '2', '1', '10'])
+    expect(sizes.getAllByRole('columnheader').map(cell => cell.textContent))
+      .toEqual(['Style', 'S', 'M', 'L', 'XL', 'Total'])
+
+    // Five garment groups, three of them the same style, read as three rows.
+    const rows = sizes.getAllByRole('row').map(row => row.firstChild?.textContent)
+    expect(rows).toEqual([
+      'Style',
+      'Collar Zip Long sleeve',
+      'Roundneck Long sleeve',
+      'Roundneck Short sleeve',
+      'Total',
+    ])
+
+    const shortSleeve = within(sizes.getAllByRole('row')[3])
+    expect(shortSleeve.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['8', '14', '9', '3', '34'])
+
+    const total = within(sizes.getAllByRole('row')[4])
+    expect(total.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['13', '23', '14', '5', '55'])
   })
 
   it('folds the free size lines away but never drops one', async () => {
     show(sampleLink)
 
-    await screen.findByText('The total')
-
-    // Twenty size entries, every one of them priced at RM 0.00.
-    const fold = screen.getByText(/The sizes, 20 lines, every one at RM 0.00/)
-    expect(fold).toBeInTheDocument()
+    const fold = await screen.findByText(/The sizes, 20 lines, every one at RM 0.00/)
 
     // They are folded, not gone: opening the block shows them.
     const lines = within(fold.closest('details') as HTMLElement)
@@ -91,8 +100,15 @@ describe('the customer\'s page', () => {
     const { container } = show(sampleLink)
 
     await screen.findByText('Q-0001')
-    expect(container.textContent).not.toContain('WhatsApp')
     expect(container.textContent).not.toContain('pays late')
+    expect(container.textContent).not.toContain('0987654321')
+  })
+
+  it('uses no em or en dashes anywhere', async () => {
+    const { container } = show(sampleLink)
+
+    await screen.findByText('Q-0001')
+    expect(container.textContent).not.toMatch(/[–—]/)
   })
 
   it('says plainly when a link opens nothing', async () => {

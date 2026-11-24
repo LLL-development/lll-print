@@ -1,0 +1,532 @@
+/*
+ * Customer quotation, copied from canvas-F CustomerQuote.html.
+ *
+ * Everything sits under .cq, so it reaches only this public page. The old
+ * global h1, h2, p, button and table rules in app.css are overridden here
+ * where they would leak in.
+ */
+
+.cq {
+  font-family: var(--font-text);
+  color: var(--ink-900);
+  background: var(--paper);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cq :is(h1, h2, p, ul, dl, dd) {
+  margin: 0;
+}
+
+.cq :is(button, a):focus-visible {
+  outline: 2px solid var(--magenta);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.cq .mono {
+  font-family: var(--font-mono);
+}
+
+.cq .reg {
+  display: flex;
+  height: 4px;
+}
+
+.cq .reg i {
+  flex: 1;
+}
+
+.cq .reg .c { background: var(--cyan); }
+.cq .reg .m { background: var(--magenta); }
+.cq .reg .y { background: var(--yellow); }
+.cq .reg .k { background: var(--ink-900); }
+
+/* ---- the top bar ---- */
+
+.cq .bar {
+  background: var(--white);
+  border-bottom: 1px solid var(--shade);
+}
+
+.cq .bar-in {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cq .shop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cq .logo {
+  width: 40px;
+  height: 40px;
+  background: var(--ink-900);
+  color: var(--white);
+  font-weight: 800;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+}
+
+.cq .shop b {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cq .acts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cq .primary,
+.cq .obtn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  height: 44px;
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.cq .primary {
+  padding: 0 18px;
+  border: 0;
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.cq .primary:hover:not(:disabled) {
+  background: var(--magenta);
+  border-color: var(--magenta);
+  color: var(--white);
+}
+
+.cq .obtn {
+  padding: 0 16px;
+  border: 1.5px solid var(--ink-900);
+  background: var(--white);
+  color: var(--ink-900);
+}
+
+.cq .obtn:hover {
+  background: #f4f3ef;
+  color: var(--ink-900);
+}
+
+/* ---- the document ---- */
+
+.cq .wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.cq .doc {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+  padding: 36px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.cq .dtop {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1.5px solid var(--ink-900);
+}
+
+.cq .from b {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cq .from span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+.cq .ttl {
+  text-align: right;
+}
+
+.cq .ttl .k {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-600);
+}
+
+.cq .ttl h1 {
+  margin: 2px 0 10px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.cq .meta {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 16px;
+  justify-content: end;
+  font-size: 13px;
+}
+
+.cq .meta dt {
+  color: var(--ink-600);
+  text-align: right;
+}
+
+.cq .meta dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A passed validity date is the one magenta thing on the page. */
+.cq .expired {
+  padding: 12px 16px;
+  border: 1.5px solid var(--magenta);
+  border-radius: var(--radius);
+  color: var(--magenta);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cq .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.cq .k {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+
+.cq .blk .k {
+  margin-bottom: 6px;
+}
+
+.cq .blk p {
+  font-size: 14px;
+}
+
+.cq .blk p b {
+  font-weight: 700;
+}
+
+.cq .blk dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  font-size: 14px;
+}
+
+.cq .blk dt {
+  color: var(--ink-600);
+}
+
+.cq .blk dd {
+  font-weight: 600;
+}
+
+/* ---- the priced lines ---- */
+
+.cq table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cq .lines th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  text-align: left;
+  padding: 9px 12px;
+  background: #f4f3ef;
+  border-bottom: 1px solid var(--ink-900);
+}
+
+.cq .lines th.n,
+.cq .lines td.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cq .lines td {
+  padding: 12px;
+  border-bottom: 1px solid var(--rule-soft);
+  vertical-align: top;
+}
+
+.cq .lines td b {
+  display: block;
+  font-weight: 700;
+}
+
+.cq .lines td small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.cq .free {
+  margin-top: 10px;
+  border: 1px solid var(--rule-soft);
+  background: #fafaf7;
+}
+
+.cq .free > summary {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-600);
+  cursor: pointer;
+}
+
+.cq .free[open] > summary {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.cq .free .lines {
+  background: var(--white);
+}
+
+.cq .free .lines tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---- size and quantity ---- */
+
+.cq .sz .k {
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.cq .sz th,
+.cq .sz td {
+  padding: 8px 12px;
+  border: 1px solid var(--rule-soft);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cq .sz thead th {
+  background: #f4f3ef;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cq .sz th.left,
+.cq .sz th[scope='row'] {
+  text-align: left;
+}
+
+.cq .sz th[scope='row'] {
+  font-weight: 600;
+}
+
+.cq .sz tfoot td,
+.cq .sz tfoot th {
+  font-weight: 800;
+  background: #fafaf7;
+}
+
+.cq .sz .note,
+.cq .sz .named {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.cq .sz .named {
+  padding-left: 18px;
+}
+
+.cq .sz .named span {
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+/* ---- terms and the total ---- */
+
+.cq .bottom {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 28px;
+  align-items: start;
+}
+
+.cq .terms .k {
+  margin-bottom: 6px;
+}
+
+.cq .terms ul {
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-700);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cq .terms p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-700);
+}
+
+.cq .fin {
+  border: 1.5px solid var(--ink-900);
+}
+
+.cq .fin div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cq .fin div + div {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.cq .fin .gt {
+  background: var(--ink-900);
+  color: var(--white);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.cq .thanks {
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+.cq .cq-wait {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--ink-600);
+}
+
+.cq .cq-refused {
+  padding: 12px 16px;
+  background: var(--white);
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .cq .bar-in {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .cq .acts {
+    width: 100%;
+  }
+
+  .cq .acts > * {
+    flex: 1;
+  }
+
+  .cq .wrap {
+    padding: 16px 16px 32px;
+  }
+
+  .cq .doc {
+    padding: 22px 18px;
+  }
+
+  .cq .two,
+  .cq .bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .cq .ttl {
+    text-align: left;
+  }
+
+  .cq .meta {
+    justify-content: start;
+  }
+
+  .cq .meta dt {
+    text-align: left;
+  }
+
+  .cq .lines-wrap,
+  .cq .szscroll {
+    overflow-x: auto;
+  }
+}
+
+/* Download PDF prints the document alone, as a plain sheet. */
+@media print {
+  .cq {
+    background: var(--white);
+    min-height: 0;
+  }
+
+  .cq .reg,
+  .cq .bar {
+    display: none;
+  }
+
+  .cq .wrap {
+    max-width: none;
+    padding: 0;
+  }
+
+  .cq .doc {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .cq .fin .gt {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
