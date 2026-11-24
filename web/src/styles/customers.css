@@ -55,6 +55,8 @@
 
 /* Customer history (CustomerHistory.html), on top of .co */
 .cus .dlg.md{width:760px;height:auto;max-height:100%}
+/* Not on the board: never wider than the screen. */
+.cus .dlg.md{max-width:100%}
 .cus .ctop{display:flex;flex-wrap:wrap;gap:8px;padding:14px 28px;border-bottom:1px solid #CFCDC5}
 .cus .ctop a,.cus .ctop button{font:inherit;font-size:14px;font-weight:700;height:40px;padding:0 14px;border:1.5px solid #18181B;border-radius:2px;background:#FFFFFF;color:#18181B;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .cus .ctop .go2{background:#18181B;color:#FFFFFF}

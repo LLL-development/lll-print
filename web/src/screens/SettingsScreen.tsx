@@ -95,14 +95,14 @@ function ShopTab({ found }: { found: Settings }) {
     <div className="pane">
       <div className="grid2s">
         <div className="fld full"><label className="lab" htmlFor="st-name">Shop name</label><input id="st-name" className="inp" {...field('name')} /></div>
-        <div className="fld"><label className="lab" htmlFor="st-ssm">SSM no. <small>(optional)</small></label><input id="st-ssm" className="inp" placeholder="[SSM no.]" {...field('registrationNumber')} /></div>
-        <div className="fld"><label className="lab" htmlFor="st-ph">Phone / WhatsApp</label><div className="tel"><span>+60</span><input id="st-ph" className="inp" placeholder="[Shop phone]" {...field('phone')} /></div></div>
-        <div className="fld"><label className="lab" htmlFor="st-em">Email <small>(optional)</small></label><input id="st-em" className="inp" placeholder="[Shop email]" {...field('email')} /></div>
-        <div className="fld full"><label className="lab" htmlFor="st-ad">Address</label><textarea id="st-ad" className="inp" rows={2} placeholder="[Shop address]" {...field('address')} /></div>
+        <div className="fld"><label className="lab" htmlFor="st-ssm">SSM no. <small>(optional)</small></label><input id="st-ssm" className="inp" placeholder="e.g. 202301012345" {...field('registrationNumber')} /></div>
+        <div className="fld"><label className="lab" htmlFor="st-ph">Phone / WhatsApp</label><div className="tel"><span>+60</span><input id="st-ph" className="inp" placeholder="e.g. 12 345 6789" {...field('phone')} /></div></div>
+        <div className="fld"><label className="lab" htmlFor="st-em">Email <small>(optional)</small></label><input id="st-em" className="inp" placeholder="e.g. hello@yourshop.my" {...field('email')} /></div>
+        <div className="fld full"><label className="lab" htmlFor="st-ad">Address</label><textarea id="st-ad" className="inp" rows={2} placeholder="e.g. 12 Jalan Bunga, 50000 Kuala Lumpur" {...field('address')} /></div>
         <h2 className="h3 full">Bank details for invoices</h2>
-        <div className="fld"><label className="lab" htmlFor="st-bk">Bank</label><input id="st-bk" className="inp" placeholder="[Bank name]" {...field('bankName')} /></div>
-        <div className="fld"><label className="lab" htmlFor="st-an">Account name</label><input id="st-an" className="inp" placeholder="[Account name]" {...field('bankAccountName')} /></div>
-        <div className="fld full"><label className="lab" htmlFor="st-ac">Account no.</label><input id="st-ac" className="inp" placeholder="[Account no.]" {...field('bankAccountNumber')} /></div>
+        <div className="fld"><label className="lab" htmlFor="st-bk">Bank</label><input id="st-bk" className="inp" placeholder="e.g. Maybank" {...field('bankName')} /></div>
+        <div className="fld"><label className="lab" htmlFor="st-an">Account name</label><input id="st-an" className="inp" placeholder="e.g. Your Shop Sdn Bhd" {...field('bankAccountName')} /></div>
+        <div className="fld full"><label className="lab" htmlFor="st-ac">Account no.</label><input id="st-ac" className="inp" placeholder="e.g. 512345678901" {...field('bankAccountNumber')} /></div>
         <h2 className="h3 full">Terms on quotations and invoices</h2>
         <div className="fld full"><label className="lab sr" htmlFor="st-tc">Terms</label><textarea id="st-tc" className="inp" rows={4} {...field('terms')} /></div>
       </div>

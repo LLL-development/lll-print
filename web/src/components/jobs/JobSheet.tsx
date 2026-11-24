@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Printer, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
-import { formatCalendarDate, formatMalaysiaDate } from '../../lib/dates'
+import { formatCalendarDate, formatMalaysiaDay } from '../../lib/dates'
 import { HANDOVER_PLANS } from '../../lib/jobs'
 import type { Job } from '../../lib/types'
 import '../../styles/production-tools.css'
@@ -97,7 +97,7 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
           <div>
             <h1>JOB SHEET &middot; {job.number}</h1>
             <div className="sub">
-              {job.jobTitle} &middot; Order confirmed {formatMalaysiaDate(job.confirmedAt)} &middot; Printed {formatMalaysiaDate(today)}
+              {job.jobTitle} &middot; Order confirmed {formatMalaysiaDay(job.confirmedAt)} &middot; Printed {formatMalaysiaDay(today)}
             </div>
           </div>
           <div className="r">

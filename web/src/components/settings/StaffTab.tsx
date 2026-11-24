@@ -112,10 +112,10 @@ export function StaffTab() {
         <div className="stform">
           <h2 className="h3">{editing === 'new' ? 'Add staff' : `Edit ${editing.name}`}</h2>
           <div className="grid2s">
-            <div className="fld"><label className="lab" htmlFor="sf-n">Full name</label><input id="sf-n" className="inp" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></div>
-            <div className="fld"><label className="lab" htmlFor="sf-u">Username</label><input id="sf-u" className="inp" value={form.username} onChange={event => setForm({ ...form, username: event.target.value })} /></div>
-            <div className="fld"><label className="lab" htmlFor="sf-p">Phone <small>(optional)</small></label><div className="tel"><span>+60</span><input id="sf-p" className="inp" value={form.phone ?? ''} onChange={event => setForm({ ...form, phone: event.target.value })} /></div></div>
-            <div className="fld"><label className="lab" htmlFor="sf-pw">Password</label><input id="sf-pw" className="inp" type="password" placeholder={editing === 'new' ? 'Set a password' : 'Leave blank to keep it'} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></div>
+            <div className="fld"><label className="lab" htmlFor="sf-n">Full name</label><input id="sf-n" className="inp" name="staff-full-name" autoComplete="off" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></div>
+            <div className="fld"><label className="lab" htmlFor="sf-u">Username</label><input id="sf-u" className="inp" name="staff-login" autoComplete="off" value={form.username} onChange={event => setForm({ ...form, username: event.target.value })} /></div>
+            <div className="fld"><label className="lab" htmlFor="sf-p">Phone <small>(optional)</small></label><div className="tel"><span>+60</span><input id="sf-p" className="inp" name="staff-contact-number" type="tel" autoComplete="off" value={form.phone ?? ''} onChange={event => setForm({ ...form, phone: event.target.value })} /></div></div>
+            <div className="fld"><label className="lab" htmlFor="sf-pw">Password</label><input id="sf-pw" className="inp" type="password" name="staff-new-password" autoComplete="new-password" placeholder={editing === 'new' ? 'Set a password' : 'Leave blank to keep it'} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></div>
             <div className="fld full">
               <label className="lab" htmlFor="sf-r">Role</label>
               <span className="rsel">

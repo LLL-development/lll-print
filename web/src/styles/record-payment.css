@@ -15,3 +15,13 @@
 
 /* The board writes the payment's own name in ink at 14px. */
 .rp .hist .hr .what{font-size:14px;color:#18181B}
+
+/* Not on the board: never wider than the screen, and on a phone the sides
+   narrow, the two boxes stack and the footer wraps. */
+.rp .dlg.sm{max-width:100%}
+@media (max-width:820px){
+.rp .ch,.rp .cb2,.rp .cf{padding-left:16px;padding-right:16px}
+.rp .two{grid-template-columns:1fr}
+.rp .cf{flex-wrap:wrap}
+.rp .cf .acts{margin-left:auto}
+}

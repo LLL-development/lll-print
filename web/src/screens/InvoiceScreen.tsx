@@ -63,7 +63,7 @@ export default function InvoiceScreen({ token }: { token: string }) {
   const specification = (kind: string) => quotation.specifications.find(one => one.kind === kind)?.name
   const service = specification('printing_method')
   const material = specification('material')
-  const free = (line: Line) => line.part === 'size_option' && line.amountSen === 0
+  const free = (line: Line) => line.amountSen === 0
   const shown = quotation.workings.filter(line => !free(line))
 
   return (

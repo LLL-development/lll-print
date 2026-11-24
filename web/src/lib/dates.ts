@@ -29,3 +29,12 @@ export function formatMalaysiaDate(value: Date | string | number) {
 export function formatMalaysiaDateTime(value: Date | string | number) {
   return dateTimeFormatter.format(new Date(value))
 }
+
+const dayFormatter = new Intl.DateTimeFormat(MALAYSIA_LOCALE, {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: MALAYSIA_TIME_ZONE,
+})
+
+/** A moment, written as its day in Malaysia: "28 Oct 2026". */
+export function formatMalaysiaDay(value: Date | string | number) {
+  return dayFormatter.format(new Date(value))
+}
