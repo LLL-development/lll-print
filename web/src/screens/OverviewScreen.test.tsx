@@ -6,12 +6,10 @@ import { describe, expect, it } from 'vitest'
 import OverviewScreen from './OverviewScreen'
 
 /**
- * The first screen of the morning.
+ * The dashboard, laid out like canvas-F OverviewE.html.
  *
- * <p>Most of this page stands empty until printing and jobs are built.
- * The tests hold it to saying so plainly, because a section that shows nothing
- * and explains nothing is the failure this screen is most likely to drift
- * into.
+ * <p>Most of this page stays at zero until print jobs are built. It must not
+ * show "not built yet" placeholders or sections the board does not have.
  */
 function show() {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -24,58 +22,65 @@ function show() {
   )
 }
 
-describe('the overview', () => {
-  it('holds the same sections as the screen it is modelled on', async () => {
+describe('the dashboard', () => {
+  it('holds the sections the board holds, and no others', async () => {
     show()
 
-    await screen.findByText('Today’s work')
+    await screen.findByText('Store Overview')
 
-    for (const heading of ['Today’s work', 'Tasks', 'Orders started']) {
-      expect(screen.getByText(heading)).toBeInTheDocument()
+    for (const label of ['Overdue jobs', 'Waiting on customer', 'In production', 'Completed', 'Today’s production']) {
+      expect(screen.getByText(label)).toBeInTheDocument()
     }
 
-    // The reference opens with two wide cards, one watching stock and one
-    // sequencing print runs. Neither is a thing this shop does, so neither is
-    // here, and neither comes back as a box saying "not built yet" for ever.
+    // "All print jobs" waits until Print Jobs exists.
+    for (const gone of ['Tasks', 'Orders started', 'Drafts', 'All print jobs']) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument()
+    }
     expect(screen.queryByText(/stock/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/message reader/i)).not.toBeInTheDocument()
   })
 
-  it('counts the drafts and the orders waiting on a customer', async () => {
+  it('counts the quotes waiting on a customer', async () => {
     show()
 
     // The sample holds one order sent and not answered. The count starts at
     // nought and fills when the orders arrive, so it is waited for.
-    const pending = await screen.findByText('Pending')
+    const pending = await screen.findByText('Waiting on customer')
 
     await waitFor(() => {
-      expect(pending.parentElement?.textContent).toContain('1')
+      expect(pending.closest('li')?.textContent).toContain('1')
     })
-
-    const drafts = screen.getByText('Drafts')
-    expect(drafts.parentElement?.textContent).toContain('1')
   })
 
-  it('says why a section is empty rather than showing an empty box', async () => {
+  it('shows the empty agenda as one line instead of a "not built yet" placeholder', async () => {
     show()
 
-    await screen.findByText('Today’s work')
+    await screen.findByText('Store Overview')
 
-    expect(screen.getAllByText(/not built yet/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Nothing scheduled today.')).toBeInTheDocument()
+    expect(screen.queryByText(/not built yet/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /new task/i })).not.toBeInTheDocument()
   })
 
   it('has no money on it, because no total is worked out in the browser', async () => {
     show()
 
-    await screen.findByText('Today’s work')
+    await screen.findByText('Store Overview')
 
     expect(screen.queryByText(/RM/)).not.toBeInTheDocument()
+  })
+
+  it('has no em or en dash in its text', async () => {
+    const { container } = show()
+
+    await screen.findByText('Store Overview')
+
+    expect(container.textContent).not.toMatch(/[–—]/)
   })
 
   it('offers the period to look at, with one chosen', async () => {
     show()
 
-    await screen.findByText('Today’s work')
+    await screen.findByText('Store Overview')
 
     const week = screen.getByRole('button', { name: 'Week' })
     expect(week).toHaveAttribute('aria-pressed', 'true')
