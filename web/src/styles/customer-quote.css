@@ -11,7 +11,7 @@
   color: var(--ink-900);
   background: var(--paper);
   min-height: 100vh;
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
@@ -20,7 +20,7 @@
 }
 
 .cq :is(button, a):focus-visible {
-  outline: 2px solid var(--magenta);
+  outline: 2px solid var(--ink-900);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -53,7 +53,7 @@
 .cq .bar-in {
   max-width: 880px;
   margin: 0 auto;
-  padding: 14px 24px;
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -71,8 +71,8 @@
   height: 40px;
   background: var(--ink-900);
   color: var(--white);
-  font-weight: 800;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: var(--fs-item);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -80,23 +80,23 @@
 }
 
 .cq .shop b {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: var(--fs-section);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .cq .acts {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .cq .primary,
 .cq .obtn {
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  height: 44px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
   border-radius: var(--radius);
   display: inline-flex;
   align-items: center;
@@ -108,15 +108,15 @@
 }
 
 .cq .primary {
-  padding: 0 18px;
+  padding: 0 16px;
   border: 0;
   background: var(--ink-900);
   color: var(--white);
 }
 
 .cq .primary:hover:not(:disabled) {
-  background: var(--magenta);
-  border-color: var(--magenta);
+  background: var(--ink-700);
+  border-color: var(--ink-700);
   color: var(--white);
 }
 
@@ -137,7 +137,7 @@
 .cq .wrap {
   max-width: 880px;
   margin: 0 auto;
-  padding: 28px 24px 48px;
+  padding: 32px 24px 48px;
 }
 
 .cq .doc {
@@ -145,10 +145,10 @@
   border: 1px solid var(--rule);
   border-radius: var(--radius-sheet);
   box-shadow: var(--shadow-sheet);
-  padding: 36px 40px;
+  padding: 40px 40px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
 }
 
 .cq .dtop {
@@ -156,20 +156,20 @@
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  padding-bottom: 22px;
+  padding-bottom: 24px;
   border-bottom: 1.5px solid var(--ink-900);
 }
 
 .cq .from b {
   display: block;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: var(--fs-section);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .cq .from span {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
@@ -179,16 +179,15 @@
 
 .cq .ttl .k {
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--fs-small);
   color: var(--ink-600);
+  font-weight: 400;
 }
 
 .cq .ttl h1 {
-  margin: 2px 0 10px;
-  font-size: 30px;
-  font-weight: 800;
+  margin: 4px 0 12px;
+  font-size: var(--fs-stat);
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -196,9 +195,9 @@
 .cq .meta {
   display: grid;
   grid-template-columns: auto auto;
-  gap: 2px 16px;
+  gap: 4px 16px;
   justify-content: end;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 
 .cq .meta dt {
@@ -207,18 +206,18 @@
 }
 
 .cq .meta dd {
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 /* A passed validity date is the one magenta thing on the page. */
 .cq .expired {
   padding: 12px 16px;
-  border: 1.5px solid var(--magenta);
+  border: 1.5px solid var(--alert);
   border-radius: var(--radius);
-  color: var(--magenta);
-  font-size: 14px;
-  font-weight: 700;
+  color: var(--alert);
+  font-size: var(--fs-body);
+  font-weight: 600;
   margin-bottom: 16px;
   background: var(--white);
 }
@@ -230,30 +229,28 @@
 }
 
 .cq .k {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-700);
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
 }
 
 .cq .blk .k {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .cq .blk p {
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 
 .cq .blk p b {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cq .blk dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 12px;
-  font-size: 14px;
+  gap: 4px 12px;
+  font-size: var(--fs-body);
 }
 
 .cq .blk dt {
@@ -272,13 +269,13 @@
 }
 
 .cq .lines th {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-700);
   text-align: left;
-  padding: 9px 12px;
+  padding: 8px 12px;
   background: #f4f3ef;
   border-bottom: 1px solid var(--ink-900);
 }
@@ -298,12 +295,12 @@
 
 .cq .lines td b {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cq .lines td small {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--ink-600);
 }
 
@@ -330,8 +327,8 @@
 
 .cq .sz thead th {
   background: #f4f3ef;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 
 .cq .sz th.left,
@@ -345,19 +342,19 @@
 
 .cq .sz tfoot td,
 .cq .sz tfoot th {
-  font-weight: 800;
+  font-weight: 600;
   background: #fafaf7;
 }
 
 .cq .sz .note,
 .cq .sz .named {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--ink-600);
 }
 
 .cq .sz .named {
-  padding-left: 18px;
+  padding-left: 16px;
 }
 
 .cq .sz .named span {
@@ -370,26 +367,26 @@
 .cq .bottom {
   display: grid;
   grid-template-columns: 1fr 300px;
-  gap: 28px;
+  gap: 32px;
   align-items: start;
 }
 
 .cq .terms .k {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .cq .terms ul {
-  padding-left: 18px;
-  font-size: 13px;
+  padding-left: 16px;
+  font-size: var(--fs-body);
   color: var(--ink-700);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .cq .terms p {
-  margin: 0 0 14px;
-  font-size: 13px;
+  margin: 0 0 16px;
+  font-size: var(--fs-body);
   color: var(--ink-700);
 }
 
@@ -401,8 +398,8 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 14px;
-  font-size: 14px;
+  padding: 8px 16px;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -413,13 +410,13 @@
 .cq .fin .gt {
   background: var(--ink-900);
   color: var(--white);
-  font-weight: 800;
-  font-size: 17px;
+  font-weight: 600;
+  font-size: var(--fs-section);
 }
 
 .cq .thanks {
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
@@ -434,8 +431,8 @@
   background: var(--white);
   border: 1.5px solid var(--ink-900);
   border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {
@@ -457,7 +454,7 @@
   }
 
   .cq .doc {
-    padding: 22px 18px;
+    padding: 24px 16px;
   }
 
   .cq .two,
@@ -518,7 +515,7 @@
   }
 
   .cq .lines td.amt {
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 

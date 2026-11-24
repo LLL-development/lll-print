@@ -32,16 +32,57 @@
   --side-hover: #26262b;
   --side-tag: #3f3f46;
 
-  /* Only for late, urgent or money due. */
+  /* Magenta stays only in the CMYK strip and the logo. */
   --magenta: #c4005f;
+  /* Red for everything that needs action: late, overdue, expired, unpaid,
+     amount due, badge counts, error text, Cancel job. */
+  --alert: #d32f2f;
+  /* The only icons with their own colour. */
+  --whatsapp: #25d366;
+  --money: #2e7d32;
   --cyan: #00a3e0;
   --yellow: #f2c200;
 
   --font-text: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
+  /* Type: the only sizes allowed (measured from GitHub's Issues page). */
+  --fs-page: 24px;    /* page title, 600 */
+  --fs-section: 18px; /* section title, 600 */
+  --fs-item: 16px;    /* list item title, 500 */
+  --fs-body: 14px;    /* body, 400, line-height 1.5 */
+  --fs-small: 12px;   /* secondary, labels, table headers; grey */
+  --fs-stat: 28px;    /* big stat numbers, 600 */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-strong: 600;   /* heaviest weight, except the LLL Print wordmark */
+  --text-secondary: var(--ink-600);
+
+  /* Spacing on a 4px grid. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --page-pad: var(--sp-6);
+  --section-gap: var(--sp-4);
+  --card-pad: var(--sp-4);
+
+  /* Controls. */
+  --control-h: 32px;
+  --icon-btn-h: 28px;
+
   --radius: 2px;
   --radius-sheet: 3px;
   --shadow-sheet: 4px 4px 0 var(--shade);
   --shadow-dialog: 6px 6px 0 rgb(0 0 0 / 0.25);
+}
+
+/* Base text for every screen: body 14/1.5, tabular numbers for money and counts. */
+body {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }

@@ -7,45 +7,45 @@
  */
 
 .co .dlg.sm{width:560px;height:auto;max-height:100%}
-.co .ch{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 28px 18px;border-bottom:1.5px solid #18181B}
-.co .ch h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
-.co .ch p{margin:2px 0 0;font-size:13px;color:#55555C}
-.co .cx{width:44px;height:44px;border:0;background:transparent;color:#3F3F46;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:-8px -10px 0 0}
-.co .cb2{padding:20px 28px 24px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
-.co .sum{border:1px solid #CFCDC5;background:#FAFAF7;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:0}
+.co .ch{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 32px 16px;border-bottom:1.5px solid #18181B}
+.co .ch h1{margin:0;font-size:var(--fs-page);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.co .ch p{margin:4px 0 0;font-size:var(--fs-body);color:#55555C}
+.co .cx{width:32px;height:32px;border:0;background:transparent;color:#3F3F46;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:-8px -12px 0 0}
+.co .cb2{padding:24px 32px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.co .sum{border:1px solid #CFCDC5;background:#FAFAF7;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:var(--fs-body);margin:0}
 .co .sum dt{color:#55555C}
 .co .sum dd{margin:0;text-align:right;font-weight:600}
-.co .sum .tl{border-top:1px solid #CFCDC5;padding-top:8px;margin-top:2px;font-weight:700;color:#18181B}
-.co .sum .tv{border-top:1px solid #CFCDC5;padding-top:8px;margin-top:2px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
-.co .f{display:flex;flex-direction:column;gap:7px}
-.co .fl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3F3F46}
-.co .fl span{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:#55555C;font-variant-numeric:tabular-nums}
+.co .sum .tl{border-top:1px solid #CFCDC5;padding-top:8px;margin-top:4px;font-weight:600;color:#18181B}
+.co .sum .tv{border-top:1px solid #CFCDC5;padding-top:8px;margin-top:4px;font-size:var(--fs-section);font-weight:600;font-variant-numeric:tabular-nums}
+.co .f{display:flex;flex-direction:column;gap:8px}
+.co .fl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-small);color:var(--ink-600);font-weight:400}
+.co .fl span{font-size:var(--fs-small);font-weight:600;letter-spacing:0;text-transform:none;color:#55555C;font-variant-numeric:tabular-nums}
 .co .fl .opt{font-weight:500}
-.co .money{display:flex;align-items:center;height:48px;border:1.5px solid #CFCDC5;border-radius:2px;padding:0 14px;gap:8px}
+.co .money{display:flex;align-items:center;height:32px;border:1.5px solid #CFCDC5;border-radius:2px;padding:0 16px;gap:8px}
 .co .money:focus-within{border-color:#18181B}
-.co .money b{font-family:'IBM Plex Mono',monospace;font-size:14px;color:#55555C}
-.co .money input{font:inherit;font-size:17px;font-weight:700;flex:1;min-width:0;border:0;outline:0;background:transparent;font-variant-numeric:tabular-nums}
-.co .pre{display:flex;gap:6px;flex-wrap:wrap}
-.co .pre button{font:inherit;font-size:13px;font-weight:600;height:36px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer}
+.co .money b{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);color:#55555C}
+.co .money input{font:inherit;font-size:var(--fs-section);font-weight:600;flex:1;min-width:0;border:0;outline:0;background:transparent;font-variant-numeric:tabular-nums}
+.co .pre{display:flex;gap:8px;flex-wrap:wrap}
+.co .pre button{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer}
 .co .pre button:hover{border-color:#18181B}
 .co .pre button[aria-pressed="true"]{background:#18181B;border-color:#18181B;color:#FFFFFF}
 .co .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.co .fi{font:inherit;font-size:15px;height:48px;padding:0 14px;border:1.5px solid #CFCDC5;border-radius:2px;outline:0;background:#FFFFFF;color:#18181B;width:100%}
+.co .fi{font:inherit;font-size:var(--fs-item);height:32px;padding:0 16px;border:1.5px solid #CFCDC5;border-radius:2px;outline:0;background:#FFFFFF;color:#18181B;width:100%}
 .co .fi:focus{border-color:#18181B}
-.co textarea.fi{height:84px;padding:12px 14px;resize:vertical}
+.co textarea.fi{height:84px;padding:12px 16px;resize:vertical}
 .co .sl{position:relative}
-.co .sl select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer}
+.co .sl select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer}
 .co .sl svg{position:absolute;right:12px;top:17px;pointer-events:none}
-.co .cf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px;border-top:1.5px solid #18181B}
-.co .cf .ref{font-family:'IBM Plex Mono',monospace;font-size:13px;color:#55555C}
-.co .cf .acts{display:flex;gap:10px}
-.co .ghost{font:inherit;font-size:14px;font-weight:700;height:48px;padding:0 18px;border:1.5px solid #18181B;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer}
+.co .cf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 32px;border-top:1.5px solid #18181B}
+.co .cf .ref{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);color:#55555C}
+.co .cf .acts{display:flex;gap:12px}
+.co .ghost{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:1.5px solid #18181B;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer}
 .co .ghost:hover{background:#F4F3EF}
-.co .go{font:inherit;font-size:15px;font-weight:700;height:48px;padding:0 22px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;cursor:pointer}
-.co .go:hover{background:#C4005F}
+.co .go{font:inherit;font-size:var(--fs-item);font-weight:600;height:32px;padding:0 24px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;cursor:pointer}
+.co .go:hover{background:var(--ink-700)}
 
 /* The board's focus ring: magenta, 2px, 2px away. */
-.co :is(button, input, select, textarea):focus-visible{outline:2px solid #C4005F;outline-offset:2px}
+.co :is(button, input, select, textarea):focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}
 
 /* ---- put the old global app.css rules back to the board's values ---- */
 

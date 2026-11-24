@@ -58,29 +58,29 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font-text);
-  font-size: 0.9375rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: var(--fs-page);
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 h2 {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--fs-item);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 h3 {
   margin: 0 0 var(--s1);
-  font-size: 0.9375rem;
-  font-weight: 700;
+  font-size: var(--fs-item);
+  font-weight: 600;
 }
 
 p {
@@ -89,7 +89,7 @@ p {
 
 .quiet {
   color: var(--ink-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 /* ============================================================
@@ -103,8 +103,8 @@ p {
   padding: var(--s2);
   margin-bottom: var(--s5);
   color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 800;
+  font-size: var(--fs-section);
+  font-weight: 600;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -165,8 +165,8 @@ p {
 label {
   display: block;
   margin: var(--s4) 0 var(--s1);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -179,7 +179,7 @@ select {
   background: #fff;
   color: inherit;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fs-item);
 }
 
 input::placeholder {
@@ -219,7 +219,7 @@ button {
   background: #fff;
   color: var(--ink);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -255,15 +255,15 @@ button:disabled {
 table.list {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 table.list th {
   padding: 0 var(--s2) var(--s2);
   border-bottom: 1px solid var(--line);
   color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@ table.sizes {
 table.sizes input,
 table.sizes select {
   padding: var(--s1) var(--s2);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 tbody tr:last-child td {
@@ -315,7 +315,7 @@ tbody tr:last-child td {
 }
 
 .workings table.list {
-  font-size: 0.8125rem;
+  font-size: var(--fs-body);
   table-layout: auto;
 }
 
@@ -335,7 +335,7 @@ tbody tr:last-child td {
 .line-part {
   display: block;
   color: var(--ink-3);
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
 }
 
 .totals {
@@ -353,7 +353,7 @@ tbody tr:last-child td {
 
 .totals dt {
   color: var(--ink-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 .totals dd {
@@ -370,13 +370,13 @@ tbody tr:last-child td {
 
 .totals .grand dt {
   color: var(--ink);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--fs-item);
+  font-weight: 600;
 }
 
 .totals .grand dd {
-  font-size: 1.375rem;
-  font-weight: 800;
+  font-size: var(--fs-page);
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 
@@ -392,10 +392,8 @@ tbody tr:last-child td {
   border-radius: 6px;
   background: var(--draft-bg);
   color: var(--draft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--fs-small);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -412,7 +410,7 @@ tbody tr:last-child td {
   border-radius: var(--r-small);
   margin-bottom: var(--s4);
   background: var(--card);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 .notice svg {
@@ -464,7 +462,7 @@ tbody tr:last-child td {
   padding: var(--s3) var(--s4);
   cursor: pointer;
   color: var(--ink-2);
-  font-size: 0.8125rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 

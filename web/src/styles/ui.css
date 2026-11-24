@@ -11,7 +11,7 @@
   background: var(--paper);
   min-height: 100vh;
   display: flex;
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
@@ -23,7 +23,7 @@
 }
 
 :where(.root, .nq) :is(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid var(--magenta);
+  outline: 2px solid var(--ink-900);
   outline-offset: 2px;
 }
 
@@ -52,7 +52,7 @@
 
 .brand {
   display: block;
-  padding: 22px 20px 18px;
+  padding: 24px 24px 16px;
   border-bottom: 1px solid var(--side-line);
 }
 
@@ -66,17 +66,16 @@
 
 .bsub {
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--side-dim);
-  margin-top: 6px;
+  font-size: var(--fs-small);
+  margin-top: 8px;
+  color: var(--ink-600);
+  font-weight: 400;
 }
 
 .cmyk {
   display: flex;
   height: 6px;
-  margin-top: 14px;
+  margin-top: 16px;
   width: 96px;
 }
 
@@ -88,8 +87,8 @@
 .menu {
   display: flex;
   flex-direction: column;
-  padding: 14px 12px;
-  gap: 2px;
+  padding: 16px 12px;
+  gap: 4px;
 }
 
 .item {
@@ -99,7 +98,7 @@
   height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-sheet);
-  font-size: 15px;
+  font-size: var(--fs-item);
   font-weight: 500;
   color: var(--side-item);
 }
@@ -111,19 +110,19 @@
 .item.on {
   background: var(--white);
   color: var(--ink-900);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .item .num {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
   color: var(--white);
-  background: var(--magenta);
+  background: var(--alert);
   min-width: 22px;
   height: 20px;
-  padding: 0 6px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -151,14 +150,14 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 18px;
-  padding: 0 28px;
+  gap: 16px;
+  padding: 0 32px;
 }
 
 .burger {
   display: none;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border: 0;
   background: transparent;
   align-items: center;
@@ -180,7 +179,7 @@
 }
 
 .umenu button {
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: var(--radius);
 }
 
@@ -200,29 +199,27 @@
   align-items: baseline;
   gap: 12px;
   margin: 0;
-  padding: 10px 28px;
+  padding: 12px 32px;
   border: 0;
   border-bottom: 1px solid var(--rule);
   border-radius: 0;
   background: var(--white);
   color: var(--ink-900);
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 
 .body > .notice-sample strong {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-small);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-600);
 }
 
 .mword {
   display: none;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--fs-section);
+  font-weight: 600;
   letter-spacing: -0.02em;
   margin-right: auto;
 }
@@ -235,8 +232,8 @@
   font: inherit;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 12px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -250,7 +247,7 @@
   height: 34px;
   background: var(--ink-900);
   color: var(--white);
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -264,12 +261,12 @@
 }
 
 .uname b {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 .uname span {
-  font-size: 11px;
+  font-size: var(--fs-small);
   color: var(--ink-600);
 }
 
@@ -279,7 +276,7 @@
   right: 0;
   z-index: 10;
   min-width: 160px;
-  padding: 6px;
+  padding: 8px;
   background: var(--white);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sheet);
@@ -288,14 +285,14 @@
 
 .umenu button {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 600;
   width: 100%;
-  height: 40px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -329,15 +326,15 @@
 
 .title h1 {
   margin: 0;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: var(--fs-stat);
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
 .title p {
-  margin: 2px 0 0;
-  font-size: 14px;
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
@@ -365,7 +362,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -376,15 +373,15 @@
 
 .shead h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--fs-item);
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
 
 .shead p {
-  margin: 2px 0 0;
-  font-size: 13px;
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
@@ -392,10 +389,10 @@
 
 .primary {
   font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  height: 44px;
-  padding: 0 20px;
+  font-size: var(--fs-item);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 24px;
   border: 0;
   border-radius: var(--radius);
   background: var(--ink-900);
@@ -409,14 +406,14 @@
 }
 
 .primary:hover {
-  background: var(--magenta);
+  background: var(--ink-700);
 }
 
 .obtn {
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  height: 36px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
   padding: 0 12px;
   border: 1.5px solid var(--ink-900);
   border-radius: var(--radius);
@@ -424,7 +421,7 @@
   color: var(--ink-900);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
   cursor: pointer;
   flex: none;
@@ -437,15 +434,15 @@
 
 .sbtn {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
-  height: 36px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
   background: var(--white);
   color: var(--ink-900);
@@ -458,10 +455,10 @@
 
 .tbtn {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
-  height: 36px;
-  padding: 0 6px;
+  height: 32px;
+  padding: 0 8px;
   border: 0;
   /* The old global button rule in app.css gives 8px; design E is sharp. */
   border-radius: var(--radius);
@@ -490,7 +487,7 @@
 }
 
 .root button.primary:hover:not(:disabled) {
-  background: var(--magenta);
+  background: var(--ink-700);
   color: var(--white);
 }
 
@@ -515,8 +512,8 @@
   background: var(--white);
   border: 1.5px solid var(--ink-900);
   border-radius: var(--radius);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 /* ---- segmented ---- */
@@ -530,10 +527,10 @@
 
 .seg button {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
-  height: 36px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 16px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -557,11 +554,11 @@
 
 .seg .cnt {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
   min-width: 22px;
   height: 20px;
-  padding: 0 5px;
+  padding: 0 4px;
   border: 1px solid currentColor;
   border-radius: var(--radius);
   display: inline-flex;
@@ -570,9 +567,9 @@
 }
 
 .seg.small button {
-  height: 38px;
-  font-size: 13px;
-  padding: 0 14px;
+  height: 32px;
+  font-size: var(--fs-body);
+  padding: 0 16px;
 }
 
 /* ---- search ---- */
@@ -581,7 +578,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
+  height: 32px;
   padding: 0 12px;
   border: 1.5px solid var(--rule);
   border-radius: var(--radius);
@@ -602,7 +599,7 @@ label.search {
 
 .search input {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-body);
   flex: 1;
   width: auto;
   min-width: 0;
@@ -629,7 +626,7 @@ label.sel {
   position: relative;
   display: flex;
   align-items: center;
-  height: 44px;
+  height: 32px;
   margin: 0;
   border: 1.5px solid var(--rule);
   border-radius: var(--radius);
@@ -643,11 +640,11 @@ label.sel:focus-within {
 
 .sel select {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 600;
   width: auto;
   height: 100%;
-  padding: 0 34px 0 12px;
+  padding: 0 32px 0 12px;
   border: 0;
   border-radius: 0;
   outline: 0;
@@ -687,7 +684,7 @@ label.sel:focus-within {
 }
 
 .stat {
-  padding: 14px 16px;
+  padding: 16px 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -702,18 +699,16 @@ label.sel:focus-within {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--ink-700);
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
 }
 
 .slab em {
   margin-left: auto;
   font-style: normal;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -724,23 +719,23 @@ label.sel:focus-within {
   width: 7px;
   height: 7px;
   flex: none;
-  background: var(--magenta);
+  background: var(--alert);
 }
 
 .sval {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: var(--fs-stat);
+  font-weight: 600;
   line-height: 1.05;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .sval.due {
-  color: var(--magenta);
+  color: var(--alert);
 }
 
 .ssub {
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
@@ -748,24 +743,24 @@ label.sel:focus-within {
 
 .badge {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-small);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border: 1.5px solid var(--ink-900);
   border-radius: var(--radius);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--ink-900);
   background: var(--white);
 }
 
 .badge.due {
-  background: var(--magenta);
-  border-color: var(--magenta);
+  background: var(--alert);
+  border-color: var(--alert);
   color: var(--white);
 }
 
@@ -783,7 +778,7 @@ label.sel:focus-within {
 .st {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   white-space: nowrap;
   color: var(--ink-600);
   font-weight: 500;
@@ -798,8 +793,8 @@ label.sel:focus-within {
 }
 
 .st.due {
-  color: var(--magenta);
-  font-weight: 700;
+  color: var(--alert);
+  font-weight: 600;
 }
 
 .st.due::before {
@@ -816,7 +811,7 @@ label.sel:focus-within {
   margin: 0;
   padding: 12px 16px;
   color: var(--ink-600);
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 
 /* ---- modal ---- */
@@ -827,7 +822,7 @@ label.sel:focus-within {
   z-index: 20;
   font-family: var(--font-text);
   color: var(--ink-900);
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.5;
   background: rgb(85 85 90 / 0.85);
   display: flex;
@@ -856,27 +851,27 @@ label.sel:focus-within {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 22px 28px 18px;
+  padding: 24px 32px 16px;
   border-bottom: 1.5px solid var(--ink-900);
 }
 
 .dh h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: var(--fs-page);
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .dh p {
-  margin: 2px 0 0;
-  font-size: 13px;
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
 .dh .x {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border: 0;
   background: transparent;
   color: var(--ink-700);
@@ -884,7 +879,7 @@ label.sel:focus-within {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  margin: -8px -10px 0 0;
+  margin: -8px -12px 0 0;
   flex: none;
 }
 
@@ -898,7 +893,7 @@ label.sel:focus-within {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 28px;
+  padding: 16px 32px;
   border-top: 1.5px solid var(--ink-900);
   background: var(--white);
 }
@@ -932,7 +927,7 @@ label.sel:focus-within {
   .top {
     padding: 0 12px 0 4px;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 8px;
   }
 
   .burger {
@@ -944,7 +939,7 @@ label.sel:focus-within {
   }
 
   .body > .notice-sample {
-    padding: 10px 16px;
+    padding: 12px 16px;
   }
 
   .uname {
@@ -974,7 +969,7 @@ label.sel:focus-within {
   .shead .obtn {
     width: 100%;
     justify-content: center;
-    height: 44px;
+    height: 32px;
   }
 
   .stats {
@@ -999,10 +994,20 @@ label.sel:focus-within {
   }
 
   .dh {
-    padding: 16px 16px 14px;
+    padding: 16px 16px 16px;
   }
 
   .df {
     padding: 12px 16px;
   }
+}
+
+/* Rule B: the only icons with their own colour. */
+a[title='Send via WhatsApp'] svg,
+a[href^='https://wa.me'] svg {
+  color: var(--whatsapp);
+}
+
+button[title='Record payment'] svg {
+  color: var(--money);
 }

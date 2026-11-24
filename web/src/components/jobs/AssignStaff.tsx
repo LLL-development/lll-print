@@ -101,7 +101,7 @@ export function AssignStaff({ job, onClose }: { job: Job; onClose: () => void })
               <dd>{chosenStage.assignedTo ?? 'Not assigned'}</dd>
             </dl>
           )}
-          {refused !== null && <p className="fl" role="alert" style={{ color: '#C4005F' }}>{refused}</p>}
+          {refused !== null && <p className="fl" role="alert" style={{ color: 'var(--alert)' }}>{refused}</p>}
         </div>
 
         <div className="cf">

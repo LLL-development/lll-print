@@ -10,12 +10,12 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
 .si :is(button, a, input):focus-visible {
-  outline: 2px solid var(--magenta);
+  outline: 2px solid var(--ink-900);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -34,7 +34,7 @@
   max-width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 
 .si .mark {
@@ -44,8 +44,8 @@
 }
 
 .si .mark .word {
-  font-size: 34px;
-  font-weight: 800;
+  font-size: var(--fs-stat);
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1;
   color: var(--ink-900);
@@ -57,14 +57,14 @@
 
 .si .box h1 {
   margin: 0;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: var(--fs-stat);
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .si .box h1 + p {
   margin: 4px 0 0;
-  font-size: 15px;
+  font-size: var(--fs-item);
   color: var(--ink-600);
 }
 
@@ -82,24 +82,22 @@
 .si .fld {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .si .lab {
   display: block;
   margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-700);
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
 }
 
 .si .inp {
   font: inherit;
-  font-size: 15px;
-  height: 48px;
-  padding: 0 14px;
+  font-size: var(--fs-item);
+  height: 32px;
+  padding: 0 16px;
   border: 1.5px solid var(--rule);
   border-radius: var(--radius);
   outline: 0;
@@ -116,10 +114,10 @@
 .si .pw {
   display: flex;
   align-items: center;
-  height: 48px;
+  height: 32px;
   border: 1.5px solid var(--rule);
   border-radius: var(--radius);
-  padding: 0 4px 0 14px;
+  padding: 0 4px 0 16px;
   background: var(--white);
 }
 
@@ -129,7 +127,7 @@
 
 .si .pw input {
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-item);
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -160,8 +158,8 @@
 }
 
 .si .pw .tbtn {
-  height: 40px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
 }
 
 .si .pw .tbtn:hover:not(:disabled) {
@@ -169,8 +167,8 @@
 }
 
 .si .form .primary {
-  height: 50px;
-  font-size: 16px;
+  height: 32px;
+  font-size: var(--fs-item);
   margin-top: 4px;
   border: 0;
   background: var(--ink-900);
@@ -178,20 +176,20 @@
 }
 
 .si .form .primary:hover:not(:disabled) {
-  background: var(--magenta);
+  background: var(--ink-700);
   color: var(--white);
 }
 
 .si .refused {
   margin: 0;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--fs-body);
+  font-weight: 600;
   color: var(--ink-900);
 }
 
 .si .help {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--ink-600);
 }
 
@@ -199,9 +197,7 @@
   padding: 16px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--fs-small);
   color: var(--ink-600);
   border-top: 1px solid var(--shade);
 }
