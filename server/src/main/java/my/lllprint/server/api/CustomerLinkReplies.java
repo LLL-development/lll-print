@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
+import my.lllprint.server.invoice.PaidSoFar;
 import my.lllprint.server.job.JobProgress;
 import my.lllprint.server.job.JobStage;
 import my.lllprint.server.order.PaymentService;
@@ -80,7 +81,9 @@ public final class CustomerLinkReplies {
 			Payment payment,
 			List<Row> rows,
 			/** Where a Sent out order went; null until then and for Collected. */
-			String deliveryAddress) {
+			String deliveryAddress,
+			/** The courier's tracking number; null until Sent out, and optional even then. */
+			String trackingNumber) {
 
 		public static Tracking of(PaymentService.Tracking found) {
 			var view = found.job();
@@ -109,16 +112,19 @@ public final class CustomerLinkReplies {
 
 			boolean open = view.group() != JobProgress.Group.COMPLETED && view.group() != JobProgress.Group.CANCELLED;
 			var invoice = found.invoice();
+			// "Deposit" means still only partly paid. Once settled in full, it is
+			// just "Paid" - whether a deposit payment happened in the past does not
+			// matter any more.
 			Payment payment = invoice == null ? null
 					: new Payment(invoice.invoice().grandTotalSen(), invoice.paid().paidSen(),
-							invoice.paid().balanceSen(), invoice.payments().stream().anyMatch(invoice::isDeposit));
+							invoice.paid().balanceSen(), invoice.paid().state() == PaidSoFar.State.PART_PAID);
 
 			return new Tracking(shop.name(), shop.phone(), job.number(),
 					invoice == null ? null : invoice.invoice().number(), job.jobTitle(), view.services(),
 					view.pieces(), job.dueDate(), view.stageNow(), open && found.today().isAfter(job.dueDate()),
 					steps, payment,
 					view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity())).toList(),
-					job.deliveryAddress());
+					job.deliveryAddress(), job.trackingNumber());
 		}
 
 		private static LocalDate dayOf(Instant at) {

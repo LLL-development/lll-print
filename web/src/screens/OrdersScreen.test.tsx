@@ -312,7 +312,7 @@ describe('confirm order from the list', () => {
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Confirm order' }))
 
-    expect(screen.getByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
   })
 
   it('also opens on an expired quote', async () => {
@@ -321,6 +321,6 @@ describe('confirm order from the list', () => {
     await screen.findByText('Q-0001')
     const row = screen.getByText('Q-0001').closest('tr') as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: 'Confirm order' }))
-    expect(screen.getByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
   })
 })

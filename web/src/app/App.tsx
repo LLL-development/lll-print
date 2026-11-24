@@ -91,6 +91,10 @@ function TheShopsOwnScreens() {
       // Even if the server cannot be reached, this browser stops holding it.
     }
     session.ended()
+    // Every screen's cached data (Reminders, Orders, Invoices, ...) is keyed
+    // by name only, not by account, so the next person signing in on this
+    // same tab must not still see what was cached for whoever just left.
+    queries.clear()
     setAccount(null)
   }
 

@@ -518,9 +518,11 @@ function sampleTracking(job: Job): Tracking {
       grandTotalSen: invoice.grandTotalSen,
       paidSen: invoice.paidSen,
       balanceSen: invoice.balanceSen,
-      depositPaid: invoice.payments.some(one => one.deposit),
+      // "Deposit" means still only partly paid; once settled in full it is just "Paid".
+      depositPaid: invoice.balanceSen > 0 && invoice.payments.some(one => one.deposit),
     },
     rows: job.rows.map(({ variant, size, quantity }) => ({ variant, size, quantity })),
+    trackingNumber: job.trackingNumber,
   }
 }
 

@@ -493,4 +493,6 @@ export interface Tracking {
   rows: { variant: string; size: string; quantity: number }[]
   /** Where a Sent out order went. Optional on older answers. */
   deliveryAddress?: string | null
+  /** The courier's tracking number. Optional on older answers. */
+  trackingNumber?: string | null
 }

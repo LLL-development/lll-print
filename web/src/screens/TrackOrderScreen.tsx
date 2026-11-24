@@ -95,6 +95,9 @@ export default function TrackOrderScreen({ token }: { token: string }) {
           {seen.deliveryAddress != null && (
             <p className="addr">Sent to <b>{seen.deliveryAddress}</b></p>
           )}
+          {seen.trackingNumber != null && (
+            <p className="addr">Tracking no. <b>{seen.trackingNumber}</b></p>
+          )}
         </section>
 
         <section className="card" aria-labelledby="tr-steps">

@@ -186,6 +186,12 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   const [paying, setPaying] = useState<Paying>('all')
   const [menuFor, setMenuFor] = useState<number | null>(null)
   const [confirming, setConfirming] = useState<Order | null>(null)
+
+  // The row's own Order has no pieces/specifications (the list does not carry
+  // them); Confirm order needs the full one to show the service and quantity.
+  async function openConfirm(id: number) {
+    setConfirming(await data.order(id))
+  }
   const [payingFor, setPayingFor] = useState<number | null>(null)
   const [deletingDraft, setDeletingDraft] = useState<Order | null>(null)
 
@@ -466,7 +472,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                               className="ibtn"
                               title="Confirm order"
                               aria-label="Confirm order"
-                              onClick={() => setConfirming(order)}
+                              onClick={() => openConfirm(order.id)}
                             >
                               <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" />
                             </button>
@@ -476,7 +482,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                             onToggle={isOpen => setMenuFor(isOpen ? order.id : null)}
                             items={[
                               { label: 'View', onPick: () => open(order) },
-                              ...(order.state === 'sent' ? [{ label: 'Confirm order', onPick: () => setConfirming(order) }] : []),
+                              ...(order.state === 'sent' ? [{ label: 'Confirm order', onPick: () => openConfirm(order.id) }] : []),
                               ...(draft && mayDelete ? [{
                                 label: 'Delete draft',
                                 warn: true,

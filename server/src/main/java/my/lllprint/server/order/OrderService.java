@@ -310,9 +310,13 @@ public class OrderService {
 				.toList();
 
 		PriceWorkings workings = OrderPricing.workOut(new OrderToPrice(
-				// A one-off price is already stored in the base line, so reading
-				// back needs no override.
-				null, toPriceSpecifications, toPriceGroups, toPriceCharges, quotation.shippingChargeSen()));
+				// The base price per piece shown at save time (typed override or
+				// catalogue price) is frozen on the quotation itself; reusing it here
+				// is what keeps every re-read matching what was saved (FR-2.2), instead
+				// of recomputing from the material's own saved price, which ignores a
+				// typed override.
+				quotation.pricePerPieceSen(), toPriceSpecifications, toPriceGroups, toPriceCharges,
+				quotation.shippingChargeSen()));
 
 		return new SavedOrder(quotation, savedSpecifications, savedGroups, sizesByGroup, savedCharges, workings);
 	}

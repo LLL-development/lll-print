@@ -67,9 +67,11 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
   const service = specification('printing_method')
   const material = specification('material')
 
-  // Size lines at RM 0.00 are left out of the price table. They are the shop's
-  // own workings; the size table below already shows every size and how many.
-  const free = (line: Line) => line.part === 'size_option' && line.amountSen === 0
+  // RM 0.00 lines are left out of the price table (free options such as
+  // Sublimation, Roundneck or Short sleeve, and size lines). They are the
+  // shop's own workings; the size table below already shows every size and
+  // how many.
+  const free = (line: Line) => line.amountSen === 0
   const shown = seen.workings.filter(line => !free(line))
 
   return (
