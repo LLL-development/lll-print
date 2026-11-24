@@ -30,7 +30,7 @@ const TABS: [Tab, string][] = [
 
 export default function SettingsScreen() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => data.settings() })
-  const [tab, setTab] = useState<Tab>('flow')
+  const [tab, setTab] = useState<Tab>('shop')
 
   return (
     <div className="set set-page">

@@ -15,19 +15,21 @@ function show() {
 }
 
 describe('settings', () => {
-  it('has the three tabs and opens on Production stages', async () => {
+  it('has the three tabs and opens on Shop details', async () => {
     show()
 
     expect((await screen.findAllByRole('tab')).map(tab => tab.textContent))
       .toEqual(['Shop details', 'Production stages', 'Pricing rules', 'Staff'])
-    expect(screen.getByRole('tab', { name: 'Production stages' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Shop details' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Production stages' }))
     expect(screen.getAllByRole('textbox', { name: 'Stage name' }).map(box => (box as HTMLInputElement).value))
       .toEqual(['Printing', 'Sewing', 'Packing'])
   })
 
   it('shows each service with its own stages, and adds one', async () => {
     show()
-    fireEvent.click(await screen.findByRole('button', { name: /^Silkscreen/ }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Production stages' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Silkscreen/ }))
 
     expect(screen.getAllByRole('textbox', { name: 'Stage name' })).toHaveLength(4)
 

@@ -14,7 +14,7 @@
 .set .tel{display:flex;gap:8px}
 .set .tel span{display:flex;align-items:center;height:46px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#F4F3EF;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600}
 .set .tabs{display:flex;gap:0;border-bottom:1.5px solid #18181B;overflow-x:auto}
-.set .tabs button{font:inherit;font-size:15px;font-weight:700;height:46px;padding:0 18px;border:0;background:transparent;color:#55555C;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.set .tabs button{border-radius:2px;font:inherit;font-size:15px;font-weight:700;height:46px;padding:0 18px;border:0;background:transparent;color:#55555C;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1.5px}
 .set .tabs button[aria-selected="true"]{color:#18181B;border-bottom-color:#18181B}
 .set .tabs button:hover{color:#18181B}
 .set .pane{padding:22px 24px 24px;display:flex;flex-direction:column;gap:20px}
