@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Building2 } from 'lucide-react'
 
+import { Button } from '../components/ui/Button'
 import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
 import { session } from '../lib/session'
+import '../styles/sign-in.css'
 
 /**
  * Signing in (FR-10, SEC-1).
@@ -14,6 +15,7 @@ import { session } from '../lib/session'
 export default function SignInScreen({ onSignedIn }: { onSignedIn: (account: Account) => void }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
   const [tryingToSignIn, setTryingToSignIn] = useState(false)
 
@@ -38,47 +40,76 @@ export default function SignInScreen({ onSignedIn }: { onSignedIn: (account: Acc
     }
   }
 
+  // The board's "Track your order" link waits until the Track order page exists.
   return (
-    <div className="sign-in-page">
-      <form className="sign-in card" onSubmit={event => void signIn(event)}>
-        <span className="sign-in-mark" aria-hidden="true"><Building2 size={24} /></span>
-        <h1>LLL Print</h1>
-        <p className="quiet">Sign in to the order desk.</p>
+    <div className="si">
+      <div className="reg" aria-hidden="true">
+        {['var(--cyan)', 'var(--magenta)', 'var(--yellow)', 'var(--ink-900)'].map(colour => (
+          <i key={colour} style={{ background: colour }} />
+        ))}
+      </div>
+      <main>
+        <div className="box">
+          <div className="mark">
+            <div className="word">LLL Print</div>
+            <div className="bsub">Order desk</div>
+          </div>
+          <div>
+            <h1>Sign In</h1>
+            <p>Enter your username and password to open the order desk.</p>
+          </div>
 
-        <label htmlFor="username">Username</label>
-        <input
-          id="username"
-          name="username"
-          autoComplete="username"
-          value={username}
-          onChange={event => setUsername(event.target.value)}
-          required
-        />
+          <form className="form" onSubmit={event => void signIn(event)}>
+            <div className="fld">
+              <label className="lab" htmlFor="username">Username</label>
+              <input
+                id="username"
+                name="username"
+                className="inp"
+                autoComplete="username"
+                placeholder="e.g. admin"
+                value={username}
+                onChange={event => setUsername(event.target.value)}
+                required
+              />
+            </div>
+            <div className="fld">
+              <label className="lab" htmlFor="password">Password</label>
+              <div className="pw">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Your password"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  required
+                />
+                <Button
+                  variant="text"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword(shown => !shown)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </Button>
+              </div>
+            </div>
 
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={event => setPassword(event.target.value)}
-          required
-        />
+            {refused !== null && <p className="refused" role="alert">{refused}</p>}
 
-        {refused !== null && <p className="notice notice-refused">{refused}</p>}
+            <Button type="submit" disabled={tryingToSignIn}>
+              {tryingToSignIn ? 'Signing In…' : 'Sign In'}
+            </Button>
+          </form>
 
-        <button type="submit" className="primary" disabled={tryingToSignIn}>
-          {tryingToSignIn ? 'Signing in…' : 'Sign in'}
-        </button>
-
-        {runningOnSampleData && (
-          <p className="quiet">
-            This is the sample site. Any username and password opens it, and nothing
-            can be saved.
-          </p>
-        )}
-      </form>
+          <p className="help">Forgot your password? Ask the shop admin.</p>
+          {runningOnSampleData && (
+            <p className="help">Sample site: any username and password opens it, and nothing can be saved.</p>
+          )}
+        </div>
+      </main>
+      <footer>LLL Print · Order desk</footer>
     </div>
   )
 }

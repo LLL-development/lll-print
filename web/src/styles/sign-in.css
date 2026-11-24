@@ -1,0 +1,207 @@
+/*
+ * Sign in, copied from canvas-F SignIn.html. Everything sits under .si so the
+ * old global label, input and .mark rules in app.css do not reach it.
+ */
+
+.si {
+  font-family: var(--font-text);
+  color: var(--ink-900);
+  background: var(--paper);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.si :is(button, a, input):focus-visible {
+  outline: 2px solid var(--magenta);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.si main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.si .box {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.si .mark {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.si .mark .word {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink-900);
+}
+
+.si .mark .bsub {
+  color: var(--ink-600);
+}
+
+.si .box h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.si .box h1 + p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--ink-600);
+}
+
+.si .form {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.si .fld {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.si .lab {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+
+.si .inp {
+  font: inherit;
+  font-size: 15px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  outline: 0;
+  background: var(--white);
+  color: var(--ink-900);
+  width: 100%;
+}
+
+.si .inp:focus {
+  border-color: var(--ink-900);
+  box-shadow: none;
+}
+
+.si .pw {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 0 4px 0 14px;
+  background: var(--white);
+}
+
+.si .pw:focus-within {
+  border-color: var(--ink-900);
+}
+
+.si .pw input {
+  font: inherit;
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-900);
+}
+
+.si .pw input:focus {
+  box-shadow: none;
+}
+
+/* Chrome paints autofilled fields light blue; the board keeps them white. */
+.si input:-webkit-autofill,
+.si input:-webkit-autofill:hover,
+.si input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink-900);
+  caret-color: var(--ink-900);
+  box-shadow: 0 0 0 1000px var(--white) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.si input::placeholder {
+  color: var(--ink-500);
+}
+
+.si .pw .tbtn {
+  height: 40px;
+  padding: 0 10px;
+}
+
+.si .pw .tbtn:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+.si .form .primary {
+  height: 50px;
+  font-size: 16px;
+  margin-top: 4px;
+  border: 0;
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.si .form .primary:hover:not(:disabled) {
+  background: var(--magenta);
+  color: var(--white);
+}
+
+.si .refused {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.si .help {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+.si footer {
+  padding: 16px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-600);
+  border-top: 1px solid var(--shade);
+}
