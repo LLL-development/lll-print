@@ -1,4 +1,3 @@
-@import '@fontsource-variable/plus-jakarta-sans';
 
 /*
  * The order desk.
@@ -12,13 +11,10 @@
 
 :root {
   /* violet, the shop's colour */
-  --v-900: #2b0f5e;
-  --v-800: #3b1a79;
   --v-700: #5b21b6;
   --v-600: #6d28d9;
   --v-500: #8b5cf6;
   --v-100: #ede9fe;
-  --v-50: #f6f3ff;
 
   /* the page */
   --page: #f6f6fa;
@@ -36,10 +32,6 @@
   --draft-bg: #f1f0f4;
   --sent: #a35a06;
   --sent-bg: #fdf3e0;
-  --agreed: #15803d;
-  --agreed-bg: #e3f7e9;
-  --stop: #b4231f;
-  --stop-bg: #fdecec;
 
   /* space, in one scale */
   --s1: 0.25rem;
@@ -48,11 +40,9 @@
   --s4: 1rem;
   --s5: 1.5rem;
   --s6: 2rem;
-  --s7: 3rem;
 
   /* corners */
   --r-small: 8px;
-  --r-card: 12px;
 
   --ring: 0 0 0 3px var(--v-100);
 
@@ -67,7 +57,7 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  font-family: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-text);
   font-size: 0.9375rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -102,39 +92,9 @@ p {
   font-size: 0.875rem;
 }
 
-.centred {
-  text-align: center;
-  padding: var(--s7) var(--s4);
-}
-
-.danger {
-  color: var(--stop);
-}
-
 /* ============================================================
    The frame
    ============================================================ */
-
-.shell {
-  display: grid;
-  min-height: 100vh;
-  grid-template-columns: 1fr;
-}
-
-@media (width >= 60rem) {
-  .shell {
-    grid-template-columns: 15rem minmax(0, 1fr);
-  }
-}
-
-.spine {
-  display: flex;
-  flex-direction: column;
-  padding: var(--s4) var(--s3);
-  border-right: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink-2);
-}
 
 .mark {
   display: flex;
@@ -162,506 +122,41 @@ p {
   color: #fff;
 }
 
-.spine-nav {
-  flex: 1 1 auto;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-}
-
-.spine-nav a,
-.not-yet {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  padding: var(--s2) var(--s3);
-  border-radius: var(--r-small);
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.spine-nav svg {
-  flex: none;
-  color: var(--ink-3);
-}
-
-.spine-nav a:hover {
-  background: var(--line-soft);
-  color: var(--ink);
-}
-
-.spine-nav a:hover svg {
-  color: var(--ink-2);
-}
-
-.spine-nav a.active,
-.spine-nav a.active:hover {
-  background: var(--v-50);
-  color: var(--v-700);
-  font-weight: 700;
-}
-
-.spine-nav a.active svg {
-  color: var(--v-600);
-}
-
-.not-yet {
-  color: var(--ink-3);
-  cursor: default;
-}
-
-.not-yet svg {
-  opacity: 0.6;
-}
-
 /* A destination that has no screen yet carries a small quiet word rather than
    being herded into a group at the bottom, so the menu keeps the order the
    shop works in and still tells the truth about what is there today. */
-.not-yet-mark {
-  margin-left: auto;
-  padding: 2px var(--s2);
-  border-radius: var(--r-small);
-  background: var(--line-soft);
-  color: var(--ink-3);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
 /* Who is signed in: across the top of the page, on the right. */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--s2);
-  padding: var(--s2) var(--s5);
-  border-bottom: 1px solid var(--line);
-  background: var(--card);
-}
-
-.whoever {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-}
-
-.spine-badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.125rem;
-  height: 2.125rem;
-  border-radius: 50%;
-  background: var(--v-100);
-  color: var(--v-700);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.spine-who {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.spine-role {
-  display: block;
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.spine-out {
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: var(--s2);
-  border: 0;
-  border-radius: var(--r-small);
-  background: none;
-  color: var(--ink-3);
-  cursor: pointer;
-}
-
-.spine-out:hover {
-  background: var(--line-soft);
-  color: var(--ink);
-}
-
-.spine :focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-  border-radius: var(--r-small);
-}
-
 
 @media (width < 60rem) {
-  .spine {
-    padding: var(--s3);
-  }
 
   .mark {
     margin-bottom: var(--s3);
   }
 
-  .spine-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
   /* On a phone the menu lies in a row, where a badge on each unbuilt name
      would take more width than the name itself. */
-  .not-yet-mark {
-    display: none;
-  }
 }
 
 .sheet {
   min-width: 0;
 }
 
-.sheet-main {
-  /* No width cap. The reference's page runs to the right edge of the window
-     with one gap of breathing room, and a cap left a wide empty band on a
-     large screen that made the page read as broken before a word was read. */
-  padding: var(--s6) var(--s6) var(--s7);
-}
-
-@media (width < 48rem) {
-  .sheet-main {
-    padding: var(--s4) var(--s4) var(--s6);
-  }
-}
-
 /* ---- the top of a page ---- */
-
-.page-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  flex-wrap: wrap;
-  margin-bottom: var(--s5);
-}
-
-.page-named {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  min-width: 0;
-}
-
-.page-badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--r-card);
-  background: var(--v-600);
-  color: #fff;
-}
-
-.page-what {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.page-acts {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-}
-
-.crumbs {
-  margin: 0 0 var(--s1);
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.crumbs a {
-  color: var(--v-700);
-  text-decoration: none;
-}
-
-.crumbs a:hover {
-  text-decoration: underline;
-}
 
 /* ============================================================
    Cards, numbers, chips
    ============================================================ */
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  padding: var(--s5);
-  margin-bottom: var(--s4);
-}
-
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  margin-bottom: var(--s4);
-}
-
-.counters {
-  display: grid;
-  gap: var(--s3);
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  margin: 0 0 var(--s4);
-  padding: 0;
-  list-style: none;
-}
-
 /* Stacked the way the reference stacks them: the mark on its own line, then
    the words in small capitals, then the figure large underneath. Read in that
    order a card says what it is before it says how many. */
-.counter {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s3);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  padding: var(--s4);
-}
-
-.counter-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--r-small);
-  background: var(--draft-bg);
-  color: var(--draft);
-}
-
-.counter-draft .counter-mark { background: var(--draft-bg); color: var(--draft); }
-.counter-sent .counter-mark { background: var(--sent-bg); color: var(--sent); }
-.counter-agreed .counter-mark { background: var(--agreed-bg); color: var(--agreed); }
-.counter-money .counter-mark { background: var(--v-100); color: var(--v-700); }
-
-.counter-figure {
-  display: block;
-  font-size: 1.75rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-}
-
-.counter-what {
-  display: block;
-  margin-bottom: var(--s1);
-  color: var(--ink-2);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
 /* ---- finding things ---- */
-
-.sifter {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  flex-wrap: wrap;
-  margin-bottom: var(--s4);
-  padding: var(--s3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.looking-box {
-  position: relative;
-  flex: 1 1 18rem;
-}
-
-.looking-box svg {
-  position: absolute;
-  top: 50%;
-  left: var(--s3);
-  transform: translateY(-50%);
-  color: var(--ink-3);
-  pointer-events: none;
-}
-
-.looking {
-  padding-left: 2.35rem;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: var(--s2) var(--s3);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--v-500);
-  color: var(--ink);
-}
-
-.chip-count {
-  min-width: 1.25rem;
-  padding: 0 var(--s1);
-  border-radius: 999px;
-  background: var(--line-soft);
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.chip-chosen {
-  background: var(--v-600);
-  border-color: var(--v-600);
-  color: #fff;
-}
-
-.chip-chosen .chip-count {
-  background: rgb(255 255 255 / 22%);
-  color: #fff;
-}
 
 /* ============================================================
    The order list: a table of documents, not a stack of cards
    ============================================================ */
-
-.table-card {
-  padding: 0;
-  overflow: hidden;
-}
-
-.orders-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.orders-table th,
-.orders-table td {
-  padding: var(--s3) var(--s4);
-  border-bottom: 1px solid var(--line-soft);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.orders-table thead th {
-  border-bottom: 1px solid var(--line);
-  background: var(--line-soft);
-  color: var(--ink-3);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.orders-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.order-line {
-  cursor: pointer;
-}
-
-.order-line:hover {
-  background: var(--v-50);
-}
-
-.order-line:has(.as-link:focus-visible) {
-  background: var(--v-50);
-}
-
-.orders-table .count,
-.orders-table .money {
-  /* Left, like every other column. The reference's table of documents puts
-     its amount under its heading with the rest; pushing ours to the far
-     right was what made the same six columns read differently. The figures
-     still line up digit under digit. */
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-.orders-table .money {
-  font-weight: 700;
-}
-
-.order-job {
-  max-width: 22rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.orders-table .as-link {
-  color: var(--v-700);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-}
-
-.orders-table .as-link:hover {
-  text-decoration: underline;
-}
-
-.narrowing {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 11rem;
-}
-
-.nothing-here {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s3);
-  border: 1px dashed var(--line);
-  border-radius: var(--r-card);
-  padding: var(--s7) var(--s5);
-  background: var(--card);
-  color: var(--ink-2);
-  text-align: center;
-}
-
-.nothing-here svg {
-  color: var(--v-500);
-}
 
 /* ============================================================
    Things you type in
@@ -713,23 +208,7 @@ select:disabled {
   cursor: not-allowed;
 }
 
-.row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--s2);
-}
-
-.field {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.field.narrow {
-  flex: 0 0 7rem;
-}
-
-button,
-.button {
+button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -747,8 +226,7 @@ button,
   white-space: nowrap;
 }
 
-button:hover:not(:disabled),
-.button:hover {
+button:hover:not(:disabled) {
   border-color: var(--v-500);
   color: var(--v-700);
 }
@@ -765,27 +243,9 @@ button.primary:hover:not(:disabled) {
   color: #fff;
 }
 
-button.wide {
-  width: 100%;
-  margin-top: var(--s4);
-}
-
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-button.as-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--v-700);
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-button.as-link:hover {
-  border: 0;
 }
 
 /* ============================================================
@@ -842,35 +302,9 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.group {
-  padding: var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  margin-bottom: var(--s3);
-  background: var(--v-50);
-}
-
 /* ============================================================
    The two columns, and the working out
    ============================================================ */
-
-.desk-split {
-  display: grid;
-  gap: var(--s4);
-  grid-template-columns: 1fr;
-}
-
-@media (width >= 64rem) {
-  .desk-split {
-    grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr);
-    align-items: start;
-  }
-
-  .sticky {
-    position: sticky;
-    top: var(--s4);
-  }
-}
 
 .workings-head {
   display: flex;
@@ -946,12 +380,6 @@ tbody tr:last-child td {
   letter-spacing: -0.025em;
 }
 
-.send-panel {
-  margin-top: var(--s5);
-  border-top: 1px solid var(--line);
-  padding-top: var(--s4);
-}
-
 /* ============================================================
    States
    ============================================================ */
@@ -970,11 +398,6 @@ tbody tr:last-child td {
   text-transform: uppercase;
   white-space: nowrap;
 }
-
-.state-sent { background: var(--sent-bg); color: var(--sent); }
-.state-agreed { background: var(--agreed-bg); color: var(--agreed); }
-.state-converted { background: var(--v-100); color: var(--v-700); }
-.state-cancelled { background: var(--stop-bg); color: var(--stop); }
 
 /* ============================================================
    Notices
@@ -997,18 +420,6 @@ tbody tr:last-child td {
   margin-top: 0.1rem;
 }
 
-.notice-refused {
-  border-color: #f0c4c2;
-  background: var(--stop-bg);
-  color: var(--stop);
-}
-
-.notice-locked {
-  border-color: #ecd9ae;
-  background: var(--sent-bg);
-  color: var(--sent);
-}
-
 .notice-sample {
   margin: 0;
   padding: var(--s3) var(--s6);
@@ -1019,133 +430,13 @@ tbody tr:last-child td {
   color: var(--sent);
 }
 
-.notice-expired {
-  border-color: #f0c4c2;
-  background: var(--stop-bg);
-  color: var(--stop);
-  font-weight: 700;
-}
-
 /* ============================================================
    Signing in
    ============================================================ */
 
-.sign-in-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  padding: var(--s4);
-  background:
-    radial-gradient(60rem 30rem at 50% -10%, var(--v-100), transparent 70%),
-    var(--page);
-}
-
-.sign-in {
-  width: 100%;
-  max-width: 23rem;
-  margin: 0;
-  padding: var(--s6);
-}
-
-.sign-in-mark {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--r-card);
-  margin-bottom: var(--s4);
-  background: var(--v-600);
-  color: #fff;
-}
-
-.sign-in h1 {
-  margin-bottom: var(--s1);
-}
-
-.sign-in button[type='submit'] {
-  margin-top: var(--s5);
-  width: 100%;
-  padding: 0.6875rem var(--s4);
-}
-
 /* ============================================================
    The customer's page
    ============================================================ */
-
-.paper {
-  max-width: 52rem;
-  margin: var(--s6) auto;
-  padding: var(--s6);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-}
-
-.paper-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s4);
-  border-bottom: 2px solid var(--v-600);
-  padding-bottom: var(--s4);
-  margin-bottom: var(--s5);
-}
-
-.paper-top p {
-  margin: 0;
-}
-
-.paper-number {
-  text-align: right;
-}
-
-.paper-number .number {
-  font-size: 1.375rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-.label {
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.paper-about {
-  display: grid;
-  gap: var(--s3) var(--s5);
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  margin-bottom: var(--s5);
-}
-
-.paper-about p:last-child {
-  margin: 0;
-}
-
-.paper section,
-.paper .workings {
-  margin-bottom: var(--s5);
-}
-
-.paper-group {
-  padding: var(--s3) 0;
-  border-top: 1px solid var(--line);
-}
-
-ul.plain {
-  margin: 0;
-  padding-left: var(--s4);
-}
-
-.paper-foot {
-  border-top: 1px solid var(--line);
-  padding-top: var(--s3);
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-}
 
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -1155,98 +446,10 @@ ul.plain {
 }
 
 /* Visible to a screen reader, not on the page. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 /* On a phone the money counter is the one that runs out of room first. */
-@media (width < 30rem) {
-  .counters {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .counter {
-    padding: var(--s3);
-  }
-
-  .counter-figure {
-    font-size: 1.125rem;
-  }
-}
 
 /* ---- the size grid: sizes across, garment groups down ---- */
-
-.grid-scrolls {
-  overflow-x: auto;
-  margin-top: var(--s3);
-}
-
-.size-grid {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.size-grid th,
-.size-grid td {
-  padding: var(--s3);
-  border-bottom: 1px solid var(--line-soft);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.size-grid thead th {
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.size-grid tbody th {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.size-grid .count {
-  text-align: right;
-}
-
-.size-grid thead th:last-child,
-.size-grid tbody td:last-child {
-  background: var(--v-50);
-}
-
-.size-grid .strong {
-  font-weight: 700;
-}
-
-.size-grid tbody tr:last-child th,
-.size-grid tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.named-list,
-.group-notes {
-  margin-top: var(--s4);
-}
-
-.named-list h3 {
-  margin: 0 0 var(--s2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-3);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
 
 /* ---- the free size lines, folded away but never dropped ---- */
 
@@ -1283,186 +486,7 @@ ul.plain {
 
 /* ---- the order as a panel over the list ---- */
 
-.panel-back {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--s5) var(--s4);
-  background: rgb(23 20 31 / 45%);
-}
-
-.panel {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(60rem, 100%);
-  max-height: 100%;
-  overflow: hidden;
-  border-radius: var(--r-card);
-  background: var(--page);
-  box-shadow: 0 24px 64px rgb(23 20 31 / 35%);
-}
-
-.panel-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s4);
-  padding: var(--s4) var(--s5);
-  border-bottom: 1px solid var(--line);
-  background: var(--card);
-}
-
-.panel-title {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s3);
-  min-width: 0;
-}
-
-.panel-title h2 {
-  margin: var(--s1) 0 0;
-  font-size: 1.25rem;
-}
-
-.panel-title .crumb {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.panel-title .quiet {
-  margin: var(--s1) 0 0;
-}
-
-.panel-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--r-small);
-  background: var(--v-600);
-  color: #fff;
-}
-
-.panel-top-right {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  flex: none;
-}
-
-.as-icon {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-small);
-  background: var(--card);
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-.as-icon:hover {
-  background: var(--line-soft);
-  color: var(--ink);
-}
-
-.as-icon:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
-.panel-body {
-  display: grid;
-  gap: var(--s4);
-  align-content: start;
-  overflow-y: auto;
-  padding: var(--s5);
-}
-
-.panel-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  padding: var(--s3) var(--s5);
-  border-top: 1px solid var(--line);
-  background: var(--card);
-}
-
-.panel-foot .label {
-  margin: 0 0 var(--s1);
-}
-
-.pinned-figure {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (width < 48rem) {
-  .panel-back {
-    padding: 0;
-  }
-
-  .panel {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    border-radius: 0;
-  }
-
-  .panel-top,
-  .panel-body,
-  .panel-foot {
-    padding-inline: var(--s4);
-  }
-}
-
 /* ---- the one-tap chips under a catalogue box ---- */
-
-.taps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin-top: var(--s2);
-}
-
-.tap {
-  padding: var(--s1) var(--s3);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tap:hover {
-  border-color: var(--v-500);
-  color: var(--ink);
-}
-
-.tap:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
-.tap.chosen {
-  border-color: var(--v-600);
-  background: var(--v-600);
-  color: #fff;
-}
 
 /* ============================================================
    Overview: the first screen of the morning
@@ -1470,122 +494,12 @@ ul.plain {
 
 /* The period to look at, sitting where the reference puts it: on the right of
    the page heading, one word per button, the chosen one filled in. */
-.period {
-  display: flex;
-  gap: var(--s1);
-  padding: var(--s1);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.period-pick {
-  padding: var(--s2) var(--s4);
-  border: none;
-  border-radius: var(--r-small);
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.period-pick:hover {
-  background: var(--v-50);
-  color: var(--v-700);
-}
-
-.period-chosen,
-.period-chosen:hover {
-  background: var(--v-100);
-  color: var(--v-700);
-}
-
-.counter-late .counter-mark {
-  background: var(--stop-bg);
-  color: var(--stop);
-}
-
-.card-head {
-  margin-bottom: var(--s4);
-}
-
-.card-head-acts {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s4);
-}
-
-.card-head h2 {
-  margin: 0 0 var(--s1);
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
-.card-head .quiet {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.small-head {
-  margin: 0 0 var(--s2);
-  color: var(--ink-3);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.halves {
-  display: grid;
-  gap: var(--s4);
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-}
 
 /* What a section says while the module behind it is still to be built. It
    says what is missing, never nothing at all. */
-.nothing-inline {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s3);
-  margin: 0;
-  padding: var(--s6) var(--s4);
-  border-radius: var(--r-small);
-  background: var(--line-soft);
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  text-align: center;
-}
-
-.nothing-inline svg {
-  flex: none;
-  color: var(--ink-3);
-}
 
 /* Matches an anchor as well as a button: on Reminders the WhatsApp action is
    a real link, because it leaves the page. */
-.plain {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: var(--s2) var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-small);
-  background: var(--card);
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.plain[disabled] {
-  color: var(--ink-3);
-  cursor: default;
-}
 
 /* ============================================================
    Reminders: what needs chasing
@@ -1595,160 +509,6 @@ ul.plain {
    kind of alert beside it. The reference uses that the other way round from
    its dashboard, which is how it separates a page you act on from a page you
    only read. */
-.alerts {
-  display: grid;
-  gap: var(--s3);
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  margin: 0 0 var(--s4);
-  padding: 0;
-  list-style: none;
-}
-
-.alert {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  padding: var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.alert-figure {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: var(--line-soft);
-  color: var(--ink-2);
-  font-size: 1.125rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.alert-kind {
-  display: block;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.alert-means {
-  display: block;
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-
-.alert-all .alert-figure { background: var(--v-100); color: var(--v-700); }
-.alert-all .alert-kind { color: var(--v-700); }
-.alert-late .alert-figure { background: var(--stop-bg); color: var(--stop); }
-.alert-late .alert-kind { color: var(--stop); }
-.alert-soon .alert-figure { background: var(--sent-bg); color: var(--sent); }
-.alert-soon .alert-kind { color: var(--sent); }
-.alert-quiet .alert-kind { color: var(--ink-3); }
 
 /* One card per thing to chase, rather than one row. A row is for reading down
    a list; this is a thing you pick up and act on. */
-.chase-list {
-  display: grid;
-  gap: var(--s4);
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chase {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  padding: var(--s4);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.chase-late { border-left-color: var(--stop); background: var(--stop-bg); }
-.chase-soon { border-left-color: var(--sent); background: var(--sent-bg); }
-
-.chase-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-}
-
-.chase-dismiss {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ink-3);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chase-dismiss:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
-
-.chase-job {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.chase-who {
-  margin: calc(var(--s2) * -1) 0 0;
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-}
-
-.chase-box {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s4);
-  padding: var(--s3);
-  border-radius: var(--r-small);
-  background: var(--card);
-  border: 1px solid var(--line);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.chase-label {
-  display: block;
-  color: var(--ink-3);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.chase-acts {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-top: auto;
-  padding-top: var(--s1);
-}
-
-.chase-whatsapp {
-  color: var(--agreed);
-  border-color: var(--agreed);
-  text-decoration: none;
-}
-
-.state-late {
-  background: var(--stop-bg);
-  color: var(--stop);
-}
