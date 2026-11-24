@@ -152,3 +152,52 @@ table.docs {
     width: 100%;
   }
 }
+
+/* On a phone each row is a card: Q number and status on top, customer and
+   title, then the amount and the actions. Nothing scrolls sideways.
+   Cells by column: 1 Doc ID, 2 Customer, 3 Title, 4 Amount, 5 Status, 6 Actions. */
+@media (max-width: 720px) {
+  .tbl {
+    overflow-x: visible;
+  }
+
+  table.docs {
+    min-width: 0;
+  }
+
+  .docs thead {
+    display: none;
+  }
+
+  .docs tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'id st'
+      'cu cu'
+      'jb jb'
+      'am ac';
+    align-items: center;
+    gap: 4px 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule-faint);
+  }
+
+  .docs tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .docs td,
+  .docs :is(th, td):first-child,
+  .docs :is(th, td):last-child {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .docs td:nth-child(1) { grid-area: id; }
+  .docs td:nth-child(2) { grid-area: cu; }
+  .docs td:nth-child(3) { grid-area: jb; color: var(--ink-600); }
+  .docs td:nth-child(4) { grid-area: am; text-align: left; }
+  .docs td:nth-child(5) { grid-area: st; justify-self: end; }
+  .docs td:nth-child(6) { grid-area: ac; }
+}
