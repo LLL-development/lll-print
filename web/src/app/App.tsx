@@ -15,6 +15,7 @@ import RemindersScreen from '../screens/RemindersScreen'
 import OrderDeskScreen from '../screens/OrderDeskScreen'
 import OrdersScreen from '../screens/OrdersScreen'
 import OverviewScreen from '../screens/OverviewScreen'
+import SettingsScreen from '../screens/SettingsScreen'
 import SignInScreen from '../screens/SignInScreen'
 import '../styles/app.css'
 import '../styles/tokens.css'
@@ -114,6 +115,8 @@ function TheShopsOwnScreens() {
         />
         <Route path="/jobs" element={<JobsScreen />} />
         <Route path="/customers" element={<CustomersScreen />} />
+        {/* Settings is the owner's alone; the server refuses anybody else too. */}
+        <Route path="/settings" element={account.admin ? <SettingsScreen /> : <Navigate to="/" replace />} />
         {/* The job opens as a popup over the list, like an order does. */}
         <Route path="/jobs/:id" element={<JobPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -35,6 +35,36 @@ export interface Customer {
   latestJobTitle?: string | null
 }
 
+/** Settings (canvas-F Settings.html): Shop details, Production stages, Pricing rules. */
+export interface ShopDetails {
+  name: string
+  registrationNumber: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  bankName: string | null
+  bankAccountName: string | null
+  bankAccountNumber: string | null
+  terms: string | null
+  version: number
+}
+
+export interface AddOnRule {
+  name: string
+  priceSen: number
+  chargedPer: 'piece' | 'order'
+  keywords: string
+  lookIn: 'any' | 'variant' | 'size' | 'notes' | 'material'
+}
+
+export interface Settings {
+  shop: ShopDetails
+  depositPercent: number
+  services: string[]
+  stages: Record<string, string[]>
+  rules: AddOnRule[]
+}
+
 /** What Add New Customer and Edit customer send. */
 export interface CustomerDetails {
   name: string
@@ -184,6 +214,11 @@ export interface CustomerQuotation {
     phone: string | null
     email: string | null
     colourDisclaimer: string | null
+    /** Settings, Shop details: printed under How to pay and Terms. Optional on older answers. */
+    bankName?: string | null
+    bankAccountName?: string | null
+    bankAccountNumber?: string | null
+    terms?: string | null
   }
   number: string
   jobTitle: string

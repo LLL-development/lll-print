@@ -7,6 +7,7 @@ import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
 import type { Line } from '../lib/types'
 
+import { termsOf } from '../lib/terms'
 import '../styles/customer-quote.css'
 
 /**
@@ -32,12 +33,6 @@ const PART: Record<string, string> = {
   size_option: 'Size',
   order_charge: 'Charge',
 }
-
-/** Kept here until Settings holds the shop's own terms (BUILD_PLAN step 6). */
-const TERMS = [
-  'Custom printed items cannot be returned once production starts.',
-  'Please check all sizes, artwork and quantities before paying.',
-]
 
 /** A Malaysian number as wa.me wants it: digits only, country code in front. */
 function whatsApp(phone: string): string {
@@ -202,7 +197,7 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
               <p>To confirm, reply to us on WhatsApp.</p>
               <div className="k">Terms &amp; conditions</div>
               <ul>
-                {TERMS.map(term => <li key={term}>{term}</li>)}
+                {termsOf(shop.terms).map(term => <li key={term}>{term}</li>)}
                 {shop.colourDisclaimer !== null && <li>{shop.colourDisclaimer}</li>}
               </ul>
             </div>

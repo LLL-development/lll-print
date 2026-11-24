@@ -6,6 +6,9 @@ import type {
   Customer,
   CustomerDetails,
   CustomerHistory,
+  AddOnRule,
+  Settings,
+  ShopDetails,
   EditedJob,
   HandOver,
   Invoice,
@@ -121,6 +124,26 @@ export const theServer = {
 
   async customerHistory(id: number): Promise<CustomerHistory> {
     return ask<CustomerHistory>(`/contacts/${id}/history`)
+  },
+
+  async settings(): Promise<Settings> {
+    return ask<Settings>('/settings')
+  },
+
+  async saveShop(details: ShopDetails): Promise<Settings> {
+    return ask<Settings>('/settings/shop', { method: 'PUT', body: JSON.stringify(details) })
+  },
+
+  async saveStages(service: string, labels: string[]): Promise<Settings> {
+    return ask<Settings>('/settings/stages', { method: 'PUT', body: JSON.stringify({ service, labels }) })
+  },
+
+  async savePricing(depositPercent: number, rules: AddOnRule[]): Promise<Settings> {
+    return ask<Settings>('/settings/pricing', { method: 'PUT', body: JSON.stringify({ depositPercent, rules }) })
+  },
+
+  async depositPercent(): Promise<number> {
+    return (await ask<{ depositPercent: number }>('/settings/deposit-percent')).depositPercent
   },
 
   async orders(): Promise<Order[]> {

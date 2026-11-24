@@ -35,6 +35,11 @@ public class CurrentAccount {
 		return account;
 	}
 
+	/** For Settings, which only the shop's owner opens (BUILD_PLAN product rules). */
+	public AskingAccount requireOwner() {
+		return requireAdmin();
+	}
+
 	/** For one of the eleven granted actions (FR-10.2, SEC-3). */
 	public AskingAccount require(GrantAction action) {
 		AskingAccount account = get();

@@ -46,7 +46,8 @@ public record CustomerQuotationReply(
 
 	/** The shop's own details, as they appear on anything a customer sees (FR-13.4). */
 	public record TheShop(String name, String registrationNumber, String address, String phone, String email,
-			String colourDisclaimer) {
+			String colourDisclaimer, String bankName, String bankAccountName, String bankAccountNumber,
+			String terms) {
 	}
 
 	public record Line(String part, String what, long howMany, long eachSen, long amountSen) {
@@ -93,7 +94,8 @@ public record CustomerQuotationReply(
 
 		return new CustomerQuotationReply(
 				new TheShop(shop.name(), shop.registrationNumber(), shop.address(), shop.phone(), shop.email(),
-						shop.colourDisclaimer()),
+						shop.colourDisclaimer(), shop.bankName(), shop.bankAccountName(), shop.bankAccountNumber(),
+						shop.terms()),
 				quotation.number(),
 				quotation.jobTitle(),
 				quotation.customerName(),

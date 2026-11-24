@@ -5,6 +5,7 @@ import type {
   CustomerQuotation,
   Customer,
   CustomerHistory,
+  Settings,
   GarmentGroup,
   Invoice,
   Job,
@@ -377,6 +378,12 @@ const invoiceLines: Record<number, { material: string; lines: Line[] }> = {
   ] },
 }
 
+const SAMPLE_TERMS = [
+  'Custom printed items cannot be returned once production starts.',
+  'Please check all sizes, artwork and quantities before paying.',
+  'Quotations are valid for 30 days from the issue date.',
+].join('\n')
+
 const sampleShop = {
   name: 'LLL Print',
   registrationNumber: 'SSM sample number',
@@ -384,6 +391,36 @@ const sampleShop = {
   phone: '0123456789',
   email: null,
   colourDisclaimer: 'Colours may differ slightly from what a screen shows.',
+  bankName: null,
+  bankAccountName: null,
+  bankAccountNumber: null,
+  terms: SAMPLE_TERMS,
+}
+
+/** canvas-F Settings.html, as it is. */
+const sampleSettings: Settings = {
+  shop: { ...sampleShop, version: 0 },
+  depositPercent: 50,
+  services: ['Sublimation', 'DTF', 'Embroidery', 'Silkscreen', 'Heat Press', 'Custom'],
+  stages: {
+    Sublimation: ['Printing', 'Sewing', 'Packing'],
+    DTF: ['Printing', 'Pressing', 'Packing'],
+    Embroidery: ['Digitizing', 'Embroidery', 'Packing'],
+    Silkscreen: ['Screen prep', 'Printing', 'Curing', 'Packing'],
+    'Heat Press': ['Cutting', 'Pressing', 'Packing'],
+    Custom: ['Production', 'Packing'],
+  },
+  rules: [
+    { name: 'Long Sleeve', priceSen: 400, chargedPer: 'piece', keywords: 'long sleeve, lengan panjang', lookIn: 'any' },
+    { name: 'Mandarin Collar', priceSen: 300, chargedPer: 'piece', keywords: 'koler mandarin, mandarin collar', lookIn: 'any' },
+    { name: 'Collar', priceSen: 300, chargedPer: 'piece', keywords: 'koler, collar', lookIn: 'any' },
+    { name: 'V-Neck', priceSen: 400, chargedPer: 'piece', keywords: 'kolar v, v-neck, v neck', lookIn: 'any' },
+    { name: 'Muslimah', priceSen: 700, chargedPer: 'piece', keywords: 'muslimah', lookIn: 'any' },
+    { name: 'Sleeveless/Singlet', priceSen: -200, chargedPer: 'piece', keywords: 'tiada lengan, singlet, sleeveless', lookIn: 'any' },
+    { name: 'Extra Size (4XL-5XL)', priceSen: 300, chargedPer: 'piece', keywords: '4xl, 5xl', lookIn: 'size' },
+    { name: 'Add Name', priceSen: 100, chargedPer: 'piece', keywords: 'nama, name', lookIn: 'notes' },
+    { name: 'Add Number', priceSen: 200, chargedPer: 'piece', keywords: 'nombor, number', lookIn: 'notes' },
+  ],
 }
 
 /** The customer's invoice for one sample invoice, built from its job's rows and its literal lines. */
@@ -555,6 +592,26 @@ export const sampleData = {
     }
   },
 
+  async settings(): Promise<Settings> {
+    return sampleSettings
+  },
+
+  async saveShop(): Promise<Settings> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async saveStages(): Promise<Settings> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async savePricing(): Promise<Settings> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async depositPercent(): Promise<number> {
+    return sampleSettings.depositPercent
+  },
+
   async orders(): Promise<Order[]> {
     return orders
   },
@@ -663,6 +720,7 @@ export const sampleData = {
         phone: '0123456789',
         email: null,
         colourDisclaimer: 'Colours may differ slightly from what a screen shows.',
+        terms: SAMPLE_TERMS,
       },
       number: theRealOrder.number,
       jobTitle: theRealOrder.jobTitle,

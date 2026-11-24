@@ -49,6 +49,21 @@ public class Shop {
 	@Column(name = "colour_disclaimer", length = 1000)
 	private String colourDisclaimer;
 
+	@Column(name = "bank_name", length = 100)
+	private String bankName;
+
+	@Column(name = "bank_account_name", length = 200)
+	private String bankAccountName;
+
+	@Column(name = "bank_account_number", length = 50)
+	private String bankAccountNumber;
+
+	@Column(name = "terms", length = 2000)
+	private String terms;
+
+	@Column(name = "deposit_percent", nullable = false)
+	private int depositPercent;
+
 	@Version
 	@Column(name = "version", nullable = false)
 	private Long version;
@@ -87,6 +102,49 @@ public class Shop {
 
 	public String colourDisclaimer() {
 		return colourDisclaimer;
+	}
+
+	public String bankName() {
+		return bankName;
+	}
+
+	public String bankAccountName() {
+		return bankAccountName;
+	}
+
+	public String bankAccountNumber() {
+		return bankAccountNumber;
+	}
+
+	public String terms() {
+		return terms;
+	}
+
+	public int depositPercent() {
+		return depositPercent;
+	}
+
+	public Long version() {
+		return version;
+	}
+
+	/** Settings, Shop details. */
+	public void details(String name, String registrationNumber, String phone, String email, String address,
+			String bankName, String bankAccountName, String bankAccountNumber, String terms) {
+		this.name = name;
+		this.registrationNumber = registrationNumber;
+		this.phone = phone;
+		this.email = email;
+		this.address = address;
+		this.bankName = bankName;
+		this.bankAccountName = bankAccountName;
+		this.bankAccountNumber = bankAccountNumber;
+		this.terms = terms;
+	}
+
+	/** Settings, Pricing rules. */
+	public void depositPercent(int depositPercent) {
+		this.depositPercent = depositPercent;
 	}
 
 }

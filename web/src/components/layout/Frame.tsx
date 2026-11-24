@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, NavLink } from 'react-router-dom'
-import { Calendar, FileText, LayoutDashboard, LogOut, Menu, Printer, Users, X } from 'lucide-react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Calendar, FileText, LayoutDashboard, LogOut, Menu, Printer, Settings, Users, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
 import { useDismissed } from '../../lib/dismissed'
@@ -123,10 +123,11 @@ export function Frame({
   )
 }
 
-/** The avatar opens a small menu. Settings joins it when it is built. */
+/** The avatar opens a small menu: Settings for the owner, and Sign out. */
 function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
   const holder = useRef<HTMLSpanElement>(null)
+  const goTo = useNavigate()
 
   useEffect(() => {
     if (!open) {
@@ -162,6 +163,19 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
       </button>
       {open && (
         <div className="umenu" role="menu">
+          {account.admin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                goTo('/settings')
+              }}
+            >
+              <Settings size={16} strokeWidth={2} aria-hidden="true" />
+              Settings
+            </button>
+          )}
           <button type="button" role="menuitem" onClick={onSignOut}>
             <LogOut size={16} strokeWidth={2} aria-hidden="true" />
             Sign out

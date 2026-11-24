@@ -8,6 +8,7 @@ import { whatsAppLink } from '../lib/jobs'
 import { ringgit } from '../lib/money'
 import type { Line, PaymentState } from '../lib/types'
 
+import { termsOf } from '../lib/terms'
 import '../styles/customer-quote.css'
 import '../styles/invoice-view.css'
 
@@ -19,8 +20,9 @@ import '../styles/invoice-view.css'
  * server's: the lines are the quotation the customer agreed to, and paid and
  * balance come from the invoice's payments. **No money is worked out here.**
  *
- * <p>Hidden until Settings holds them (build step 6): the bank details under
- * How to pay. Tax is left off: the shop charges none.
+ * <p>The bank details under How to pay and the terms come from Settings; the
+ * bank box shows only once a bank is saved. Tax is left off: the shop charges
+ * none.
  */
 
 const PART: Record<string, string> = {
@@ -36,13 +38,6 @@ const STAMP: Record<PaymentState, string> = {
   part_paid: 'Part paid',
   paid: 'Paid',
 }
-
-/** Kept here until Settings holds the shop's own terms (BUILD_PLAN step 6). */
-const TERMS = [
-  'Custom printed items cannot be returned once production starts.',
-  'Please check all sizes, artwork and quantities before paying.',
-  'Please pay the balance before your order is sent out or collected.',
-]
 
 const shortDay = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
@@ -188,10 +183,18 @@ export default function InvoiceScreen({ token }: { token: string }) {
           <div className="bottom">
             <div className="terms">
               <div className="k">How to pay</div>
+              {shop.bankName != null && (
+                <dl className="bank">
+                  <dt>Bank</dt><dd>{shop.bankName}</dd>
+                  <dt>Account name</dt><dd>{shop.bankAccountName ?? ''}</dd>
+                  <dt>Account no.</dt><dd>{shop.bankAccountNumber ?? ''}</dd>
+                  <dt>Reference</dt><dd className="mono">{seen.number}</dd>
+                </dl>
+              )}
               <p>Send the payment slip to us on WhatsApp after you pay.</p>
               <div className="k">Terms &amp; conditions</div>
               <ul>
-                {TERMS.map(term => <li key={term}>{term}</li>)}
+                {termsOf(shop.terms).map(term => <li key={term}>{term}</li>)}
                 {shop.colourDisclaimer !== null && <li>{shop.colourDisclaimer}</li>}
               </ul>
             </div>

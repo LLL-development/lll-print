@@ -4,6 +4,7 @@ import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
 import { balanceAfter, DAYS_TO_DUE, depositFor, DEPOSIT_PERCENT, shopDayPlus } from '../../lib/deposit'
+import { useDepositPercent } from '../../lib/useDepositPercent'
 import { ringgit, senFromTyped, typedFromSen } from '../../lib/money'
 import type { Confirmed, Order, PaymentMethod } from '../../lib/types'
 import '../../styles/confirm-order.css'
@@ -47,9 +48,13 @@ export function ConfirmOrder({
   const held = useQueryClient()
 
   const total = order.grandTotalSen
-  const half = depositFor(total, DEPOSIT_PERCENT)
+  // Settings' deposit %, or 50% while it is still being read.
+  const percent = useDepositPercent() ?? DEPOSIT_PERCENT
+  const half = depositFor(total, percent)
 
-  const [typed, setTyped] = useState(typedFromSen(half))
+  // Until something is typed or picked, the box follows Settings' deposit %.
+  const [typedHere, setTyped] = useState<string | null>(null)
+  const typed = typedHere ?? typedFromSen(half)
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer')
   const [dueDate, setDueDate] = useState(shopDayPlus(today, DAYS_TO_DUE))
   const [notes, setNotes] = useState('')
@@ -80,7 +85,7 @@ export function ConfirmOrder({
   })
 
   const presets: { label: string; sen: number }[] = [
-    { label: `${DEPOSIT_PERCENT}% (${ringgit(half)})`, sen: half },
+    { label: `${percent}% (${ringgit(half)})`, sen: half },
     { label: 'Full payment', sen: total },
     { label: 'RM 0 (pay later)', sen: 0 },
   ]
