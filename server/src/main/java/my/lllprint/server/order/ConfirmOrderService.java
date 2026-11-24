@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,9 +138,15 @@ public class ConfirmOrderService {
 		return new Confirmed(job, copied, invoice, made, new PaidSoFar(totalSen, asked.depositSen()));
 	}
 
-	/** One invoice in the Documents list, with what it is for and how much is paid. */
+	/** One invoice in the Documents list, with what it is for, its payments and how much is paid. */
 	public record InvoiceRow(Invoice invoice, Job job, String quotationNumber, List<String> services,
-			PaidSoFar paid) {
+			PaidSoFar paid, List<Payment> payments) {
+
+		/** The deposit is the payment Confirm order recorded, at the very moment the job was made. */
+		public boolean isDeposit(Payment payment) {
+			return payment.recordedAt().equals(job.confirmedAt());
+		}
+
 	}
 
 	@Transactional(readOnly = true)
@@ -154,23 +161,32 @@ public class ConfirmOrderService {
 			jobsById.put(job.id(), job);
 		}
 
-		Map<Long, Long> paidByInvoice = new HashMap<>();
+		Map<Long, List<Payment>> paymentsByInvoice = new HashMap<>();
 		for (Payment payment : payments.findByInvoiceIdIn(found.stream().map(Invoice::id).toList())) {
-			paidByInvoice.merge(payment.invoiceId(), payment.amountSen(), Long::sum);
+			paymentsByInvoice.computeIfAbsent(payment.invoiceId(), id -> new ArrayList<>()).add(payment);
 		}
 
 		List<InvoiceRow> rows = new ArrayList<>();
 		for (Invoice invoice : found) {
-			Job job = jobsById.get(invoice.jobId());
-			List<String> services = specifications.findByQuotationIdOrderBySortOrderAscIdAsc(job.quotationId())
-					.stream()
-					.filter(saved -> saved.kind() == OrderToPrice.SpecificationKind.PRINTING_METHOD)
-					.map(QuotationSpecification::name)
-					.toList();
-			rows.add(new InvoiceRow(invoice, job, job.number(), services,
-					new PaidSoFar(invoice.grandTotalSen(), paidByInvoice.getOrDefault(invoice.id(), 0L))));
+			rows.add(rowOf(invoice, jobsById.get(invoice.jobId()),
+					paymentsByInvoice.getOrDefault(invoice.id(), List.of())));
 		}
 		return rows;
+	}
+
+	/** One invoice with its job and payments, oldest payment first. */
+	public InvoiceRow rowOf(Invoice invoice, Job job, List<Payment> paid) {
+		List<Payment> inOrder = paid.stream()
+				.sorted(Comparator.comparing(Payment::paidOn).thenComparing(Payment::id))
+				.toList();
+		List<String> services = specifications.findByQuotationIdOrderBySortOrderAscIdAsc(job.quotationId())
+				.stream()
+				.filter(saved -> saved.kind() == OrderToPrice.SpecificationKind.PRINTING_METHOD)
+				.map(QuotationSpecification::name)
+				.toList();
+		long paidSen = inOrder.stream().mapToLong(Payment::amountSen).sum();
+		return new InvoiceRow(invoice, job, job.number(), services, new PaidSoFar(invoice.grandTotalSen(), paidSen),
+				inOrder);
 	}
 
 	private static void checkTheDeposit(long depositSen, long totalSen, LocalDate paidOn, LocalDate today) {

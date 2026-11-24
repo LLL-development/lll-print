@@ -69,9 +69,7 @@ describe('reminders', () => {
     // On 4 November no sample job is close to its due date yet.
     expect(screen.getByRole('button', { name: 'Job Deadlines (0)' })).toBeInTheDocument()
 
-    // These need payments on invoices, which come with build step 3.
-    expect(screen.queryByText(/Unpaid/)).not.toBeInTheDocument()
-    expect(screen.queryByText('Outstanding')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unpaid (0)' })).toBeInTheDocument()
   })
 
   it('finds a reminder by its number, its job or its customer', async () => {
@@ -116,14 +114,15 @@ describe('reminders', () => {
     )
 
     // The menu counts with the real today, so the sample jobs near their due
-    // dates (3 of them) count as well as the quote.
-    expect(await screen.findByLabelText('4 to chase')).toHaveTextContent('4')
+    // dates (3) and the invoices with money due by then (2) count as well as
+    // the quote.
+    expect(await screen.findByLabelText('6 to chase')).toHaveTextContent('6')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Dismiss Q-0001' }))
-    expect(screen.getByLabelText('3 to chase')).toBeInTheDocument()
+    expect(screen.getByLabelText('5 to chase')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show dismissed' }))
-    expect(screen.getByLabelText('4 to chase')).toBeInTheDocument()
+    expect(screen.getByLabelText('6 to chase')).toBeInTheDocument()
   })
 
   it('offers WhatsApp to the number on file, in the form WhatsApp wants', async () => {
@@ -135,12 +134,32 @@ describe('reminders', () => {
     expect(link).toHaveAttribute('href', 'https://wa.me/60123456789')
   })
 
-  it('has no money on it, because no total is worked out in the browser', async () => {
-    show()
+  it('reminds about money due by tomorrow, with the balance the server worked out', async () => {
+    // The sample invoices are due on their jobs' dates, counted from the real today.
+    show(new Date())
 
-    await screen.findByText('Baju Sukan Tahunan')
+    fireEvent.click(await screen.findByRole('button', { name: 'Unpaid (2)' }))
 
-    expect(screen.queryByText(/RM/)).not.toBeInTheDocument()
+    const late = screen.getByText('INV-0001').closest('li') as HTMLElement
+    expect(within(late).getByText('Unpaid 2 days late')).toBeInTheDocument()
+    expect(within(late).getByText('RM 1,225.00')).toBeInTheDocument()
+    expect(within(late).getByRole('link', { name: /WhatsApp reminder/ })).toBeInTheDocument()
+    expect(screen.getByText('Payment due today')).toBeInTheDocument()
+    // RM 1,225.00 and RM 1,890.00 still to collect.
+    expect(screen.getByText('RM 3,115.00')).toBeInTheDocument()
+    expect(screen.getByText('2 unpaid invoices')).toBeInTheDocument()
+  })
+
+  it('opens Record payment from an unpaid card', async () => {
+    show(new Date())
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Unpaid (2)' }))
+    const late = screen.getByText('INV-0001').closest('li') as HTMLElement
+    fireEvent.click(within(late).getByRole('button', { name: 'Record payment' }))
+
+    const popup = await screen.findByRole('dialog', { name: 'Record payment' })
+    expect(within(popup).getByText('Deposit')).toBeInTheDocument()
+    expect(within(popup).getByText('Full balance (RM 1,225.00)')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('has no em or en dash in its text', async () => {

@@ -7,7 +7,9 @@ import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
 import { session } from '../lib/session'
 import CustomerQuotationScreen from '../screens/CustomerQuotationScreen'
+import InvoiceScreen from '../screens/InvoiceScreen'
 import JobsScreen from '../screens/JobsScreen'
+import TrackOrderScreen from '../screens/TrackOrderScreen'
 import RemindersScreen from '../screens/RemindersScreen'
 import OrderDeskScreen from '../screens/OrderDeskScreen'
 import OrdersScreen from '../screens/OrdersScreen'
@@ -46,6 +48,8 @@ export default function DeskApp() {
         <Routes>
           {/* The customer's own page. No sign in, and nothing else reachable from it. */}
           <Route path="/q/:token" element={<CustomerPage />} />
+          <Route path="/i/:token" element={<CustomerInvoicePage />} />
+          <Route path="/t/:token" element={<TrackingPage />} />
           <Route path="/*" element={<TheShopsOwnScreens />} />
         </Routes>
       </HashRouter>
@@ -56,6 +60,16 @@ export default function DeskApp() {
 function CustomerPage() {
   const { token } = useParams()
   return <CustomerQuotationScreen token={token ?? ''} />
+}
+
+function CustomerInvoicePage() {
+  const { token } = useParams()
+  return <InvoiceScreen token={token ?? ''} />
+}
+
+function TrackingPage() {
+  const { token } = useParams()
+  return <TrackOrderScreen token={token ?? ''} />
 }
 
 function TheShopsOwnScreens() {

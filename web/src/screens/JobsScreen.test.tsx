@@ -71,6 +71,7 @@ describe('print jobs', () => {
     expect(screen.queryByRole('button', { name: /artwork/i })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Q-0007' }))
     expect(screen.queryByText('Assign staff')).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Copy tracking link' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Cancel job' })).toBeInTheDocument()
   })
 

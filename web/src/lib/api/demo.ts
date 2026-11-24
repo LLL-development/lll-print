@@ -1,6 +1,7 @@
 import type {
   CatalogueOption,
   Confirmed,
+  CustomerInvoice,
   CustomerQuotation,
   Customer,
   GarmentGroup,
@@ -11,6 +12,7 @@ import type {
   Line,
   Order,
   SignedIn,
+  Tracking,
 } from '../types'
 import { RefusedByTheServer } from './server'
 import { quoteExpired } from '../reminders'
@@ -200,17 +202,6 @@ function anEmptyDraft(jobTitle: string): Order {
 }
 
 /**
- * The four invoices on canvas-F Orders.html, copied as they are. Paid and
- * balance are literals from the board, not worked out here.
- */
-const invoices: Invoice[] = [
-  { id: 4, number: 'INV-0004', issuedOn: '2026-11-16', quotationNumber: 'Q-0016', customerName: 'Pn. Rosnah', customerPhone: null, jobTitle: 'BAJU MAJLIS TAHUNAN KOPERASI', services: ['DTF'], grandTotalSen: 96000, paidSen: 96000, balanceSen: 0, paymentState: 'paid' },
-  { id: 3, number: 'INV-0003', issuedOn: '2026-11-04', quotationNumber: 'Q-0012', customerName: 'Coach Hafiz', customerPhone: null, jobTitle: 'JERSI FUTSAL MUSIM 2026', services: ['Sublimation'], grandTotalSen: 112000, paidSen: 112000, balanceSen: 0, paymentState: 'paid' },
-  { id: 2, number: 'INV-0002', issuedOn: '2026-11-03', quotationNumber: 'Q-0009', customerName: 'En. Faizal', customerPhone: null, jobTitle: 'BAJU KORPORAT ALAM JAYA', services: ['Embroidery', 'Sublimation'], grandTotalSen: 189000, paidSen: 0, balanceSen: 189000, paymentState: 'unpaid' },
-  { id: 1, number: 'INV-0001', issuedOn: '2026-10-27', quotationNumber: 'Q-0007', customerName: 'Pn. Aminah', customerPhone: null, jobTitle: 'JERSI HARI SUKAN SK BUKIT TUNGGAL', services: ['Sublimation'], grandTotalSen: 245000, paidSen: 122500, balanceSen: 122500, paymentState: 'part_paid' },
-]
-
-/**
  * The four jobs on canvas-F Jobs.html and JobJourney.html (Q-0007, Q-0009,
  * Q-0016, Q-0012), behind the four sample invoices. The board's "today" is
  * 23 Nov 2026; here the dates are counted from the real today, so Q-0007 is
@@ -317,6 +308,161 @@ const jobs: Job[] = [
   },
 ]
 
+/**
+ * The four invoices on canvas-F Orders.html, copied as they are. Paid and
+ * balance are literals from the board, not worked out here. Each one's due
+ * date is its job's, so it is counted from the real today like the jobs.
+ */
+const invoices: Invoice[] = [
+  { id: 4, number: 'INV-0004', issuedOn: '2026-11-16', dueDate: dayFromToday(1), jobId: 16, quotationNumber: 'Q-0016', customerName: 'Pn. Rosnah', customerPhone: '0123000016', jobTitle: 'BAJU MAJLIS TAHUNAN KOPERASI', services: ['DTF'], grandTotalSen: 96000, paidSen: 96000, balanceSen: 0, paymentState: 'paid', publicToken: 'sample-invoice-inv0004', trackingToken: 'sample-track-q0016',
+    payments: [
+      { id: 41, amountSen: 48000, method: 'duitnow', paidOn: '2026-11-16', deposit: true },
+      { id: 42, amountSen: 48000, method: 'bank_transfer', paidOn: '2026-11-20', deposit: false },
+    ] },
+  { id: 3, number: 'INV-0003', issuedOn: '2026-11-04', dueDate: dayFromToday(-13), jobId: 12, quotationNumber: 'Q-0012', customerName: 'Coach Hafiz', customerPhone: '0123000012', jobTitle: 'JERSI FUTSAL MUSIM 2026', services: ['Sublimation'], grandTotalSen: 112000, paidSen: 112000, balanceSen: 0, paymentState: 'paid', publicToken: 'sample-invoice-inv0003', trackingToken: 'sample-track-q0012',
+    payments: [
+      { id: 31, amountSen: 56000, method: 'cash', paidOn: '2026-11-04', deposit: true },
+      { id: 32, amountSen: 56000, method: 'cash', paidOn: '2026-11-10', deposit: false },
+    ] },
+  { id: 2, number: 'INV-0002', issuedOn: '2026-11-03', dueDate: dayFromToday(0), jobId: 9, quotationNumber: 'Q-0009', customerName: 'En. Faizal', customerPhone: '0123000009', jobTitle: 'BAJU KORPORAT ALAM JAYA', services: ['Embroidery', 'Sublimation'], grandTotalSen: 189000, paidSen: 0, balanceSen: 189000, paymentState: 'unpaid', publicToken: 'sample-invoice-inv0002', trackingToken: 'sample-track-q0009',
+    payments: [] },
+  { id: 1, number: 'INV-0001', issuedOn: '2026-10-27', dueDate: dayFromToday(-2), jobId: 7, quotationNumber: 'Q-0007', customerName: 'Pn. Aminah', customerPhone: '0123000007', jobTitle: 'JERSI HARI SUKAN SK BUKIT TUNGGAL', services: ['Sublimation'], grandTotalSen: 245000, paidSen: 122500, balanceSen: 122500, paymentState: 'part_paid', publicToken: 'sample-invoice-inv0001', trackingToken: 'sample-track-q0007',
+    payments: [
+      { id: 11, amountSen: 122500, method: 'bank_transfer', paidOn: '2026-10-27', deposit: true },
+    ] },
+]
+
+/**
+ * The priced lines behind each sample invoice, as literals that add up to the
+ * board's totals. INV-0001 is the board's own: 60 x RM 37.00 Microfibre
+ * Eyelet, Add Name and Add Number, and the RM 50.00 setup fee.
+ */
+const invoiceLines: Record<number, { material: string; lines: Line[] }> = {
+  1: { material: 'Microfibre Eyelet', lines: [
+    { part: 'price_per_piece', what: 'Microfibre Eyelet', howMany: 60, eachSen: 3700, amountSen: 222000 },
+    { part: 'specification', what: 'Add Name', howMany: 60, eachSen: 100, amountSen: 6000 },
+    { part: 'specification', what: 'Add Number', howMany: 60, eachSen: 200, amountSen: 12000 },
+    { part: 'order_charge', what: 'Design / setup fee', howMany: 1, eachSen: 5000, amountSen: 5000 },
+  ] },
+  2: { material: 'Honeycomb Dry-Fit', lines: [
+    { part: 'price_per_piece', what: 'Honeycomb Dry-Fit', howMany: 35, eachSen: 5400, amountSen: 189000 },
+  ] },
+  3: { material: 'Interlock Microfibre', lines: [
+    { part: 'price_per_piece', what: 'Interlock Microfibre', howMany: 18, eachSen: 6000, amountSen: 108000 },
+    { part: 'order_charge', what: 'Design / setup fee', howMany: 1, eachSen: 4000, amountSen: 4000 },
+  ] },
+  4: { material: 'CVC / TC Poly-Cotton', lines: [
+    { part: 'price_per_piece', what: 'CVC / TC Poly-Cotton', howMany: 80, eachSen: 1200, amountSen: 96000 },
+  ] },
+}
+
+const sampleShop = {
+  name: 'LLL Print',
+  registrationNumber: 'SSM sample number',
+  address: 'Kuala Terengganu, Terengganu',
+  phone: '0123456789',
+  email: null,
+  colourDisclaimer: 'Colours may differ slightly from what a screen shows.',
+}
+
+/** The customer's invoice for one sample invoice, built from its job's rows and its literal lines. */
+function sampleCustomerInvoice(invoice: Invoice): CustomerInvoice {
+  const job = jobs.find(one => one.id === invoice.jobId)
+  const priced = invoiceLines[invoice.id]
+  const byVariant = new Map<string, { name: string; quantity: number }[]>()
+  for (const one of job?.rows ?? []) {
+    const sizes = byVariant.get(one.variant) ?? []
+    sizes.push({ name: one.size, quantity: one.quantity })
+    byVariant.set(one.variant, sizes)
+  }
+  return {
+    number: invoice.number,
+    issuedOn: invoice.issuedOn,
+    dueDate: invoice.dueDate,
+    orderNumber: invoice.quotationNumber,
+    customerPhone: invoice.customerPhone,
+    paymentState: invoice.paymentState,
+    grandTotalSen: invoice.grandTotalSen,
+    paidSen: invoice.paidSen,
+    balanceSen: invoice.balanceSen,
+    payments: invoice.payments.map(({ amountSen, paidOn, deposit }) => ({ amountSen, paidOn, deposit })),
+    quotation: {
+      shop: sampleShop,
+      number: invoice.quotationNumber,
+      jobTitle: invoice.jobTitle,
+      customerName: invoice.customerName,
+      dateWanted: invoice.dueDate,
+      validUntil: null,
+      validityDatePassed: false,
+      pieces: job?.orderPieces ?? 0,
+      basePricePerPieceSen: priced.lines[0].eachSen,
+      itemSubtotalSen: invoice.grandTotalSen,
+      shippingChargeSen: 0,
+      grandTotalSen: invoice.grandTotalSen,
+      workings: priced.lines,
+      specifications: [
+        { kind: 'material', name: priced.material, priceSen: priced.lines[0].eachSen, chargedPer: 'piece' },
+        ...invoice.services.map(name => ({ kind: 'printing_method', name, priceSen: 0, chargedPer: 'piece' as const })),
+      ],
+      garmentGroups: [...byVariant.entries()].map(([variant, sizes]) => ({
+        neck: { name: variant, priceSen: 0, chargedPer: 'piece' as const },
+        sleeve: null,
+        note: null,
+        sizes: sizes.map(size => ({ ...size, priceSen: 0, note: null })),
+      })),
+      charges: [],
+    },
+  }
+}
+
+/** The customer's tracking page for one sample job. The steps are its stages as they stand. */
+function sampleTracking(job: Job): Tracking {
+  const invoice = invoices.find(one => one.jobId === job.id)
+  const day = (iso: string | null) => (iso === null ? null : shopDayPlus(new Date(iso), 0))
+  let nowGiven = false
+  const stages = job.stages.map(one => {
+    if (one.finishedAt !== null) {
+      return { name: one.label, state: 'done' as const, on: day(one.finishedAt) }
+    }
+    if (one.startedAt !== null && !nowGiven) {
+      nowGiven = true
+      return { name: one.label, state: 'now' as const, on: null }
+    }
+    return { name: one.label, state: 'wait' as const, on: null }
+  })
+  return {
+    shopName: sampleShop.name,
+    shopPhone: sampleShop.phone,
+    number: job.number,
+    invoiceNumber: invoice?.number ?? null,
+    jobTitle: job.jobTitle,
+    services: job.services,
+    pieces: job.pieces,
+    dueDate: job.dueDate,
+    stageNow: job.stageNow,
+    // The server works this out from the real today; Q-0007 is the sample's late one.
+    delayed: job.number === 'Q-0007',
+    steps: [
+      { name: 'Order received', state: 'done', on: day(job.confirmedAt) },
+      ...stages,
+      job.handedOverAt === null
+        ? { name: 'Sent out or ready for collection', state: job.group === 'ready' ? 'now' : 'wait', on: null }
+        : { name: job.stageNow, state: 'done', on: day(job.handedOverAt) },
+    ],
+    payment: invoice === undefined ? null : {
+      grandTotalSen: invoice.grandTotalSen,
+      paidSen: invoice.paidSen,
+      balanceSen: invoice.balanceSen,
+      depositPaid: invoice.payments.some(one => one.deposit),
+    },
+    rows: job.rows.map(({ variant, size, quantity }) => ({ variant, size, quantity })),
+  }
+}
+
+function notALink(what: string): never {
+  throw new RefusedByTheServer({ refusal: 'not_found', message: `This link does not open ${what}.`, fields: {} })
+}
+
 function onlyTheRealServerCanDoThis(): never {
   throw new RefusedByTheServer({
     refusal: 'sample_only',
@@ -380,6 +526,24 @@ export const sampleData = {
 
   async invoices(): Promise<Invoice[]> {
     return invoices
+  },
+
+  async invoice(id: number): Promise<Invoice> {
+    return invoices.find(one => one.id === id) ?? notALink('an invoice')
+  },
+
+  async recordPayment(): Promise<Invoice> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async customerInvoice(token: string): Promise<CustomerInvoice> {
+    const found = invoices.find(one => one.publicToken === token)
+    return found === undefined ? notALink('an invoice') : sampleCustomerInvoice(found)
+  },
+
+  async tracking(token: string): Promise<Tracking> {
+    const found = jobs.find(one => one.publicToken === token)
+    return found === undefined ? notALink('an order') : sampleTracking(found)
   },
 
   async jobs(): Promise<Job[]> {

@@ -202,11 +202,22 @@ export interface Confirmed {
   paymentState: PaymentState
 }
 
-/** One invoice as the Documents list shows it. */
+/** One payment on an invoice. The deposit is the one Confirm order recorded. */
+export interface PaymentLine {
+  id: number
+  amountSen: number
+  method: PaymentMethod
+  paidOn: string
+  deposit: boolean
+}
+
+/** One invoice as the Documents list and Record payment show it. */
 export interface Invoice {
   id: number
   number: string
   issuedOn: string
+  dueDate: string
+  jobId: number
   quotationNumber: string
   customerName: string | null
   customerPhone: string | null
@@ -216,6 +227,11 @@ export interface Invoice {
   paidSen: number
   balanceSen: number
   paymentState: PaymentState
+  /** The customer's invoice link. */
+  publicToken: string
+  /** The customer's tracking link, which is the job's. */
+  trackingToken: string
+  payments: PaymentLine[]
 }
 
 /** Where a job is: the chips on Print Jobs. */
@@ -289,3 +305,42 @@ export interface EditedJob {
 export type HandOver =
   | { how: 'collected' }
   | { how: 'sent_out'; via: SentWith; trackingNumber: string | null }
+
+/** What Record payment sends. Any amount up to the balance. */
+export interface ToPay {
+  amountSen: number
+  method: PaymentMethod
+  paidOn: string
+}
+
+/** The customer's invoice link: the invoice, its payments and the quotation behind it. */
+export interface CustomerInvoice {
+  number: string
+  issuedOn: string
+  dueDate: string
+  orderNumber: string
+  customerPhone: string | null
+  paymentState: PaymentState
+  grandTotalSen: number
+  paidSen: number
+  balanceSen: number
+  payments: { amountSen: number; paidOn: string; deposit: boolean }[]
+  quotation: CustomerQuotation
+}
+
+/** The customer's tracking link. "Delayed" shows when late; "Due soon" is for staff only. */
+export interface Tracking {
+  shopName: string
+  shopPhone: string | null
+  number: string
+  invoiceNumber: string | null
+  jobTitle: string
+  services: string[]
+  pieces: number
+  dueDate: string
+  stageNow: string
+  delayed: boolean
+  steps: { name: string; state: 'done' | 'now' | 'wait'; on: string | null }[]
+  payment: { grandTotalSen: number; paidSen: number; balanceSen: number; depositPaid: boolean } | null
+  rows: { variant: string; size: string; quantity: number }[]
+}

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
-import { Check, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
+import { Banknote, Check, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
 
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -16,8 +16,9 @@ import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
 import { NEW_QUOTE_TITLE } from '../components/orders/orderForm'
 import { ConfirmOrder } from '../components/orders/ConfirmOrder'
+import { RecordPayment } from '../components/orders/RecordPayment'
 import { formatCalendarDate } from '../lib/dates'
-import { customerLink } from '../lib/customerLink'
+import { customerLink, invoiceLink } from '../lib/customerLink'
 import { quoteExpired } from '../lib/reminders'
 import type { Customer, Invoice, Order } from '../lib/types'
 import '../styles/documents.css'
@@ -29,9 +30,9 @@ import '../styles/documents.css'
  * column and the time filter (the list does not carry the day a quote was
  * sent), the Service column and the Total pieces card (the list does not carry
  * print methods or pieces). The row's more menu holds only Confirm order, on a
- * sent quotation; edit and cancel are not built. On Invoices, the time filter,
- * view invoice and record payment (build step 3) and the more menu (open
- * order, copy invoice link) are left off.
+ * sent quotation; edit and cancel are not built. On Invoices, the time filter
+ * and the more menu (open order, copy invoice link) are left off; View invoice
+ * opens the customer's page and Record payment shows while money is due.
  *
  * <p>The two money cards add up the totals the server already worked out for
  * each quotation. Nothing is priced here.
@@ -121,6 +122,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   const [paying, setPaying] = useState<Paying>('all')
   const [menuFor, setMenuFor] = useState<number | null>(null)
   const [confirming, setConfirming] = useState<Order | null>(null)
+  const [payingFor, setPayingFor] = useState<number | null>(null)
 
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
@@ -169,6 +171,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   }, [all, looking, narrow, today])
 
   const allInvoices = useMemo(() => invoices.data ?? [], [invoices.data])
+  const paidInto = payingFor === null ? undefined : allInvoices.find(invoice => invoice.id === payingFor)
 
   const showingInvoices = useMemo(() => {
     const wanted = looking.trim().toLowerCase()
@@ -305,7 +308,9 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
         </div>
       </Sheet>
 
-      {!isQuotes && <InvoiceList invoices={invoices} all={allInvoices} showing={showingInvoices} />}
+      {!isQuotes && (
+        <InvoiceList invoices={invoices} all={allInvoices} showing={showingInvoices} onPay={setPayingFor} />
+      )}
 
       {isQuotes && <section className="sheet" aria-label="Quotations">
         {orders.isPending && <EmptyState>Reading the quotations...</EmptyState>}
@@ -450,6 +455,10 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
           onConfirmed={() => setConfirming(null)}
         />
       )}
+
+      {paidInto !== undefined && (
+        <RecordPayment invoice={paidInto} today={today} onClose={() => setPayingFor(null)} />
+      )}
     </>
   )
 }
@@ -459,10 +468,12 @@ function InvoiceList({
   invoices,
   all,
   showing,
+  onPay,
 }: {
   invoices: { isPending: boolean; isError: boolean; error: Error | null; data?: Invoice[] }
   all: Invoice[]
   showing: Invoice[]
+  onPay: (invoiceId: number) => void
 }) {
   return (
     <section className="sheet" aria-label="Invoices">
@@ -539,6 +550,28 @@ function InvoiceList({
                         >
                           <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
                         </a>
+                      )}
+                      {/* The customer's own invoice page, in a new tab. */}
+                      <a
+                        className="ibtn"
+                        href={invoiceLink(invoice.publicToken)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`View invoice ${invoice.number}`}
+                      >
+                        <FileText size={18} strokeWidth={2} aria-hidden="true" />
+                      </a>
+                      {invoice.balanceSen > 0 ? (
+                        <button
+                          type="button"
+                          className="ibtn"
+                          aria-label={`Record payment for ${invoice.number}`}
+                          onClick={() => onPay(invoice.id)}
+                        >
+                          <Banknote size={18} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <span className="gap" aria-hidden="true" />
                       )}
                     </div>
                   </td>

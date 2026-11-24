@@ -75,4 +75,8 @@ public class Payment {
 		return paidOn;
 	}
 
+	public Instant recordedAt() {
+		return recordedAt;
+	}
+
 }

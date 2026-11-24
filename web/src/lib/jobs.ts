@@ -1,5 +1,5 @@
 import { shopDayPlus } from './deposit'
-import type { Job, JobStage } from './types'
+import type { Invoice, Job, JobStage } from './types'
 
 /**
  * What Print Jobs, the Dashboard and Reminders say about a job's dates and
@@ -13,9 +13,19 @@ function dayNumber(isoDate: string): number {
   return Math.round(Date.parse(`${isoDate}T00:00:00Z`) / 86_400_000)
 }
 
+/** Whole days from today in the shop to a day. Negative has passed. */
+export function daysUntil(isoDate: string, today: Date): number {
+  return dayNumber(isoDate) - dayNumber(shopDayPlus(today, 0))
+}
+
 /** Whole days from today in the shop to the job's due date. Negative is late. */
 export function daysToDue(job: Job, today: Date): number {
-  return dayNumber(job.dueDate) - dayNumber(shopDayPlus(today, 0))
+  return daysUntil(job.dueDate, today)
+}
+
+/** Money still due on an invoice due by tomorrow: the same window as job deadlines. */
+export function needsAPaymentReminder(invoice: Invoice, today: Date): boolean {
+  return invoice.balanceSen > 0 && daysUntil(invoice.dueDate, today) <= 1
 }
 
 /** Still being made or waiting to go out: not handed over, not cancelled. */

@@ -11,6 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import my.lllprint.server.job.TrackingLink;
+
 /**
  * The invoice made by Confirm order, with its own INV-xxxx number.
  *
@@ -41,6 +43,10 @@ public class Invoice {
 	@Column(name = "grand_total_sen", nullable = false)
 	private long grandTotalSen;
 
+	/** The customer's link to this invoice (SEC-5). */
+	@Column(name = "public_token", nullable = false, length = 64, updatable = false)
+	private String publicToken;
+
 	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)
 	private Instant createdAt;
 
@@ -61,6 +67,7 @@ public class Invoice {
 		this.number = number;
 		this.issuedOn = issuedOn;
 		this.grandTotalSen = grandTotalSen;
+		this.publicToken = TrackingLink.aLinkNobodyCanGuess();
 	}
 
 	public Long id() {
@@ -85,6 +92,10 @@ public class Invoice {
 
 	public long grandTotalSen() {
 		return grandTotalSen;
+	}
+
+	public String publicToken() {
+		return publicToken;
 	}
 
 }

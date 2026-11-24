@@ -234,6 +234,24 @@ describe('the invoices side', () => {
     expect(screen.getByText('INV-0001')).toBeInTheDocument()
     expect(screen.queryByText('INV-0004')).not.toBeInTheDocument()
   })
+
+  it('opens the customer invoice, and offers Record payment only while money is due', async () => {
+    await showInvoices()
+
+    expect(screen.getByRole('link', { name: 'View invoice INV-0001' }).getAttribute('href'))
+      .toMatch(/#\/i\/sample-invoice-inv0001$/)
+    expect(screen.queryByRole('button', { name: 'Record payment for INV-0004' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment for INV-0001' }))
+    const popup = await screen.findByRole('dialog', { name: 'Record payment' })
+    expect(within(popup).getByText('INV-0001 · Pn. Aminah · JERSI HARI SUKAN SK BUKIT TUNGGAL')).toBeInTheDocument()
+
+    fireEvent.change(within(popup).getByLabelText('Amount received'), { target: { value: '200' } })
+    expect(within(popup).getByText('RM 1,025.00', { selector: 'b' })).toBeInTheDocument()
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Save payment' }))
+    expect(await within(popup).findByRole('alert')).toHaveTextContent('nothing can be saved')
+  })
 })
 
 describe('confirm order from the list', () => {

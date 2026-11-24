@@ -1,0 +1,17 @@
+/*
+ * Record payment, copied from canvas-F RecordPayment.html. Its board CSS is
+ * the Confirm order board's (styles/confirm-order.css, under .co) plus the
+ * two pieces below, so the popup is .co .rp and only these are added here.
+ */
+
+.rp .hist{border:1px solid #CFCDC5}
+.rp .hist .hh{padding:8px 14px;background:#F4F3EF;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#3F3F46}
+.rp .hist .hr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 14px;font-size:14px}
+.rp .hist .hr+.hr{border-top:1px solid #E4E2DB}
+.rp .hist .hr b{font-variant-numeric:tabular-nums}
+.rp .hist .hr span{font-size:12px;color:#55555C}
+.rp .after{font-size:13px;color:#3F3F46;padding:10px 12px;border:1.5px dashed #B8B5AC}
+.rp .after b{font-variant-numeric:tabular-nums}
+
+/* The board writes the payment's own name in ink at 14px. */
+.rp .hist .hr .what{font-size:14px;color:#18181B}

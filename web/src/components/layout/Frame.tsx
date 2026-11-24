@@ -6,7 +6,7 @@ import { Calendar, FileText, LayoutDashboard, LogOut, Menu, Printer, X } from 'l
 
 import { data } from '../../lib/api/source'
 import { useDismissed } from '../../lib/dismissed'
-import { needsADeadlineReminder } from '../../lib/jobs'
+import { needsADeadlineReminder, needsAPaymentReminder } from '../../lib/jobs'
 import { needsChasing } from '../../lib/reminders'
 import type { Account } from '../../lib/types'
 
@@ -53,6 +53,7 @@ export function Frame({
   // always matches the cards it shows.
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
+  const invoices = useQuery({ queryKey: ['invoices'], queryFn: () => data.invoices() })
   const dismissed = useDismissed()
   const toChase = useMemo(() => {
     const today = new Date()
@@ -62,8 +63,11 @@ export function Frame({
     const deadlines = (jobs.data ?? [])
       .filter(job => needsADeadlineReminder(job, today) && !dismissed.includes(`j${job.id}`))
       .length
-    return quotes + deadlines
-  }, [orders.data, jobs.data, dismissed])
+    const unpaid = (invoices.data ?? [])
+      .filter(invoice => needsAPaymentReminder(invoice, today) && !dismissed.includes(`i${invoice.id}`))
+      .length
+    return quotes + deadlines + unpaid
+  }, [orders.data, jobs.data, invoices.data, dismissed])
 
   return (
     <div className="root">

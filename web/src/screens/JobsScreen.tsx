@@ -9,6 +9,7 @@ import { PageHead } from '../components/ui/PageHead'
 import { Sheet } from '../components/ui/Sheet'
 import { StatCards } from '../components/ui/StatCards'
 import { data } from '../lib/api/source'
+import { trackingLink } from '../lib/customerLink'
 import { formatCalendarDate } from '../lib/dates'
 import { dueFlag, isLate, jobCounts, whatsAppLink } from '../lib/jobs'
 import type { Job, JobGroup } from '../lib/types'
@@ -21,7 +22,7 @@ import '../styles/jobs.css'
  * job popup with the stages; the pencil opens Edit job.
  *
  * <p>Not here yet, as on the board: the job sheet and artwork buttons and
- * Assign staff (build step 4), and Copy tracking link (step 3).
+ * Assign staff (build step 4).
  */
 
 type Chip = 'all' | JobGroup
@@ -55,6 +56,7 @@ export default function JobsScreen({
   const [menuFor, setMenuFor] = useState<number | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
 
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
   const all = useMemo(() => jobs.data ?? [], [jobs.data])
@@ -171,6 +173,7 @@ export default function JobsScreen({
       </div>
 
       {refused !== null && <p className="refused" role="alert">{refused}</p>}
+      {copied !== null && <p className="notice" role="status">{copied}</p>}
       {jobs.isError && <p className="refused" role="alert">{(jobs.error as Error).message}</p>}
 
       {showing.length === 0 ? (
@@ -194,6 +197,14 @@ export default function JobsScreen({
                 if (window.confirm(`Cancel job ${job.number}? It cannot be moved after this.`)) {
                   cancel.mutate(job.id)
                 }
+              }}
+              onCopyLink={() => {
+                setMenuFor(null)
+                const link = trackingLink(job.publicToken)
+                navigator.clipboard.writeText(link).then(
+                  () => setCopied(`Tracking link for ${job.number} copied.`),
+                  () => setCopied(`Copy this tracking link: ${link}`),
+                )
               }}
             />
           ))}
@@ -221,6 +232,7 @@ function JobCard({
   onOpen,
   onEdit,
   onCancel,
+  onCopyLink,
 }: {
   job: Job
   today: Date
@@ -229,6 +241,7 @@ function JobCard({
   onOpen: () => void
   onEdit: () => void
   onCancel: () => void
+  onCopyLink: () => void
 }) {
   const late = isLate(job, today)
   const done = job.group === 'completed' || job.group === 'cancelled'
@@ -284,24 +297,25 @@ function JobCard({
             <Pencil size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
-        {canCancel && (
-          <span className="mwrap">
-            <button
-              type="button"
-              className="ibtn"
-              aria-label={`More actions for ${job.number}`}
-              aria-expanded={menuOpen}
-              onClick={onMenu}
-            >
-              <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-            {menuOpen && (
-              <div className="mmenu" role="menu" aria-label="Job actions">
+        <span className="mwrap">
+          <button
+            type="button"
+            className="ibtn"
+            aria-label={`More actions for ${job.number}`}
+            aria-expanded={menuOpen}
+            onClick={onMenu}
+          >
+            <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
+          </button>
+          {menuOpen && (
+            <div className="mmenu" role="menu" aria-label="Job actions">
+              <button type="button" role="menuitem" onClick={onCopyLink}>Copy tracking link</button>
+              {canCancel && (
                 <button type="button" role="menuitem" className="warn" onClick={onCancel}>Cancel job</button>
-              </div>
-            )}
-          </span>
-        )}
+              )}
+            </div>
+          )}
+        </span>
       </div>
     </li>
   )

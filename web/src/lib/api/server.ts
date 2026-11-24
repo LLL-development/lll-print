@@ -8,6 +8,9 @@ import type {
   HandOver,
   Invoice,
   Job,
+  CustomerInvoice,
+  ToPay,
+  Tracking,
   Order,
   Refusal,
   SignedIn,
@@ -136,6 +139,23 @@ export const theServer = {
 
   async invoices(): Promise<Invoice[]> {
     return ask<Invoice[]>('/invoices')
+  },
+
+  async invoice(id: number): Promise<Invoice> {
+    return ask<Invoice>(`/invoices/${id}`)
+  },
+
+  /** Record payment. The server checks it against the balance and works the new one out. */
+  async recordPayment(id: number, paid: ToPay): Promise<Invoice> {
+    return ask<Invoice>(`/invoices/${id}/payments`, { method: 'POST', body: JSON.stringify(paid) })
+  },
+
+  async customerInvoice(token: string): Promise<CustomerInvoice> {
+    return ask<CustomerInvoice>(`/public/invoices/${encodeURIComponent(token)}`)
+  },
+
+  async tracking(token: string): Promise<Tracking> {
+    return ask<Tracking>(`/public/track/${encodeURIComponent(token)}`)
   },
 
   async jobs(): Promise<Job[]> {

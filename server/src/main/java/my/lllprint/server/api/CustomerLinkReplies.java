@@ -1,0 +1,127 @@
+package my.lllprint.server.api;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+
+import my.lllprint.server.job.JobProgress;
+import my.lllprint.server.job.JobStage;
+import my.lllprint.server.order.PaymentService;
+
+/**
+ * What the customer sees on the invoice link and the tracking link (canvas-F
+ * InvoiceView.html and TrackOrder.html).
+ *
+ * <p>Built field by field from what a customer may see, like the quotation's
+ * copy: no internal notes, no staff names, no tracking of who recorded what,
+ * no version.
+ */
+public final class CustomerLinkReplies {
+
+	private static final ZoneId THE_SHOPS_DAY = ZoneId.of("Asia/Kuala_Lumpur");
+
+	private CustomerLinkReplies() {
+	}
+
+	public record Paid(long amountSen, LocalDate paidOn, boolean deposit) {
+	}
+
+	public record Invoice(
+			String number,
+			LocalDate issuedOn,
+			LocalDate dueDate,
+			String orderNumber,
+			String customerPhone,
+			String paymentState,
+			long grandTotalSen,
+			long paidSen,
+			long balanceSen,
+			List<Paid> payments,
+			/** The quotation the invoice was made from, as the customer already saw it. */
+			CustomerQuotationReply quotation) {
+
+		public static Invoice of(PaymentService.CustomerInvoice found) {
+			var row = found.row();
+			return new Invoice(row.invoice().number(), row.invoice().issuedOn(), row.job().dueDate(),
+					row.quotationNumber(), row.job().customerPhone(), row.paid().state().code(),
+					row.invoice().grandTotalSen(), row.paid().paidSen(), row.paid().balanceSen(),
+					row.payments().stream().map(payment -> new Paid(payment.amountSen(), payment.paidOn(),
+							row.isDeposit(payment))).toList(),
+					CustomerQuotationReply.of(found.quotation()));
+		}
+
+	}
+
+	/** One step on "Where your order is": done, now or wait, and the day it was done. */
+	public record Step(String name, String state, LocalDate on) {
+	}
+
+	public record Payment(long grandTotalSen, long paidSen, long balanceSen, boolean depositPaid) {
+	}
+
+	public record Row(String variant, String size, int quantity) {
+	}
+
+	public record Tracking(
+			String shopName,
+			String shopPhone,
+			String number,
+			String invoiceNumber,
+			String jobTitle,
+			List<String> services,
+			long pieces,
+			LocalDate dueDate,
+			String stageNow,
+			/** Late and not handed over yet. The customer sees "Delayed"; "Due soon" is for staff only. */
+			boolean delayed,
+			List<Step> steps,
+			Payment payment,
+			List<Row> rows) {
+
+		public static Tracking of(PaymentService.Tracking found) {
+			var view = found.job();
+			var job = view.job();
+			var shop = found.quotation().shop();
+
+			List<Step> steps = new ArrayList<>();
+			steps.add(new Step("Order received", "done", dayOf(job.confirmedAt())));
+			boolean nowGiven = false;
+			for (JobStage stage : view.stages()) {
+				if (stage.isFinished()) {
+					steps.add(new Step(stage.label(), "done", dayOf(stage.finishedAt())));
+				}
+				else if (stage.isStarted() && !nowGiven) {
+					steps.add(new Step(stage.label(), "now", null));
+					nowGiven = true;
+				}
+				else {
+					steps.add(new Step(stage.label(), "wait", null));
+				}
+			}
+			boolean ready = view.group() == JobProgress.Group.READY;
+			steps.add(job.isHandedOver()
+					? new Step(view.stageNow(), "done", dayOf(job.handedOverAt()))
+					: new Step("Sent out or ready for collection", ready ? "now" : "wait", null));
+
+			boolean open = view.group() != JobProgress.Group.COMPLETED && view.group() != JobProgress.Group.CANCELLED;
+			var invoice = found.invoice();
+			Payment payment = invoice == null ? null
+					: new Payment(invoice.invoice().grandTotalSen(), invoice.paid().paidSen(),
+							invoice.paid().balanceSen(), invoice.payments().stream().anyMatch(invoice::isDeposit));
+
+			return new Tracking(shop.name(), shop.phone(), job.number(),
+					invoice == null ? null : invoice.invoice().number(), job.jobTitle(), view.services(),
+					view.pieces(), job.dueDate(), view.stageNow(), open && found.today().isAfter(job.dueDate()),
+					steps, payment,
+					view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity())).toList());
+		}
+
+		private static LocalDate dayOf(Instant at) {
+			return at == null ? null : LocalDate.ofInstant(at, THE_SHOPS_DAY);
+		}
+
+	}
+
+}
