@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import OrderDeskScreen from './OrderDeskScreen'
 
@@ -24,7 +24,8 @@ describe('new quotation', () => {
   it('follows the board for a draft', async () => {
     show(2)
 
-    expect(await screen.findByRole('dialog', { name: 'New Quotation' })).toBeInTheDocument()
+    // Continue Quote on a draft names it, rather than calling it new.
+    expect(await screen.findByRole('dialog', { name: 'Q-0002 · Baju sukan SK Losong' })).toBeInTheDocument()
     expect(screen.getByText('Create a custom quotation')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual([
       'General Details',
@@ -43,7 +44,7 @@ describe('new quotation', () => {
   it('hides what the server cannot keep yet', async () => {
     show(2)
 
-    await screen.findByRole('dialog', { name: 'New Quotation' })
+    await screen.findByRole('dialog')
 
     for (const hidden of [/Discount/, /Tax Rate/, /Deposit/, /Cutting Pattern/, /New Customer/, /Additional Items/]) {
       expect(screen.queryByText(hidden)).not.toBeInTheDocument()
@@ -53,7 +54,7 @@ describe('new quotation', () => {
   it('locks a sent quotation and keeps its link', async () => {
     show(1)
 
-    expect(await screen.findByRole('dialog', { name: 'Q-0001' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Q-0001 · Baju Sukan Tahunan' })).toBeInTheDocument()
     expect(screen.getByText(/This quotation has been sent/)).toBeInTheDocument()
     expect(screen.getByLabelText('Job Title / Description')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save Document' })).not.toBeInTheDocument()
@@ -62,4 +63,96 @@ describe('new quotation', () => {
     // Twenty size entries, one row each, under one heading row.
     expect(screen.getAllByRole('row').filter(one => one.className.includes('irow'))).toHaveLength(21)
   })
+
+  it('adds the row when Enter is pressed in Qty, and empties Qty for the next one', async () => {
+    show(2)
+
+    await addRow('M', '10')
+    expect(itemRows()).toHaveLength(1)
+    expect(within(itemRows()[0]).getByText('10')).toBeInTheDocument()
+
+    const qty = screen.getByRole('textbox', { name: 'Quantity' })
+    expect(qty).toHaveValue('')
+    fireEvent.change(qty, { target: { value: '5' } })
+    expect(qty).toHaveValue('5')
+  })
+
+  it('shows the rows in size order, whatever order they were added in', async () => {
+    show(2)
+
+    await addRow('XL', '2')
+    await addRow('S', '3')
+    await addRow('L', '1')
+
+    expect(itemRows().map(row => row.querySelector('.c-size')?.textContent)).toEqual(['S', 'L', 'XL'])
+  })
+
+  it('sends a row back to Choose when its collar is taken out, and holds Save until one is picked', async () => {
+    show(2)
+    await screen.findByRole('dialog')
+
+    fireEvent.change(await screen.findByLabelText(/Collar Style/), { target: { value: '6' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Multi-Collar Order' }))
+    await addRow('M', '4')
+
+    expect(within(itemRows()[0]).getByRole('combobox')).toHaveDisplayValue('Collar Zip')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collar Zip' }))
+
+    expect(within(itemRows()[0]).getByRole('combobox')).toHaveDisplayValue('Choose')
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a collar for every item before saving.')
+    expect(screen.getByRole('button', { name: 'Save Document' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Polo' }))
+    fireEvent.change(within(itemRows()[0]).getByRole('combobox'), { target: { value: '7' } })
+    expect(screen.getByRole('button', { name: 'Save Document' })).toBeEnabled()
+  })
+
+  it('asks before closing with unsaved changes, and not without', async () => {
+    const asked = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    show(2)
+    await screen.findByRole('dialog')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(asked).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Job Title / Description'), { target: { value: 'Baju baru' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(asked).toHaveBeenCalledTimes(1)
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(asked).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('finds a customer by part of the name or the phone, and picks one on click', async () => {
+    show(2)
+    const box = await screen.findByRole('combobox', { name: 'Customer' })
+
+    fireEvent.focus(box)
+    fireEvent.change(box, { target: { value: 'seri' } })
+    expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
+
+    fireEvent.change(box, { target: { value: '0987' } })
+    fireEvent.mouseDown(within(screen.getByRole('listbox')).getByRole('button', { name: /Losong/ }))
+
+    expect(box).toHaveValue('Sekolah Kebangsaan Losong')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
 })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const itemRows = () =>
+  screen.getAllByRole('row').filter(row => row.className.includes('irow') && !row.className.includes('hd'))
+
+async function addRow(size: string, quantity: string) {
+  const sizeBox = await screen.findByRole('combobox', { name: 'Size' })
+  const option = within(sizeBox).getByRole('option', { name: size })
+  fireEvent.change(sizeBox, { target: { value: option.getAttribute('value') } })
+  const qty = screen.getByRole('textbox', { name: 'Quantity' })
+  fireEvent.change(qty, { target: { value: quantity } })
+  fireEvent.keyDown(qty, { key: 'Enter' })
+}

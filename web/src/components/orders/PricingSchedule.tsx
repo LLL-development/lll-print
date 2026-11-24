@@ -124,7 +124,7 @@ export default function PricingSchedule({
               <input
                 className="inp"
                 aria-label="Add-on name"
-                placeholder="Add-on Name (e.g. Long Sleeve)"
+                placeholder="Add-on name"
                 value={name}
                 onChange={event => setName(event.target.value)}
               />

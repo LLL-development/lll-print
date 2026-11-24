@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 
 import type { CatalogueOption, Customer } from '../../lib/types'
 import OptionSelect from './OptionSelect'
+import { customersMatching } from './orderForm'
 import type { Form } from './orderForm'
 
 /**
@@ -29,6 +30,16 @@ export default function GeneralDetails({
 }) {
   const listId = useId()
   const [typed, setTyped] = useState(customerName)
+  const [open, setOpen] = useState(false)
+
+  const found = customersMatching(customers, typed)
+  const listOpen = open && !locked && typed.trim() !== '' && form.contactId === null
+
+  function pick(customer: Customer) {
+    setTyped(customer.name)
+    setOpen(false)
+    change(f => ({ ...f, contactId: customer.id }))
+  }
 
   return (
     <section className="sec" aria-labelledby="nq-s1">
@@ -36,28 +47,52 @@ export default function GeneralDetails({
 
       <div className="fld">
         <label className="lab" htmlFor="nq-customer">Customer</label>
-        <div className="cgrp">
-          <Search size={16} strokeWidth={2} aria-hidden="true" />
-          <input
-            id="nq-customer"
-            list={listId}
-            placeholder="Search for a customer..."
-            autoComplete="off"
-            value={typed}
-            disabled={locked}
-            onChange={event => {
-              const value = event.target.value
-              setTyped(value)
-              // Only a name from the list chooses a customer. Anything else
-              // leaves the quotation with no customer chosen yet.
-              const found = customers.find(
-                customer => customer.name.toLowerCase() === value.trim().toLowerCase())
-              change(f => ({ ...f, contactId: found?.id ?? null }))
-            }}
-          />
-          <datalist id={listId}>
-            {customers.map(customer => <option key={customer.id} value={customer.name} />)}
-          </datalist>
+        <div className="cfind">
+          <div className="cgrp">
+            <Search size={16} strokeWidth={2} aria-hidden="true" />
+            <input
+              id="nq-customer"
+              role="combobox"
+              aria-expanded={listOpen}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              placeholder="Search for a customer..."
+              autoComplete="off"
+              value={typed}
+              disabled={locked}
+              onChange={event => {
+                setTyped(event.target.value)
+                setOpen(true)
+                // Typing over a chosen customer un-chooses them, until one
+                // is picked from the list again.
+                change(f => (f.contactId === null ? f : { ...f, contactId: null }))
+              }}
+              onFocus={() => setOpen(true)}
+              onBlur={() => setOpen(false)}
+            />
+          </div>
+          {listOpen && (
+            <ul className="clist" id={listId} role="listbox" aria-label="Customers found">
+              {found.length === 0 && <li className="cnone">No customer found</li>}
+              {found.map(customer => (
+                <li key={customer.id} role="option" aria-selected={customer.id === form.contactId}>
+                  <button
+                    type="button"
+                    // Picking on mouse down, before the box loses focus and
+                    // closes the list.
+                    onMouseDown={event => {
+                      event.preventDefault()
+                      pick(customer)
+                    }}
+                    onClick={() => pick(customer)}
+                  >
+                    <b>{customer.name}</b>
+                    {customer.phone !== null && <span className="mono">{customer.phone}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 

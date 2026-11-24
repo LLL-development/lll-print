@@ -13,6 +13,7 @@ import { Sheet } from '../components/ui/Sheet'
 import { StatCards } from '../components/ui/StatCards'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
+import { NEW_QUOTE_TITLE } from '../components/orders/orderForm'
 import { quoteExpired } from '../lib/reminders'
 import type { Customer, Order } from '../lib/types'
 import '../styles/documents.css'
@@ -37,7 +38,7 @@ import '../styles/documents.css'
  * rather than stopping first to ask what the order is called. The server will
  * not accept a blank job title, so the order starts with this.
  */
-const untitled = 'New order'
+const untitled = NEW_QUOTE_TITLE
 
 /** The words the old order screen still uses. Documents uses the board's own below. */
 const inPlainWords: Record<string, string> = {
@@ -124,6 +125,11 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
     const wanted = looking.trim().toLowerCase()
     return all.filter(order => {
       if (narrow === 'expired' ? !quoteExpired(order, today) : narrow !== 'all' && order.state !== narrow) {
+        return false
+      }
+      // Pending is a sent quote still waiting. An expired one shows only
+      // under Expired, the same as its pill.
+      if (narrow === 'sent' && quoteExpired(order, today)) {
         return false
       }
       if (wanted === '') {

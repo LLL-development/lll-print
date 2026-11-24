@@ -7,7 +7,14 @@ import GeneralDetails from '../components/orders/GeneralDetails'
 import ItemBreakdown from '../components/orders/ItemBreakdown'
 import PricingSchedule from '../components/orders/PricingSchedule'
 import SendQuotation from '../components/orders/SendQuotation'
-import { formFrom, whatToSave } from '../components/orders/orderForm'
+import {
+  bySize,
+  formFrom,
+  hasUnsavedChanges,
+  isBrandNew,
+  rowsWithoutCollar,
+  whatToSave,
+} from '../components/orders/orderForm'
 import type { Form } from '../components/orders/orderForm'
 import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
@@ -73,7 +80,6 @@ function QuotationForm({
 }) {
   const held = useQueryClient()
   const goTo = useNavigate()
-  const close = () => goTo('/orders')
 
   const [form, setForm] = useState<Form>(() => formFrom(saved))
   const [refused, setRefused] = useState<string | null>(null)
@@ -106,20 +112,33 @@ function QuotationForm({
 
   const locked = saved.state !== 'draft'
   const material = (byKind.material ?? []).find(one => one.id === form.materialOptionId)
+  const waitingForCollar = rowsWithoutCollar(form) > 0
+
+  // Escape and the close button ask first when something typed is not saved.
+  function close() {
+    if (!locked && hasUnsavedChanges(form, saved)
+      && !window.confirm('You have changes that are not saved. Close and lose them?')) {
+      return
+    }
+    goTo('/orders')
+  }
+
+  // Rows are saved in the shop's size order, the same order they are shown in.
+  const toSave = () => whatToSave(
+    { ...form, rows: bySize(form.rows, byKind.size ?? []).map(({ row }) => row) },
+    saved.version)
 
   return (
     <Modal
-      title={locked ? saved.number : 'New Quotation'}
-      what={locked ? saved.jobTitle : 'Create a custom quotation'}
+      title={isBrandNew(saved) ? 'New Quotation' : `${saved.number} · ${saved.jobTitle}`}
+      what={locked ? undefined : 'Create a custom quotation'}
       onClose={close}
       footer={(
         <>
           <div className="tot">
-            <span className="k">
-              <b>Grand Total</b>
-              <span>{locked ? 'Inc. add-ons & delivery' : 'Updated when you save'}</span>
-            </span>
+            <b className="tk">Grand Total</b>
             <span className="v">{ringgit(saved.grandTotalSen)}</span>
+            <span className="tc">{locked ? 'Inc. add-ons & delivery' : 'Updated when you save'}</span>
             <span className="q">{saved.pieces} pcs</span>
           </div>
           <div className="dfa">
@@ -127,8 +146,8 @@ function QuotationForm({
               ? <Button variant="outline" onClick={close}>Close</Button>
               : (
                   <Button
-                    disabled={save.isPending}
-                    onClick={() => save.mutate(whatToSave(form, saved.version))}
+                    disabled={save.isPending || waitingForCollar}
+                    onClick={() => save.mutate(toSave())}
                   >
                     {save.isPending ? 'Saving…' : 'Save Document'}
                   </Button>

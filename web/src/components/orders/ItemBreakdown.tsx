@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { Check, Plus, X } from 'lucide-react'
 
 import type { CatalogueOption } from '../../lib/types'
 import OptionSelect from './OptionSelect'
-import { collarOf, withMultiCollar } from './orderForm'
+import { bySize, collarOf, rowsWithoutCollar, withMultiCollar, withoutCollar } from './orderForm'
 import type { Form, ItemRow } from './orderForm'
 
 /**
@@ -61,6 +62,15 @@ export default function ItemBreakdown({
     setSizeOptionId(null)
     setQuantityTyped('')
     setNote('')
+  }
+
+  // Enter in Qty or Notes adds the row, the same as the + button, and
+  // empties the boxes so the next number is typed fresh.
+  function addOnEnter(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      addItem()
+    }
   }
 
   return (
@@ -135,12 +145,9 @@ export default function ItemBreakdown({
                     className="cchip"
                     aria-pressed={on}
                     disabled={locked}
-                    onClick={() => change(f => ({
-                      ...f,
-                      pickedCollars: on
-                        ? f.pickedCollars.filter(id => id !== collar.id)
-                        : [...f.pickedCollars, collar.id],
-                    }))}
+                    onClick={() => change(f => on
+                      ? withoutCollar(f, collar.id)
+                      : { ...f, pickedCollars: [...f.pickedCollars, collar.id] })}
                   >
                     {collar.name}
                   </button>
@@ -161,13 +168,8 @@ export default function ItemBreakdown({
             <span role="columnheader" className="c-note">Notes</span>
             <span role="columnheader" className="c-rm"><span className="sr">Remove</span></span>
           </div>
-          {form.rows.map((row, at) => {
+          {bySize(form.rows, sizes).map(({ row, at }) => {
             const collar = collarOf(form, row)
-            // A row keeps its collar in the list even after its chip is
-            // turned off, so the box never shows a collar it is not in.
-            const offered = collar === null || form.pickedCollars.includes(collar)
-              ? picked
-              : [...picked, ...collars.filter(one => one.id === collar)]
             return (
               <div className={rowClass} role="row" key={at}>
                 <span role="cell" className="c-sleeve">{row.sleeveName === '' ? 'Not chosen' : row.sleeveName}</span>
@@ -180,7 +182,7 @@ export default function ItemBreakdown({
                           <span className="ssel">
                             <OptionSelect
                               label={`Collar for ${row.sizeName}, row ${at + 1}`}
-                              options={offered}
+                              options={picked}
                               chosen={collar}
                               nothingChosen="Choose"
                               onChange={id => change(f => ({
@@ -210,6 +212,12 @@ export default function ItemBreakdown({
             )
           })}
         </div>
+      )}
+
+      {!locked && rowsWithoutCollar(form) > 0 && (
+        <p className="refused" role="alert">
+          Choose a collar for every item before saving.
+        </p>
       )}
 
       {form.rows.length === 0 && (
@@ -247,6 +255,7 @@ export default function ItemBreakdown({
               inputMode="numeric"
               value={quantityTyped}
               onChange={event => setQuantityTyped(event.target.value)}
+              onKeyDown={addOnEnter}
             />
             <input
               className="inp q-note"
@@ -254,6 +263,7 @@ export default function ItemBreakdown({
               placeholder="Notes (Optional)"
               value={note}
               onChange={event => setNote(event.target.value)}
+              onKeyDown={addOnEnter}
             />
             <button type="button" className="plus" aria-label="Add item" onClick={addItem}>
               <Plus size={16} strokeWidth={2.6} aria-hidden="true" />

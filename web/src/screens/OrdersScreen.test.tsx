@@ -116,6 +116,23 @@ describe('documents', () => {
     expect(screen.queryByText('Q-0002')).not.toBeInTheDocument()
   })
 
+  it('leaves an expired quote out of Pending', async () => {
+    show(new Date(2026, 10, 23))
+
+    await screen.findByText('Q-0001')
+    fireEvent.change(statusBox(), { target: { value: 'sent' } })
+    expect(screen.queryByText('Q-0001')).not.toBeInTheDocument()
+    expect(screen.getByText(/No quotations found/)).toBeInTheDocument()
+  })
+
+  it('keeps a sent quote still in date under Pending', async () => {
+    show(new Date(2026, 10, 4))
+
+    await screen.findByText('Q-0001')
+    fireEvent.change(statusBox(), { target: { value: 'sent' } })
+    expect(screen.getByText('Q-0001')).toBeInTheDocument()
+  })
+
   it('finds a quotation by its number, its title or its customer', async () => {
     show()
 

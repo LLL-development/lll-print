@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Order } from '../../lib/types'
-import { SETUP_FEE, formFrom, piecesOf, whatToSave, withMultiCollar } from './orderForm'
+import type { CatalogueOption, Order } from '../../lib/types'
+import {
+  NEW_QUOTE_TITLE,
+  SETUP_FEE,
+  bySize,
+  formFrom,
+  hasUnsavedChanges,
+  isBrandNew,
+  piecesOf,
+  rowsWithoutCollar,
+  whatToSave,
+  withMultiCollar,
+  withoutCollar,
+} from './orderForm'
 import type { ItemRow } from './orderForm'
 
 function anOrder(over: Partial<Order> = {}): Order {
@@ -152,5 +164,48 @@ describe('the New Quotation form', () => {
 
     expect(form.setupFeeTyped).toBe('50.00')
     expect(form.addOns).toEqual([{ name: 'Artwork setup', amountTyped: '30.00', chargedPer: 'order' }])
+  })
+
+  it('takes a collar out, sends its rows back to no collar, and counts them', () => {
+    const form = {
+      ...formFrom(anOrder()),
+      multiCollar: true,
+      pickedCollars: [5, 6],
+      rows: [row({ neckOptionId: 5 }), row({ neckOptionId: 6 }), row({ neckOptionId: 6 })],
+    }
+
+    const after = withoutCollar(form, 6)
+    expect(after.pickedCollars).toEqual([5])
+    expect(after.rows.map(one => one.neckOptionId)).toEqual([5, null, null])
+    expect(rowsWithoutCollar(after)).toBe(2)
+    // One collar for the whole order never waits on a row.
+    expect(rowsWithoutCollar({ ...after, multiCollar: false })).toBe(0)
+  })
+
+  it('puts rows in the size order, keeping rows of one size as they were added', () => {
+    const size = (id: number, name: string, sortOrder: number): CatalogueOption =>
+      ({ id, kind: 'size', name, standardPriceSen: 0, chargedPer: 'piece', offered: true, sortOrder, version: 0 })
+    const sizes = [size(10, 'S', 1), size(11, 'M', 2), size(13, 'XL', 4)]
+    const rows = [
+      row({ sizeOptionId: 13, note: 'first XL' }),
+      row({ sizeOptionId: 10 }),
+      row({ sizeOptionId: 13, note: 'second XL' }),
+      row({ sizeOptionId: 11 }),
+    ]
+
+    expect(bySize(rows, sizes).map(({ at }) => at)).toEqual([1, 3, 0, 2])
+  })
+
+  it('knows a quotation New Quote has just made from one being continued', () => {
+    expect(isBrandNew(anOrder({ jobTitle: NEW_QUOTE_TITLE }))).toBe(true)
+    expect(isBrandNew(anOrder({ jobTitle: 'Baju Sukan' }))).toBe(false)
+    expect(isBrandNew(anOrder({ jobTitle: NEW_QUOTE_TITLE, state: 'sent' }))).toBe(false)
+  })
+
+  it('sees unsaved changes only when something typed differs', () => {
+    const order = anOrder()
+    const form = formFrom(order)
+    expect(hasUnsavedChanges(form, order)).toBe(false)
+    expect(hasUnsavedChanges({ ...form, jobTitle: 'Baju baru' }, order)).toBe(true)
   })
 })

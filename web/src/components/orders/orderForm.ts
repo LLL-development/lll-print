@@ -1,5 +1,5 @@
 import { senFromTyped, typedFromSen } from '../../lib/money'
-import type { ChargedPer, Order, TypedOrder } from '../../lib/types'
+import type { CatalogueOption, ChargedPer, Customer, Order, TypedOrder } from '../../lib/types'
 
 /**
  * The New Quotation form: what is being typed, and how it becomes what the
@@ -13,6 +13,9 @@ import type { ChargedPer, Order, TypedOrder } from '../../lib/types'
  * <p>**No price and no total is worked out here.** Only the count of pieces,
  * from the quantities on the screen, is added up in the browser.
  */
+
+/** The title a quotation starts with when New Quote makes it. */
+export const NEW_QUOTE_TITLE = 'New order'
 
 /** The name the Setup Fee field is saved under, as a charge on the whole order. */
 export const SETUP_FEE = 'Design / Setup Fee'
@@ -157,6 +160,47 @@ export function withMultiCollar(form: Form, on: boolean): Form {
   }
 }
 
+/** Whether this is a quotation New Quote has just made, with nothing typed yet. */
+export function isBrandNew(order: Order): boolean {
+  return order.state === 'draft' && order.jobTitle === NEW_QUOTE_TITLE && order.garmentGroups.length === 0
+}
+
+/**
+ * Takes a collar out of "Collars in this order".
+ *
+ * <p>Rows that were in that collar go back to no collar, so they show
+ * "Choose" and Save waits until each is picked again.
+ */
+export function withoutCollar(form: Form, collarId: number): Form {
+  return {
+    ...form,
+    pickedCollars: form.pickedCollars.filter(id => id !== collarId),
+    rows: form.rows.map(row => row.neckOptionId === collarId ? { ...row, neckOptionId: null } : row),
+  }
+}
+
+/** Rows still waiting for a collar, which an order with more than one collar needs. */
+export function rowsWithoutCollar(form: Form): number {
+  return form.multiCollar ? form.rows.filter(row => row.neckOptionId === null).length : 0
+}
+
+/**
+ * The rows in the shop's size order (S, M, L, XL, ...), each with where it
+ * sits in the form. Rows of the same size keep the order they were added in.
+ */
+export function bySize(rows: ItemRow[], sizes: CatalogueOption[]): { row: ItemRow; at: number }[] {
+  const place = (row: ItemRow) =>
+    sizes.find(size => size.id === row.sizeOptionId)?.sortOrder ?? Number.MAX_SAFE_INTEGER
+  return rows
+    .map((row, at) => ({ row, at }))
+    .sort((one, other) => place(one.row) - place(other.row))
+}
+
+/** Whether anything typed differs from what the server last saved. */
+export function hasUnsavedChanges(form: Form, saved: Order): boolean {
+  return JSON.stringify(whatToSave(form, saved.version)) !== JSON.stringify(whatToSave(formFrom(saved), saved.version))
+}
+
 export function piecesOf(form: Form): number {
   return form.rows.reduce((pieces, row) => pieces + row.quantity, 0)
 }
@@ -224,4 +268,21 @@ export function whatToSave(form: Form, version: number): TypedOrder {
     charges,
     version,
   }
+}
+
+/**
+ * Customers whose name holds what was typed, or whose phone holds the digits
+ * typed (three or more, so one digit does not match everybody).
+ */
+export function customersMatching(customers: Customer[], typed: string): Customer[] {
+  const words = typed.trim().toLowerCase()
+  const digits = typed.replace(/\D/g, '')
+  if (words === '') {
+    return []
+  }
+  return customers
+    .filter(customer =>
+      customer.name.toLowerCase().includes(words)
+      || (digits.length >= 3 && (customer.phone ?? '').replace(/\D/g, '').includes(digits)))
+    .slice(0, 8)
 }
