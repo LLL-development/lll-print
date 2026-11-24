@@ -1,6 +1,7 @@
 package my.lllprint.server.order;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -38,6 +39,9 @@ public class PaymentService {
 
 	/** The shop's own day (NFR-2.3). */
 	private static final ZoneId THE_SHOPS_DAY = ZoneId.of("Asia/Kuala_Lumpur");
+
+	/** The same amount, method and day again within this is taken as the same payment sent twice. */
+	static final Duration SAME_PAYMENT_WINDOW = Duration.ofSeconds(10);
 
 	private final InvoiceRepository invoices;
 
@@ -85,7 +89,11 @@ public class PaymentService {
 	 */
 	@Transactional
 	public ConfirmOrderService.InvoiceRow record(AskingAccount account, Long invoiceId, ToRecord asked) {
-		ConfirmOrderService.InvoiceRow before = read(account, invoiceId);
+		// Locked first, so a second save of this invoice waits for this one and then
+		// sees its payment (a double click must not record the money twice).
+		Invoice locked = invoices.findLockedByIdAndShopId(invoiceId, account.shopId())
+				.orElseThrow(() -> new Refused(Refusal.NOT_FOUND, "That invoice is not in this shop."));
+		ConfirmOrderService.InvoiceRow before = rowOf(locked);
 		long balance = before.paid().balanceSen();
 		if (balance == 0) {
 			throw new Refused(Refusal.NOT_POSSIBLE_NOW, "This invoice is already paid in full.");
@@ -106,6 +114,12 @@ public class PaymentService {
 		if (paidOn.isAfter(today)) {
 			throw new Refused(Refusal.INVALID, "A payment cannot be received in the future.",
 					Map.of("paidOn", "Choose today or a day before it."));
+		}
+
+		if (payments.existsByInvoiceIdAndAmountSenAndMethodAndPaidOnAndRecordedAtAfter(invoiceId, asked.amountSen(),
+				method, paidOn, clock.instant().minus(SAME_PAYMENT_WINDOW))) {
+			throw new Refused(Refusal.ALREADY_DONE,
+					"This payment was recorded a moment ago. Look at the payments before adding it again.");
 		}
 
 		payments.saveAndFlush(new Payment(account.shopId(), invoiceId, asked.amountSen(), method, paidOn,

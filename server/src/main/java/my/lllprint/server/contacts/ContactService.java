@@ -2,6 +2,7 @@ package my.lllprint.server.contacts;
 
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import my.lllprint.server.api.Refusal;
 import my.lllprint.server.api.Refused;
@@ -69,6 +70,24 @@ public class ContactService {
 			throw new Refused(Refusal.INVALID, "A customer needs a phone number or an email address.",
 					Map.of("phone", "Type one of the two.", "email", "Type one of the two."));
 		}
+		if (tidy(phone) != null && !looksLikeAPhone(tidy(phone))) {
+			throw new Refused(Refusal.INVALID, "That phone number cannot be used.",
+					Map.of("phone", "Type a phone number, e.g. 012 345 6789."));
+		}
+		if (tidy(email) != null && !EMAIL.matcher(tidy(email)).matches()) {
+			throw new Refused(Refusal.INVALID, "That email address cannot be used.",
+					Map.of("email", "Type an email like name@example.com."));
+		}
+	}
+
+	/** Digits with spaces, dashes, brackets or a +, and 9 to 15 digits in all. The screen checks the same. */
+	private static final Pattern PHONE = Pattern.compile("[0-9+\\-() ]+");
+
+	private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+
+	private static boolean looksLikeAPhone(String phone) {
+		long digits = phone.chars().filter(Character::isDigit).count();
+		return PHONE.matcher(phone).matches() && digits >= 9 && digits <= 15;
 	}
 
 	private static String requiredName(String name) {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { Pencil, RotateCcw, X, XCircle } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
@@ -75,16 +76,17 @@ export function JobPopup({
     onError: (notDone: Error) => setRefused(notDone.message),
   }
 
-  const move = useMutation({
+  const move = useSubmit({
     mutationFn: ({ stage, to }: { stage: JobStage; to: 'start' | 'finish' | 'reopen' }) =>
       data.moveStage(job.id, stage.id, to),
     ...afterServer,
   })
+  // A box, not a submit button: each change is sent, and the last one wins.
   const target = useMutation({
     mutationFn: ({ stage, day }: { stage: JobStage; day: string | null }) => data.targetStage(job.id, stage.id, day),
     ...afterServer,
   })
-  const handOver = useMutation({
+  const handOver = useSubmit({
     mutationFn: (asked: HandOver) => data.handOver(job.id, asked),
     ...afterServer,
     onSuccess: async (answer: Job) => {
@@ -92,9 +94,9 @@ export function JobPopup({
       await afterServer.onSuccess(answer)
     },
   })
-  const reopenHandOver = useMutation({ mutationFn: () => data.reopenHandOver(job.id), ...afterServer })
-  const restart = useMutation({ mutationFn: () => data.restartJob(job.id), ...afterServer })
-  const cancel = useMutation({ mutationFn: () => data.cancelJob(job.id), ...afterServer })
+  const reopenHandOver = useSubmit({ mutationFn: () => data.reopenHandOver(job.id), ...afterServer })
+  const restart = useSubmit({ mutationFn: () => data.restartJob(job.id), ...afterServer })
+  const cancel = useSubmit({ mutationFn: () => data.cancelJob(job.id), ...afterServer })
 
   const busy = move.isPending || target.isPending || handOver.isPending || reopenHandOver.isPending
     || restart.isPending || cancel.isPending

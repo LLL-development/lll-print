@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
@@ -32,7 +33,7 @@ export function AssignStaff({ job, onClose }: { job: Job; onClose: () => void })
   const chosenStage = job.stages.find(one => String(one.id) === stage)
   const chosenWho = who !== '' ? who : String(people.data?.[0]?.id ?? '')
 
-  const assign = useMutation({
+  const assign = useSubmit({
     mutationFn: () => data.assignStaff(job.id, chosenStage?.id ?? null, chosenWho === '' ? null : Number(chosenWho)),
     onSuccess: answer => {
       held.setQueryData(['job', job.id], answer)

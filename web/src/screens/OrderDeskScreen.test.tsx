@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import OrderDeskScreen from './OrderDeskScreen'
+import { sampleData } from '../lib/api/demo'
+import type { Order, TypedOrder } from '../lib/types'
 
 /**
  * New Quotation, laid out like canvas-F NewQuoteRef.html, on the sample data:
@@ -147,6 +149,97 @@ describe('new quotation', () => {
 
     expect(box).toHaveValue('Sekolah Kebangsaan Losong')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+})
+
+/** The form as the app opens it, at /orders/new or /orders/2, so Save can move the address. */
+function showAt(address: string) {
+  function Page() {
+    const { id } = useParams()
+    return <OrderDeskScreen orderId={id === 'new' ? 'new' : Number(id)} />
+  }
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queries}>
+      <MemoryRouter initialEntries={[address]}>
+        <Routes>
+          <Route path="/orders/:id" element={<Page />} />
+          <Route path="/orders" element={<p>The list</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+/** The sample site cannot save, so the server's answer is played here. */
+function serverSaves() {
+  return vi.spyOn(sampleData, 'saveOrder').mockImplementation((async (id: number, typed: TypedOrder) => ({
+    ...(await sampleData.order(2)),
+    id,
+    number: `Q-${String(id).padStart(4, '0')}`,
+    jobTitle: typed.jobTitle,
+    version: typed.version + 1,
+  })) as unknown as () => Promise<Order>)
+}
+
+describe('saving, new quote and delete draft', () => {
+  it('makes no draft for New Quote until Save Document, and then only one', async () => {
+    const started = vi.spyOn(sampleData, 'startOrder')
+    const saved = serverSaves()
+    showAt('/orders/new')
+
+    expect(await screen.findByRole('dialog', { name: 'New Quotation' })).toBeInTheDocument()
+    expect(started).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Delete draft' })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Job Title / Description'), { target: { value: 'JERSI BARU' } })
+    // Two fast clicks: the second must not start a second draft.
+    const button = screen.getByRole('button', { name: 'Save Document' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    fireEvent.click(button)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved')
+    expect(started).toHaveBeenCalledTimes(1)
+    expect(started).toHaveBeenCalledWith('JERSI BARU')
+    expect(saved).toHaveBeenCalledTimes(1)
+    // Now it is a saved draft, at its own address, so it can be deleted.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete draft' })).toBeInTheDocument())
+  })
+
+  it('says Saved after Save Document, until something is typed again', async () => {
+    serverSaves()
+    showAt('/orders/2')
+    await screen.findByRole('dialog')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Document' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved')
+
+    fireEvent.change(screen.getByLabelText('Job Title / Description'), { target: { value: 'Baju baru' } })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('deletes a draft only after asking', async () => {
+    const asked = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const deleted = vi.spyOn(sampleData, 'deleteOrder').mockResolvedValue(undefined)
+    showAt('/orders/2')
+    await screen.findByRole('dialog')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
+    expect(asked).toHaveBeenCalledWith('Delete draft Q-0002? This cannot be undone.')
+    expect(deleted).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
+    await waitFor(() => expect(deleted).toHaveBeenCalledWith(2))
+    expect(await screen.findByText('The list')).toBeInTheDocument()
+  })
+
+  it('offers no Delete draft on a sent quotation', async () => {
+    showAt('/orders/1')
+    await screen.findByRole('dialog')
+
+    expect(screen.queryByRole('button', { name: 'Delete draft' })).not.toBeInTheDocument()
   })
 })
 

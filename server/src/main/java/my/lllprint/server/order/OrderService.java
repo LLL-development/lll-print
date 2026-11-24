@@ -222,6 +222,30 @@ public class OrderService {
 		return load(quotation);
 	}
 
+	/**
+	 * Deletes a draft and everything typed on it. A draft was never shown to the
+	 * customer, so nothing points at it; a sent quotation is never deleted. Its
+	 * Q number is not handed out again.
+	 */
+	@Transactional
+	public void deleteDraft(AskingAccount account, Long id) {
+		Quotation quotation = mine(account, id);
+		if (!quotation.isDraft()) {
+			throw new Refused(Refusal.NOT_POSSIBLE_NOW,
+					"Only a draft can be deleted. This quotation has already been sent.");
+		}
+		for (QuotationGarmentGroup group : garmentGroups.findByQuotationIdOrderBySortOrderAscIdAsc(quotation.id())) {
+			sizes.deleteByGarmentGroupId(group.id());
+		}
+		sizes.flush();
+		garmentGroups.deleteByQuotationId(quotation.id());
+		specifications.deleteByQuotationId(quotation.id());
+		charges.deleteByQuotationId(quotation.id());
+		garmentGroups.flush();
+		quotations.delete(quotation);
+		quotations.flush();
+	}
+
 	/** One order, all three levels, and the total worked out again from them (SEC-7). */
 	@Transactional(readOnly = true)
 	public SavedOrder read(AskingAccount account, Long id) {

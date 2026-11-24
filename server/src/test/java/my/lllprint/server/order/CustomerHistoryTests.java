@@ -127,4 +127,22 @@ class CustomerHistoryTests extends ApiTest {
 				.andExpect(status().isForbidden());
 	}
 
+	@Test
+	void a_customer_with_a_wrong_phone_or_email_is_refused_by_field() throws Exception {
+		send(post("/api/v1/contacts"), "{\"name\":\" \",\"phone\":\"012-345 6789\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.name").exists());
+		send(post("/api/v1/contacts"), "{\"name\":\"ZZ\",\"phone\":\"abc123\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.phone").value("Type a phone number, e.g. 012 345 6789."));
+		send(post("/api/v1/contacts"), "{\"name\":\"ZZ\",\"phone\":\"0123\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.phone").exists());
+		send(post("/api/v1/contacts"), "{\"name\":\"ZZ\",\"email\":\"not-an-email\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.email").value("Type an email like name@example.com."));
+		send(post("/api/v1/contacts"), "{\"name\":\"ZZ\",\"phone\":\"+60 12-345 6789\",\"email\":\"a@b.my\"}")
+				.andExpect(status().isCreated());
+	}
+
 }

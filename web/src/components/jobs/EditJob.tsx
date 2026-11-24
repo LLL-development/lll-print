@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
@@ -62,7 +63,7 @@ export function EditJob({ job, onClose }: { job: Job; onClose: () => void }) {
     dialog.current?.focus()
   }, [])
 
-  const save = useMutation({
+  const save = useSubmit({
     mutationFn: () => data.editJob(job.id, {
       jobTitle: title.trim(),
       dueDate,

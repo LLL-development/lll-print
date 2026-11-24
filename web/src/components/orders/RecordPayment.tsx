@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
@@ -46,12 +47,18 @@ export function RecordPayment({
 
   const amount = senFromTyped(typed)
   const left = balanceAfter(invoice.balanceSen, amount)
+  // The same two checks the server makes, shown instead of "After this".
+  const wrongAmount = amount <= 0
+    ? 'Type more than RM 0.'
+    : amount > invoice.balanceSen
+      ? `That is more than the balance due (${ringgit(invoice.balanceSen)}).`
+      : null
 
   useEffect(() => {
     dialog.current?.focus()
   }, [])
 
-  const save = useMutation({
+  const save = useSubmit({
     mutationFn: () => data.recordPayment(invoice.id, { amountSen: amount, method, paidOn }),
     onSuccess: async () => {
       await held.invalidateQueries({ queryKey: ['invoices'] })
@@ -157,10 +164,14 @@ export function RecordPayment({
             </div>
           </div>
 
-          <div className="after">
-            After this: balance <b>{ringgit(left)}</b> &middot; invoice will show{' '}
-            <b>{left === 0 ? 'Paid' : `Due ${ringgit(left)}`}</b>
-          </div>
+          {wrongAmount === null
+            ? (
+                <div className="after">
+                  After this: balance <b>{ringgit(left)}</b> &middot; invoice will show{' '}
+                  <b>{left === 0 ? 'Paid' : `Due ${ringgit(left)}`}</b>
+                </div>
+              )
+            : <p className="refused" role="alert">{wrongAmount}</p>}
 
           {refused !== null && <p className="refused" role="alert">{refused}</p>}
         </div>
@@ -172,7 +183,7 @@ export function RecordPayment({
             <button
               type="button"
               className="go"
-              disabled={save.isPending}
+              disabled={save.isPending || wrongAmount !== null}
               onClick={() => {
                 setRefused(null)
                 save.mutate()

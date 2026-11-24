@@ -1,3 +1,4 @@
+import { shopDayPlus } from './deposit'
 import type { Order } from './types'
 
 /**
@@ -8,19 +9,16 @@ import type { Order } from './types'
  * still a draft and its wanted date has already passed.
  */
 
-function startOfDay(when: Date): Date {
-  return new Date(when.getFullYear(), when.getMonth(), when.getDate())
-}
-
+/** Whole days from today in the shop (Malaysia, like the server) to a day, whatever the browser's zone. */
 function daysUntil(isoDate: string | null, today: Date): number | null {
   if (isoDate === null) {
     return null
   }
-  const day = new Date(`${isoDate}T00:00:00`)
-  if (Number.isNaN(day.getTime())) {
+  const day = Date.parse(`${isoDate}T00:00:00Z`)
+  if (Number.isNaN(day)) {
     return null
   }
-  return Math.round((day.getTime() - startOfDay(today).getTime()) / 86_400_000)
+  return Math.round((day - Date.parse(`${shopDayPlus(today, 0)}T00:00:00Z`)) / 86_400_000)
 }
 
 /** Whole days until the customer wants it. Negative means the day has passed. */

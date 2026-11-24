@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../lib/useSubmit'
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 
 import { StaffTab } from '../components/settings/StaffTab'
@@ -62,7 +63,7 @@ export default function SettingsScreen() {
 function useSave<T>(save: (asked: T) => Promise<Settings>) {
   const held = useQueryClient()
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
-  const mutation = useMutation({
+  const mutation = useSubmit({
     mutationFn: save,
     onSuccess: answer => {
       held.setQueryData(['settings'], answer)

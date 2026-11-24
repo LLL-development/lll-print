@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../lib/useSubmit'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, Clock, Image, MessageCircle, MoreVertical, Package, Pencil, Printer } from 'lucide-react'
 
@@ -74,7 +75,7 @@ export default function JobsScreen({
   const mine = useMemo(() => every.filter(job => myStage(job, myId) !== null), [every, myId])
   const all = staffView && whose === 'mine' ? mine : every
 
-  const cancel = useMutation({
+  const cancel = useSubmit({
     mutationFn: (id: number) => data.cancelJob(id),
     onSuccess: async () => {
       setRefused(null)

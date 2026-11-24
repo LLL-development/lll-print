@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../lib/useSubmit'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 
@@ -12,8 +13,10 @@ import {
   formFrom,
   hasUnsavedChanges,
   isBrandNew,
+  isUnsaved,
   piecesOf,
   rowsWithoutCollar,
+  unsavedQuotation,
   whatToSave,
 } from '../components/orders/orderForm'
 import type { Form } from '../components/orders/orderForm'
@@ -21,6 +24,7 @@ import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
+import { may, me } from '../lib/access'
 import type { CatalogueOption, Customer, Order, TypedOrder } from '../lib/types'
 
 import '../styles/new-quote.css'
@@ -42,10 +46,33 @@ const NO_OPTIONS: CatalogueOption[] = []
 
 const NO_CUSTOMERS: Customer[] = []
 
-export default function OrderDeskScreen({ orderId }: { orderId: number }) {
-  const order = useQuery({ queryKey: ['order', orderId], queryFn: () => data.order(orderId) })
+const NOT_SAVED_YET = unsavedQuotation()
+
+/** `orderId` "new" is New Quote's form, which makes nothing on the server until Save Document. */
+export default function OrderDeskScreen({ orderId }: { orderId: number | 'new' }) {
+  const isNew = orderId === 'new'
+  const order = useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => data.order(orderId as number),
+    enabled: !isNew,
+  })
   const catalogue = useQuery({ queryKey: ['catalogue'], queryFn: () => data.catalogue() })
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
+  // Kept here, not in the form: the form is made again from each answer.
+  const [justSaved, setJustSaved] = useState(false)
+
+  if (isNew) {
+    return (
+      <QuotationForm
+        key="new"
+        saved={NOT_SAVED_YET}
+        options={catalogue.data ?? NO_OPTIONS}
+        customers={customers.data ?? NO_CUSTOMERS}
+        justSaved={false}
+        onSaved={() => setJustSaved(true)}
+      />
+    )
+  }
 
   if (order.isPending) {
     return <p className="quiet">Reading the order…</p>
@@ -66,6 +93,8 @@ export default function OrderDeskScreen({ orderId }: { orderId: number }) {
       saved={saved}
       options={catalogue.data ?? NO_OPTIONS}
       customers={customers.data ?? NO_CUSTOMERS}
+      justSaved={justSaved}
+      onSaved={() => setJustSaved(true)}
     />
   )
 }
@@ -74,10 +103,14 @@ function QuotationForm({
   saved,
   options,
   customers,
+  justSaved,
+  onSaved,
 }: {
   saved: Order
   options: CatalogueOption[]
   customers: Customer[]
+  justSaved: boolean
+  onSaved: () => void
 }) {
   const held = useQueryClient()
   const goTo = useNavigate()
@@ -95,17 +128,43 @@ function QuotationForm({
 
   const afterServer = (answer: Order) => {
     setRefused(null)
-    held.setQueryData(['order', saved.id], answer)
+    held.setQueryData(['order', answer.id], answer)
     void held.invalidateQueries({ queryKey: ['orders'] })
   }
 
-  const save = useMutation({
-    mutationFn: (typed: TypedOrder) => data.saveOrder(saved.id, typed),
-    onSuccess: afterServer,
+  // New Quote's draft is started by the first Save Document. If that save is
+  // then refused, the started draft is kept here and the next Save uses it.
+  const started = useRef<Order | null>(null)
+
+  const save = useSubmit({
+    mutationFn: async (typed: TypedOrder) => {
+      if (!isUnsaved(saved)) {
+        return data.saveOrder(saved.id, typed)
+      }
+      started.current ??= await data.startOrder(typed.jobTitle)
+      return data.saveOrder(started.current.id, { ...typed, version: started.current.version })
+    },
+    onSuccess: (answer: Order) => {
+      afterServer(answer)
+      onSaved()
+      if (isUnsaved(saved)) {
+        goTo(`/orders/${answer.id}`, { replace: true })
+      }
+    },
     onError: (notSaved: Error) => setRefused(notSaved.message),
   })
 
-  const send = useMutation({
+  const remove = useSubmit({
+    mutationFn: () => data.deleteOrder(saved.id),
+    onSuccess: async () => {
+      held.removeQueries({ queryKey: ['order', saved.id] })
+      await held.invalidateQueries({ queryKey: ['orders'] })
+      goTo('/orders')
+    },
+    onError: (notDeleted: Error) => setRefused(notDeleted.message),
+  })
+
+  const send = useSubmit({
     mutationFn: (lastDay: string) => data.sendOrder(saved.id, lastDay),
     onSuccess: afterServer,
     onError: (notSent: Error) => setRefused(notSent.message),
@@ -122,6 +181,9 @@ function QuotationForm({
   const locked = saved.state !== 'draft'
   const material = (byKind.material ?? []).find(one => one.id === form.materialOptionId)
   const waitingForCollar = rowsWithoutCollar(form) > 0
+  const mayDelete = !locked && !isUnsaved(saved) && may(me(), 'documents', 'delete')
+  // "Saved" stays until something is typed again.
+  const showSaved = justSaved && !locked && !save.isPending && !hasUnsavedChanges(form, saved)
 
   // Escape and the close button ask first when something typed is not saved.
   function close() {
@@ -152,12 +214,30 @@ function QuotationForm({
             <span className="q">{locked ? saved.pieces : piecesOf(form)} pcs</span>
           </div>
           <div className="dfa">
+            {showSaved && <span className="saved" role="status">Saved</span>}
+            {mayDelete && (
+              <Button
+                variant="outline"
+                disabled={remove.isPending || save.isPending}
+                onClick={() => {
+                  if (window.confirm(`Delete draft ${saved.number}? This cannot be undone.`)) {
+                    setRefused(null)
+                    remove.mutate()
+                  }
+                }}
+              >
+                Delete draft
+              </Button>
+            )}
             {locked
               ? <Button variant="outline" onClick={close}>Close</Button>
               : (
                   <Button
-                    disabled={save.isPending || waitingForCollar}
-                    onClick={() => save.mutate(toSave())}
+                    disabled={save.isPending || remove.isPending || waitingForCollar}
+                    onClick={() => {
+                      setRefused(null)
+                      save.mutate(toSave())
+                    }}
                   >
                     {save.isPending ? 'Saving…' : 'Save Document'}
                   </Button>
@@ -200,7 +280,13 @@ function QuotationForm({
         locked={locked}
         sending={send.isPending}
         change={setForm}
-        onSend={validUntil => send.mutate(validUntil)}
+        onSend={validUntil => {
+          if (isUnsaved(saved)) {
+            setRefused('Save the document first, then send it.')
+            return
+          }
+          send.mutate(validUntil)
+        }}
       />
 
       <section className="sec" aria-labelledby="nq-s7">

@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { MessageCircle, MoreVertical, UserPlus } from 'lucide-react'
 
 import { CustomerForm } from '../components/customers/CustomerForm'
 import { CustomerHistory } from '../components/customers/CustomerHistory'
-import { NEW_QUOTE_TITLE } from '../components/orders/orderForm'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHead } from '../components/ui/PageHead'
 import { SearchField } from '../components/ui/SearchField'
 import { Sheet } from '../components/ui/Sheet'
 import { data } from '../lib/api/source'
 import { whatsAppLink } from '../lib/whatsApp'
-import type { Customer, Order } from '../lib/types'
+import type { Customer } from '../lib/types'
 import { may, me, seesPrices } from '../lib/access'
 import '../styles/customers.css'
 
@@ -27,13 +26,11 @@ import '../styles/customers.css'
  */
 export default function CustomersScreen() {
   const goTo = useNavigate()
-  const held = useQueryClient()
   const [looking, setLooking] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Customer | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
   const [menuFor, setMenuFor] = useState<number | null>(null)
-  const [refused, setRefused] = useState<string | null>(null)
 
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
   // Only what this person may do (BUILD_PLAN step 7). History is all money.
@@ -42,14 +39,8 @@ export default function CustomersScreen() {
   const canQuote = may(me(), 'documents', 'add') && seesPrices(me())
   const canHistory = seesPrices(me())
 
-  const startFor = useMutation({
-    mutationFn: async (customer: Customer) => ({ customer, started: await data.startOrder(NEW_QUOTE_TITLE) }),
-    onSuccess: async ({ customer, started }: { customer: Customer; started: Order }) => {
-      await held.invalidateQueries({ queryKey: ['orders'] })
-      goTo(`/orders/${started.id}`, { state: { customerId: customer.id } })
-    },
-    onError: (notStarted: Error) => setRefused(notStarted.message),
-  })
+  // The form opens with this customer chosen; nothing is saved until Save Document.
+  const quoteFor = (customer: Customer) => goTo('/orders/new', { state: { customerId: customer.id } })
 
   const showing = useMemo(() => {
     const wanted = looking.trim().toLowerCase()
@@ -75,7 +66,6 @@ export default function CustomersScreen() {
         )}
       />
 
-      {refused !== null && <p className="refused" role="alert">{refused}</p>}
 
       {customers.isPending && <EmptyState>Reading the customers...</EmptyState>}
       {customers.isError && <EmptyState>{(customers.error as Error).message}</EmptyState>}
@@ -133,8 +123,7 @@ export default function CustomersScreen() {
                           <button
                             type="button"
                             className="sbtn"
-                            disabled={startFor.isPending}
-                            onClick={() => startFor.mutate(customer)}
+                            onClick={() => quoteFor(customer)}
                           >
                             New Quote
                           </button>
@@ -190,7 +179,7 @@ export default function CustomersScreen() {
           customerId={opened}
           onClose={() => setOpened(null)}
           onEdit={customer => setEditing(customer)}
-          onNewQuote={customer => startFor.mutate(customer)}
+          onNewQuote={quoteFor}
         />
       )}
     </div>

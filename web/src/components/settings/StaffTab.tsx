@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 
 import { PAGE_NAMES, type Action, type Page } from '../../lib/access'
 import { data } from '../../lib/api/source'
@@ -63,7 +64,7 @@ export function StaffTab() {
     })
   }
 
-  const save = useMutation({
+  const save = useSubmit({
     mutationFn: () => (editing === 'new' || editing === null ? data.addStaff(form) : data.changeStaff(editing.id, form)),
     onSuccess: async () => {
       await held.invalidateQueries({ queryKey: ['staff'] })

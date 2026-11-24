@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { Check, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
+import { RefusedByTheServer } from '../../lib/api/server'
+import { customerProblems, type CustomerProblems } from '../../lib/customerCheck'
 import type { Customer, CustomerDetails } from '../../lib/types'
 import '../../styles/customers.css'
 
@@ -31,6 +34,7 @@ export function CustomerForm({
   const [email, setEmail] = useState(editing?.email ?? '')
   const [notes, setNotes] = useState(editing?.internalNote ?? '')
   const [refused, setRefused] = useState<string | null>(null)
+  const [problems, setProblems] = useState<CustomerProblems>({})
 
   useEffect(() => {
     first.current?.focus()
@@ -38,14 +42,15 @@ export function CustomerForm({
 
   const blankIsNull = (value: string) => (value.trim() === '' ? null : value.trim())
 
-  const save = useMutation({
-    mutationFn: () => {
-      const details: CustomerDetails = {
-        name: name.trim(),
-        phone: blankIsNull(phone),
-        email: blankIsNull(email),
-        internalNote: blankIsNull(notes),
-      }
+  const details = (): CustomerDetails => ({
+    name: name.trim(),
+    phone: blankIsNull(phone),
+    email: blankIsNull(email),
+    internalNote: blankIsNull(notes),
+  })
+
+  const save = useSubmit({
+    mutationFn: (details: CustomerDetails) => {
       return editing === undefined
         ? data.addCustomer(details)
         : data.changeCustomer(editing.id, details, editing.version ?? 0)
@@ -56,8 +61,26 @@ export function CustomerForm({
       onSaved?.(saved)
       onClose()
     },
-    onError: (notSaved: Error) => setRefused(notSaved.message),
+    onError: (notSaved: Error) => {
+      // A refusal naming fields is shown beside them, not as one line.
+      const fields = notSaved instanceof RefusedByTheServer ? notSaved.fields : {}
+      const named: CustomerProblems = {}
+      for (const field of ['name', 'phone', 'email'] as const) {
+        if (fields[field] !== undefined) {
+          named[field] = fields[field]
+        }
+      }
+      setProblems(named)
+      setRefused(Object.keys(named).length > 0 ? null : notSaved.message)
+    },
   })
+
+  const problemOf = (field: keyof CustomerProblems) => problems[field] === undefined
+    ? undefined
+    : <p id={`${id}-${field}-problem`} className="refused" role="alert">{problems[field]}</p>
+  const describedBy = (field: keyof CustomerProblems) => problems[field] === undefined
+    ? undefined
+    : `${id}-${field}-problem`
 
   const title = editing === undefined ? 'Add New Customer' : 'Edit customer'
 
@@ -83,9 +106,16 @@ export function CustomerForm({
           </div>
           <form
             className="mf"
+            noValidate
             onSubmit={event => {
               event.preventDefault()
-              save.mutate()
+              setRefused(null)
+              const typed = details()
+              const found = customerProblems(typed)
+              setProblems(found)
+              if (Object.keys(found).length === 0) {
+                save.mutate(typed)
+              }
             }}
           >
             <div className="fld">
@@ -96,8 +126,11 @@ export function CustomerForm({
                 className="inp"
                 placeholder="e.g. Cikgu Aminah / Kelab Bola SK Losong"
                 value={name}
+                aria-invalid={problems.name !== undefined}
+                aria-describedby={describedBy('name')}
                 onChange={event => setName(event.target.value)}
               />
+              {problemOf('name')}
             </div>
             <div className="fld">
               <label className="lab" htmlFor={`${id}-phone`}>Phone Number</label>
@@ -109,9 +142,12 @@ export function CustomerForm({
                   inputMode="tel"
                   placeholder="e.g. 012 345 6789"
                   value={phone}
+                  aria-invalid={problems.phone !== undefined}
+                  aria-describedby={describedBy('phone')}
                   onChange={event => setPhone(event.target.value)}
                 />
               </div>
+              {problemOf('phone')}
             </div>
             <div className="fld">
               <label className="lab" htmlFor={`${id}-email`}>Email Address <small>(Optional)</small></label>
@@ -121,8 +157,11 @@ export function CustomerForm({
                 type="email"
                 placeholder="e.g. contact@example.com"
                 value={email}
+                aria-invalid={problems.email !== undefined}
+                aria-describedby={describedBy('email')}
                 onChange={event => setEmail(event.target.value)}
               />
+              {problemOf('email')}
             </div>
             <div className="fld">
               <label className="lab" htmlFor={`${id}-notes`}>Internal Notes</label>

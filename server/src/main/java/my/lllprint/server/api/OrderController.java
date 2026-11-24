@@ -15,6 +15,7 @@ import my.lllprint.server.order.OrderService;
 import my.lllprint.server.order.TypedOrder;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -80,6 +81,13 @@ public class OrderController {
 	@PutMapping("/{id}")
 	public OrderReply save(@PathVariable Long id, @Valid @RequestBody TypedOrder typed) {
 		return OrderReply.of(orders.save(current.requirePageWithPrices("documents:add", "documents:edit"), id, typed));
+	}
+
+	/** Delete draft: only a draft, never a quotation the customer has been sent. */
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteDraft(@PathVariable Long id) {
+		orders.deleteDraft(current.requirePage("documents:delete"), id);
 	}
 
 	/**

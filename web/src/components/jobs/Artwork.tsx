@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { Upload, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
@@ -47,7 +48,7 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
     dialog.current?.focus()
   }, [])
 
-  const add = useMutation({
+  const add = useSubmit({
     mutationFn: ({ kind, file }: { kind: JobFile['kind']; file: File }) => data.addJobFile(job.id, kind, file),
     onSuccess: () => {
       setRefused(null)
@@ -56,7 +57,7 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
     onError: (notKept: Error) => setRefused(notKept.message),
   })
 
-  const remove = useMutation({
+  const remove = useSubmit({
     mutationFn: (fileId: number) => data.removeJobFile(job.id, fileId),
     onSuccess: () => void held.invalidateQueries({ queryKey: ['job-files', job.id] }),
     onError: (notRemoved: Error) => setRefused(notRemoved.message),
@@ -101,6 +102,7 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
                   <input
                     type="file"
                     accept={one.accept}
+                    disabled={add.isPending}
                     aria-label={`Choose ${one.title.toLowerCase()}`}
                     onChange={event => {
                       const file = event.target.files?.[0]

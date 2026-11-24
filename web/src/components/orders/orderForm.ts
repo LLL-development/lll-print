@@ -161,6 +161,41 @@ export function withMultiCollar(form: Form, on: boolean): Form {
 }
 
 /** Whether this is a quotation New Quote has just made, with nothing typed yet. */
+/**
+ * New Quote before Save Document: nothing is on the server yet, so it has no
+ * id and no Q number. Save Document starts the draft and saves it in one go,
+ * so leaving without saving leaves no empty draft behind.
+ */
+export function unsavedQuotation(): Order {
+  return {
+    id: 0,
+    number: '',
+    state: 'draft',
+    jobTitle: NEW_QUOTE_TITLE,
+    contactId: null,
+    customerName: null,
+    dateWanted: null,
+    validUntil: null,
+    sourceNote: null,
+    pieces: 0,
+    basePricePerPieceSen: 0,
+    itemSubtotalSen: 0,
+    shippingChargeSen: 0,
+    grandTotalSen: 0,
+    workings: [],
+    specifications: [],
+    garmentGroups: [],
+    charges: [],
+    publicToken: null,
+    version: 0,
+  }
+}
+
+/** Not saved even once: New Quote's form before Save Document. */
+export function isUnsaved(order: Order): boolean {
+  return order.id === 0
+}
+
 export function isBrandNew(order: Order): boolean {
   return order.state === 'draft' && order.jobTitle === NEW_QUOTE_TITLE && order.garmentGroups.length === 0
 }

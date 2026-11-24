@@ -4,13 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ConfirmOrder } from './ConfirmOrder'
 import { sampleData } from '../../lib/api/demo'
+import type { Order } from '../../lib/types'
 
 /**
  * Confirm order, laid out like canvas-F ConfirmOrder.html. The sample quote
  * Q-0001 totals RM 1,734.00, so 50% is RM 867.00. Today is 23 Nov 2026.
  */
-async function show(onClose = vi.fn()) {
-  const order = await sampleData.order(1)
+async function show(onClose = vi.fn(), changed: Partial<Order> = {}) {
+  const order = { ...(await sampleData.order(1)), ...changed }
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queries}>
@@ -49,6 +50,28 @@ describe('confirm order', () => {
     expect(screen.getByRole('button', { name: '50% (RM 867.00)' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText('Due date')).toHaveValue('2026-11-30')
     expect(screen.getByLabelText('Payment method')).toHaveValue('bank_transfer')
+  })
+
+  it('takes the due date from the quotation when it has one', async () => {
+    await show(vi.fn(), { dateWanted: '2026-12-12' })
+
+    expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-12')
+  })
+
+  it('falls back to a week away when the quotation due date has passed', async () => {
+    await show(vi.fn(), { dateWanted: '2026-11-01' })
+
+    expect(screen.getByLabelText('Due date')).toHaveValue('2026-11-30')
+  })
+
+  it('says a deposit above the total is too much instead of showing a balance', async () => {
+    await show()
+
+    fireEvent.change(depositBox(), { target: { value: '2000' } })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('That is more than the quotation total (RM 1,734.00).')
+    expect(screen.queryByText(/^Balance/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirm order' })).toBeDisabled()
   })
 
   it('fills the deposit from the quick buttons and keeps the balance in step', async () => {

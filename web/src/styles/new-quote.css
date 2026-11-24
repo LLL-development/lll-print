@@ -752,6 +752,14 @@
   gap: 10px;
 }
 
+/* Not on the board: the short sign that Save Document worked. */
+.nq .dfa .saved {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
 /*
  * The board shows no phone layout for this popup. These are the simplest
  * stacks that keep every box usable at 390px wide.

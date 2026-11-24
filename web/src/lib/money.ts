@@ -23,11 +23,12 @@ export function senFromTyped(typed: string): number {
   if (cleaned === '' || cleaned === '-' || cleaned === '.') {
     return 0
   }
-  const ringgitTyped = Number(cleaned)
-  if (!Number.isFinite(ringgitTyped)) {
+  if (!Number.isFinite(Number(cleaned))) {
     return 0
   }
-  return Math.round(ringgitTyped * 100)
+  // Shifted by the decimal point in the text itself: 1.005 * 100 is
+  // 100.49999... in floating point and would round down to RM 1.00.
+  return Math.round(Number(`${cleaned}e2`))
 }
 
 /** 1750 sen becomes "17.50", for putting back into a box to be edited. */

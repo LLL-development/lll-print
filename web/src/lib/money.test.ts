@@ -25,6 +25,13 @@ describe('money on the screen', () => {
     expect(senFromTyped('RM 28.00')).toBe(2800)
   })
 
+  it('rounds a half sen up, the way it was typed, not the way floating point holds it', () => {
+    expect(senFromTyped('1.005')).toBe(101)
+    expect(senFromTyped('0.29')).toBe(29)
+    expect(senFromTyped('1,000.50')).toBe(100050)
+    expect(senFromTyped('.5')).toBe(50)
+  })
+
   it('treats an empty or unreadable box as nothing rather than refusing', () => {
     expect(senFromTyped('')).toBe(0)
     expect(senFromTyped('abc')).toBe(0)

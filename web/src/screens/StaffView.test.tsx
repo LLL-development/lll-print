@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AccessDenied } from '../components/layout/AccessDenied'
 import JobsScreen from './JobsScreen'
+import OverviewScreen from './OverviewScreen'
 import RemindersScreen from './RemindersScreen'
 
 /**
@@ -45,6 +46,16 @@ describe('the staff view', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'More actions for Q-0007' }))
     expect(screen.queryByRole('menuitem', { name: 'Cancel job' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit job Q-0007' })).toBeInTheDocument()
+  })
+
+  it('shows production numbers only on the Dashboard, even with Reminders', async () => {
+    show(<OverviewScreen />)
+    await screen.findByText('Store Overview')
+
+    for (const label of ['Overdue jobs', 'In production', 'Completed']) {
+      expect(screen.getByText(label)).toBeInTheDocument()
+    }
+    expect(screen.queryByText('Waiting on customer')).not.toBeInTheDocument()
   })
 
   it('says a blocked page is not theirs to open', () => {

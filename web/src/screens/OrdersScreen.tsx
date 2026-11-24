@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { Banknote, Check, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
@@ -14,7 +14,6 @@ import { Sheet } from '../components/ui/Sheet'
 import { StatCards } from '../components/ui/StatCards'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
-import { NEW_QUOTE_TITLE } from '../components/orders/orderForm'
 import { ConfirmOrder } from '../components/orders/ConfirmOrder'
 import { RecordPayment } from '../components/orders/RecordPayment'
 import { formatCalendarDate } from '../lib/dates'
@@ -45,7 +44,6 @@ import '../styles/documents.css'
  * rather than stopping first to ask what the order is called. The server will
  * not accept a blank job title, so the order starts with this.
  */
-const untitled = NEW_QUOTE_TITLE
 
 /** The words the old order screen still uses. Documents uses the board's own below. */
 const inPlainWords: Record<string, string> = {
@@ -114,8 +112,6 @@ function whatsApp(phone: string): string {
 
 export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   const goTo = useNavigate()
-  const held = useQueryClient()
-  const [refused, setRefused] = useState<string | null>(null)
   const [looking, setLooking] = useState('')
   const [narrow, setNarrow] = useState<Narrow>('all')
   const [kind, setKind] = useState<Kind>('quotes')
@@ -137,14 +133,6 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
       order.contactId === null ? null : byId.get(order.contactId)?.phone ?? null
   }, [customers.data])
 
-  const startOrder = useMutation({
-    mutationFn: (title: string) => data.startOrder(title),
-    onSuccess: async (started: Order) => {
-      await held.invalidateQueries({ queryKey: ['orders'] })
-      goTo(`/orders/${started.id}`)
-    },
-    onError: (notStarted: Error) => setRefused(notStarted.message),
-  })
 
   const all = useMemo(() => orders.data ?? [], [orders.data])
   const waiting = all.filter(order => order.state === 'sent')
@@ -217,11 +205,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
               }}
             />
             <Button
-            disabled={startOrder.isPending}
-            onClick={() => {
-              setRefused(null)
-              startOrder.mutate(untitled)
-            }}
+            onClick={() => goTo('/orders/new')}
           >
             <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
             New Quote
@@ -230,7 +214,6 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
         }
       />
 
-      {refused !== null && <p className="refused" role="alert">{refused}</p>}
 
       {orders.isError && <p className="refused" role="alert">{(orders.error as Error).message}</p>}
 

@@ -179,6 +179,11 @@ export const theServer = {
     return ask<Order>(`/quotations/${id}`, { method: 'PUT', body: JSON.stringify(typed) })
   },
 
+  /** Delete draft. The server refuses a quotation that has been sent. */
+  async deleteOrder(id: number): Promise<void> {
+    await ask<void>(`/quotations/${id}`, { method: 'DELETE' })
+  },
+
   async sendOrder(id: number, validUntil: string): Promise<Order> {
     return ask<Order>(`/quotations/${id}/send`, {
       method: 'POST',

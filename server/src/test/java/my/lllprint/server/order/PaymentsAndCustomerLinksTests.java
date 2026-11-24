@@ -156,6 +156,30 @@ class PaymentsAndCustomerLinksTests extends ApiTest {
 	}
 
 	@Test
+	void the_same_payment_sent_twice_in_a_moment_is_kept_once() throws Exception {
+		pay("{\"amountSen\":5000,\"method\":\"cash\"}").andExpect(status().isCreated());
+
+		pay("{\"amountSen\":5000,\"method\":\"cash\"}")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.refusal").value("already_done"));
+		server.perform(get("/api/v1/invoices/" + invoiceId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.payments.length()").value(2))
+				.andExpect(jsonPath("$.balanceSen").value(10000));
+	}
+
+	@Test
+	void the_same_amount_again_later_is_a_second_payment() throws Exception {
+		pay("{\"amountSen\":5000,\"method\":\"cash\"}").andExpect(status().isCreated());
+		// A different method is a different payment, even straight away.
+		pay("{\"amountSen\":5000,\"method\":\"duitnow\"}").andExpect(status().isCreated());
+
+		clock.moveOn(PaymentService.SAME_PAYMENT_WINDOW.plusSeconds(1));
+		pay("{\"amountSen\":5000,\"method\":\"cash\"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.paymentState").value("paid"));
+	}
+
+	@Test
 	void a_paid_invoice_takes_no_more() throws Exception {
 		pay("{\"amountSen\":15000,\"method\":\"cash\"}").andExpect(status().isCreated());
 

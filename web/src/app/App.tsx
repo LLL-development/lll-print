@@ -129,6 +129,10 @@ function TheShopsOwnScreens() {
 
 function OrderPage() {
   const { id } = useParams()
+  // New Quote opens /orders/new, which has nothing on the server until it is saved.
+  if (id === 'new') {
+    return <OrderDeskScreen orderId="new" />
+  }
   const orderId = Number(id)
   if (!Number.isFinite(orderId)) {
     return <Navigate to="/" replace />

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSubmit } from '../../lib/useSubmit'
 import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
@@ -56,17 +57,30 @@ export function ConfirmOrder({
   const [typedHere, setTyped] = useState<string | null>(null)
   const typed = typedHere ?? typedFromSen(half)
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer')
-  const [dueDate, setDueDate] = useState(shopDayPlus(today, DAYS_TO_DUE))
+  // The quotation's own due date when it has one; the server refuses a day
+  // already past, so then (or with none) a week from today.
+  const [dueDate, setDueDate] = useState(() => {
+    const todayIso = shopDayPlus(today, 0)
+    return order.dateWanted !== null && order.dateWanted >= todayIso
+      ? order.dateWanted
+      : shopDayPlus(today, DAYS_TO_DUE)
+  })
   const [notes, setNotes] = useState('')
   const [refused, setRefused] = useState<string | null>(null)
 
   const deposit = senFromTyped(typed)
+  // The server's own checks, shown instead of a balance that would be wrong.
+  const wrongDeposit = deposit < 0
+    ? 'Type RM 0 or more.'
+    : deposit > total
+      ? `That is more than the quotation total (${ringgit(total)}).`
+      : null
 
   useEffect(() => {
     dialog.current?.focus()
   }, [])
 
-  const confirming = useMutation({
+  const confirming = useSubmit({
     mutationFn: () =>
       data.confirmOrder(order.id, {
         depositSen: deposit,
@@ -129,7 +143,7 @@ export function ConfirmOrder({
 
           <div className="f">
             <label className="fl" htmlFor={`${titleId}-dep`}>
-              Deposit received <span>Balance {ringgit(balanceAfter(total, deposit))}</span>
+              Deposit received {wrongDeposit === null && <span>Balance {ringgit(balanceAfter(total, deposit))}</span>}
             </label>
             <div className="money">
               <b>RM</b>
@@ -140,6 +154,7 @@ export function ConfirmOrder({
                 onChange={event => setTyped(event.target.value)}
               />
             </div>
+            {wrongDeposit !== null && <p className="refused" role="alert">{wrongDeposit}</p>}
             <div className="pre" role="group" aria-label="Quick deposit">
               {presets.map(preset => (
                 <button
@@ -206,7 +221,7 @@ export function ConfirmOrder({
             <button
               type="button"
               className="go"
-              disabled={confirming.isPending}
+              disabled={confirming.isPending || wrongDeposit !== null}
               onClick={() => {
                 setRefused(null)
                 confirming.mutate()

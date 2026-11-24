@@ -660,6 +660,10 @@ export const sampleData = {
     return onlyTheRealServerCanDoThis()
   },
 
+  async deleteOrder(): Promise<void> {
+    return onlyTheRealServerCanDoThis()
+  },
+
   async sendOrder(): Promise<Order> {
     return onlyTheRealServerCanDoThis()
   },
