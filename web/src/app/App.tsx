@@ -13,6 +13,8 @@ import OrdersScreen from '../screens/OrdersScreen'
 import OverviewScreen from '../screens/OverviewScreen'
 import SignInScreen from '../screens/SignInScreen'
 import '../styles/app.css'
+import '../styles/tokens.css'
+import '../styles/ui.css'
 
 /**
  * The order desk: the shop's own screens, talking to the real server.
@@ -112,7 +114,7 @@ function OrderPage() {
 function SampleNotice() {
   return (
     <p className="notice notice-sample">
-      <strong>Sample data.</strong> No server is connected, so this shows a made-up order and
+      <strong>Sample data</strong> No server is connected, so this shows a made-up order and
       nothing can be saved. The real order desk runs against the shop&rsquo;s own server.
     </p>
   )

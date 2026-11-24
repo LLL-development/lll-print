@@ -1,51 +1,34 @@
+import { useEffect, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import {
-  BellRing,
-  Building2,
-  Contact,
-  FileText,
-  Hammer,
-  LayoutDashboard,
-  LogOut,
-} from 'lucide-react'
+import { Calendar, FileText, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 
 import type { Account } from '../../lib/types'
 
 /**
- * The frame every screen of the order desk sits inside.
+ * The frame every signed-in screen sits inside: the dark menu on the left, the
+ * colour strip and the top bar with who is signed in, then the page.
  *
- * <p>One shape, held everywhere: the menu down the left, then the page name
- * with one line saying what the page is for, then whatever that page shows.
- * Learn it once and the screens built after this cost nothing to learn.
- *
- * <p>The destinations that are not built yet are listed and visibly greyed
- * rather than hidden, so the menu tells the truth about what the shop can do
- * today.
+ * <p>Only destinations that exist are listed. Print Jobs and Customers join the
+ * menu when they are built.
  */
 
-/**
- * The menu, in the order the shop works rather than the order things were
- * finished.
- *
- * <p>It follows the reference's own order — what you see first in the morning,
- * then what you must chase, then what is being made, then the paperwork, then
- * the people — with this shop's own plain words on it. A destination with no
- * address is greyed where it belongs, so the shape of the whole thing is
- * visible from the first day instead of being hidden until it is built.
- */
 const destinations: {
   name: string
-  what: string
-  icon: ComponentType<{ size?: number }>
-  to?: string
+  icon: ComponentType<{ size?: number; strokeWidth?: number }>
+  to: string
 }[] = [
-  { name: 'Overview', what: 'What is waiting this morning', icon: LayoutDashboard, to: '/' },
-  { name: 'Reminders', what: 'Customers who have not answered', icon: BellRing, to: '/reminders' },
-  { name: 'Jobs', what: 'Shirts being made', icon: Hammer },
-  { name: 'Orders', what: 'Quotations and invoices', icon: FileText, to: '/orders' },
-  { name: 'Contacts', what: 'The people the shop sells to', icon: Contact },
+  { name: 'Dashboard', icon: LayoutDashboard, to: '/' },
+  { name: 'Reminders', icon: Calendar, to: '/reminders' },
+  { name: 'Documents', icon: FileText, to: '/orders' },
 ]
+
+const cmyk = ['var(--cyan)', 'var(--magenta)', 'var(--yellow)']
+
+/** The server stores "admin" or "staff"; the top bar shows it as a word. */
+function roleWord(role: string): string {
+  return role.slice(0, 1).toUpperCase() + role.slice(1)
+}
 
 export function Frame({
   account,
@@ -58,56 +41,105 @@ export function Frame({
   banner?: ReactNode
   children: ReactNode
 }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+
   return (
-    <div className="shell">
-      <nav className="spine" aria-label="The shop">
-        <Link className="mark" to="/">
-          <Building2 size={22} />
-          LLL Print
+    <div className="root">
+      <nav id="frame-menu" className={menuOpen ? 'side open' : 'side'} aria-label="The shop">
+        <Link className="brand" to="/">
+          <div className="word">LLL Print</div>
+          <div className="bsub">Order desk</div>
+          <div className="cmyk" aria-hidden="true">
+            {[...cmyk, 'var(--white)'].map(colour => <i key={colour} style={{ background: colour }} />)}
+          </div>
         </Link>
-
-        <ul className="spine-nav">
-          {destinations.map(({ name, what, icon: Icon, to }) => (
-            <li key={name}>
-              {to === undefined ? (
-                <span className="not-yet" title={`${what} — not built yet`}>
-                  <Icon size={18} />
-                  {name}
-                  <span className="not-yet-mark">Soon</span>
-                </span>
-              ) : (
-                <NavLink to={to} end>
-                  <Icon size={18} />
-                  {name}
-                </NavLink>
-              )}
-            </li>
+        <div className="menu">
+          {destinations.map(({ name, icon: Icon, to }) => (
+            <NavLink
+              key={name}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) => (isActive ? 'item on' : 'item')}
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon size={20} strokeWidth={1.9} />
+              {name}
+            </NavLink>
           ))}
-        </ul>
-
+        </div>
       </nav>
 
-      <div className="sheet">
-        {/* Who is signed in sits across the top of the page, not in the menu. */}
-        <header className="topbar">
-          <div className="whoever">
-            <span className="spine-badge" aria-hidden="true">
-              {account.name.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="spine-who">
-              {account.name}
-              <span className="spine-role">{account.admin ? 'Admin' : 'Staff'}</span>
-            </span>
-          </div>
-          <button type="button" className="spine-out" onClick={onSignOut} title="Sign out">
-            <LogOut size={18} />
-            <span className="sr-only">Sign out</span>
+      <div className="body">
+        <div className="reg" aria-hidden="true">
+          {[...cmyk, 'var(--ink-900)'].map(colour => <i key={colour} style={{ background: colour }} />)}
+        </div>
+        <header className="top">
+          <button
+            type="button"
+            className="burger"
+            aria-expanded={menuOpen}
+            aria-controls="frame-menu"
+            aria-label="Menu"
+            onClick={() => setMenuOpen(open => !open)}
+          >
+            {menuOpen ? <X size={22} strokeWidth={2} /> : <Menu size={22} strokeWidth={2} />}
           </button>
+          <span className="mword">LLL Print</span>
+          <UserMenu account={account} onSignOut={onSignOut} />
         </header>
         {banner}
-        <main className="sheet-main">{children}</main>
+        <main className="page">{children}</main>
       </div>
     </div>
+  )
+}
+
+/** The avatar opens a small menu. Settings joins it when it is built. */
+function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false)
+  const holder = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    function closeOutside(event: MouseEvent) {
+      if (!holder.current?.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
+
+  return (
+    <span className="user" ref={holder}>
+      <button type="button" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(o => !o)}>
+        <span className="ava" aria-hidden="true">{account.name.slice(0, 1).toUpperCase()}</span>
+        <span className="uname">
+          <b>{account.name}</b>
+          <span>{roleWord(account.role)}</span>
+        </span>
+        <span className="sr">Account menu for {account.name}</span>
+      </button>
+      {open && (
+        <div className="umenu" role="menu">
+          <button type="button" role="menuitem" onClick={onSignOut}>
+            <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+            Sign out
+          </button>
+        </div>
+      )}
+    </span>
   )
 }
 

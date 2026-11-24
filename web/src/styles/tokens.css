@@ -1,0 +1,43 @@
+/*
+ * Design E tokens, copied from the canvas-F boards.
+ *
+ * Named so they do not overwrite the older tokens in app.css, which the
+ * screens not yet restyled still use.
+ */
+
+:root {
+  --paper: #ecebe6;
+  --white: #ffffff;
+
+  --ink-900: #18181b;
+  --ink-700: #3f3f46;
+  --ink-600: #55555c;
+  --ink-500: #6b6b72;
+  --ink-400: #8a8780;
+
+  --rule: #cfcdc5;
+  --rule-soft: #e4e2db;
+  --rule-faint: #efede7;
+  --shade: #d9d7d0;
+  --dash: #b8b5ac;
+
+  --side-text: #e4e4e7;
+  --side-item: #d4d4d8;
+  --side-dim: #a1a1aa;
+  --side-line: #2e2e33;
+  --side-hover: #26262b;
+  --side-tag: #3f3f46;
+
+  /* Only for late, urgent or money due. */
+  --magenta: #c4005f;
+  --cyan: #00a3e0;
+  --yellow: #f2c200;
+
+  --font-text: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius: 2px;
+  --radius-sheet: 3px;
+  --shadow-sheet: 4px 4px 0 var(--shade);
+  --shadow-dialog: 6px 6px 0 rgb(0 0 0 / 0.25);
+}
