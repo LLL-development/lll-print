@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import type { CatalogueOption, Order } from '../../lib/types'
 import {
-  NEW_QUOTE_TITLE,
   SETUP_FEE,
   bySize,
   formFrom,
@@ -197,9 +196,16 @@ describe('the New Quotation form', () => {
   })
 
   it('knows a quotation New Quote has just made from one being continued', () => {
-    expect(isBrandNew(anOrder({ jobTitle: NEW_QUOTE_TITLE }))).toBe(true)
+    expect(isBrandNew(anOrder({ jobTitle: '' }))).toBe(true)
     expect(isBrandNew(anOrder({ jobTitle: 'Baju Sukan' }))).toBe(false)
-    expect(isBrandNew(anOrder({ jobTitle: NEW_QUOTE_TITLE, state: 'sent' }))).toBe(false)
+    expect(isBrandNew(anOrder({ jobTitle: '', state: 'sent' }))).toBe(false)
+    // A title is not required for a draft to stop being "brand new": adding items is enough.
+    expect(isBrandNew(anOrder({
+      jobTitle: '',
+      garmentGroups: [{ id: 1, neck: null, sleeve: null, note: null, sizes: [
+        { id: 1, catalogueOptionId: 10, name: 'S', priceSen: 0, quantity: 1, note: null },
+      ] }],
+    }))).toBe(false)
   })
 
   it('sees unsaved changes only when something typed differs', () => {

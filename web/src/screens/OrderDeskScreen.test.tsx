@@ -28,7 +28,7 @@ describe('new quotation', () => {
 
     // Continue Quote on a draft names it, rather than calling it new.
     expect(await screen.findByRole('dialog', { name: 'Q-0002 · Baju sukan SK Losong' })).toBeInTheDocument()
-    expect(screen.getByText('Create a custom quotation')).toBeInTheDocument()
+    expect(screen.getByText('Continue this draft quotation')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual([
       'General Details',
       'Item Breakdown',
@@ -221,16 +221,19 @@ describe('saving, new quote and delete draft', () => {
   })
 
   it('deletes a draft only after asking', async () => {
-    const asked = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     const deleted = vi.spyOn(sampleData, 'deleteOrder').mockResolvedValue(undefined)
     showAt('/orders/2')
     await screen.findByRole('dialog')
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
-    expect(asked).toHaveBeenCalledWith('Delete draft Q-0002? This cannot be undone.')
+    expect(await screen.findByText('Delete draft Q-0002? This cannot be undone.')).toBeInTheDocument()
+
+    // Cancel asks nothing of the server.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(deleted).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete draft' })[1])
     await waitFor(() => expect(deleted).toHaveBeenCalledWith(2))
     expect(await screen.findByText('The list')).toBeInTheDocument()
   })

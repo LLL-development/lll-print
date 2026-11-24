@@ -91,20 +91,25 @@ export default function JobsScreen({
     [all],
   )
 
-  const showing = useMemo(() => {
+  // Everything but the stage chip itself, so the chip counts below can show
+  // how many of each stage are left once the other filters are applied.
+  const filtered = useMemo(() => {
     const wanted = looking.trim().toLowerCase()
-    const found = all.filter(job => {
-      if (chip !== 'all' && job.group !== chip) return false
+    return all.filter(job => {
       if (service !== 'all' && !job.services.includes(service)) return false
       if (customer !== 'all' && job.customerName !== customer) return false
       if (lateOnly && !isLate(job, today)) return false
       return wanted === ''
         || [job.number, job.jobTitle, job.customerName ?? ''].join(' ').toLowerCase().includes(wanted)
     })
+  }, [all, service, customer, lateOnly, looking, today])
+
+  const showing = useMemo(() => {
+    const found = chip === 'all' ? filtered : filtered.filter(job => job.group === chip)
     return sort === 'due'
       ? found.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate))
       : found.slice().sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))
-  }, [all, chip, service, customer, lateOnly, looking, sort, today])
+  }, [filtered, chip, sort])
 
   const counts = jobCounts(every, today)
   const opened = openId === null ? undefined : all.find(job => job.id === openId)
@@ -187,7 +192,9 @@ export default function JobsScreen({
               onClick={() => setChip(one.value)}
             >
               {one.label}
-              <span className="c">{one.value === 'all' ? all.length : all.filter(job => job.group === one.value).length}</span>
+              <span className="c">
+                {one.value === 'all' ? filtered.length : filtered.filter(job => job.group === one.value).length}
+              </span>
             </button>
           ))}
         </div>

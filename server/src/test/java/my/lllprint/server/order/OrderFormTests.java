@@ -304,6 +304,30 @@ class OrderFormTests extends ApiTest {
 	}
 
 	@Test
+	void a_draft_needs_no_job_title_until_it_is_sent() throws Exception {
+		Long orderId = startOrder("");
+
+		String typed = """
+				{"jobTitle":"","shippingChargeSen":0,
+				"specifications":[{"kind":"material","catalogueOptionId":%d}],
+				"garmentGroups":[{"sizes":[{"catalogueOptionId":%d,"quantity":1}]}],
+				"charges":[],"version":0}""".formatted(cloth, sizeM);
+
+		save(orderId, typed);
+
+		server.perform(get("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.jobTitle").value(""));
+
+		server.perform(post("/api/v1/quotations/" + orderId + "/send")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"validUntil\":\"2099-12-31\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.refusal").value("invalid"))
+				.andExpect(jsonPath("$.fields.jobTitle").exists());
+	}
+
+	@Test
 	void a_staff_account_cannot_type_an_order_because_that_is_admins_work() throws Exception {
 		account("staff-order", StaffRole.STAFF);
 		String staffToken = signIn("staff-order");

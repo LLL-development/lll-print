@@ -61,8 +61,8 @@ export function JobPopup({
   const [how, setHow] = useState<'sent_out' | 'collected'>(job.handoverPlan === 'collect' ? 'collected' : 'sent_out')
   const [via, setVia] = useState<SentWith>('J&T Express')
   const [tracking, setTracking] = useState('')
-  // Sent out needs a delivery address: the customer's, which the shop may change.
-  const [address, setAddress] = useState(job.customerAddress ?? '')
+  // Sent out needs a delivery address: the one already used, else the customer's, which the shop may change.
+  const [address, setAddress] = useState(job.deliveryAddress ?? job.customerAddress ?? '')
   const [noAddress, setNoAddress] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
 

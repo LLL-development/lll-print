@@ -74,6 +74,8 @@ describe('print jobs', () => {
     fireEvent.click(overdue)
     expect(overdue).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
+    // The tab counts follow the Overdue only filter too, not just the list.
+    expect(screen.getByRole('button', { name: /^All Jobs/ })).toHaveTextContent('All Jobs1')
   })
 
   it('has the job sheet, artwork and assign staff for each job', async () => {

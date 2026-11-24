@@ -101,6 +101,24 @@ table.docs {
   text-decoration-color: var(--ink-900);
 }
 
+/* The title opens the same popup as the Doc ID; plain text until hovered. */
+.root button.jobtitle {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.root button.jobtitle:hover:not(:disabled) {
+  text-decoration: underline;
+  text-decoration-color: var(--dash);
+  text-underline-offset: 4px;
+}
+
 .acts {
   display: flex;
   justify-content: flex-end;

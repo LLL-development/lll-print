@@ -5,6 +5,8 @@ import my.lllprint.server.catalogue.CatalogueOption;
 import my.lllprint.server.catalogue.CatalogueOptionRepository;
 import my.lllprint.server.catalogue.ChargedPer;
 import my.lllprint.server.catalogue.OptionKind;
+import my.lllprint.server.contacts.Contact;
+import my.lllprint.server.contacts.ContactRepository;
 import my.lllprint.server.identity.StaffRole;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +49,9 @@ class PrintJobsTests extends ApiTest {
 
 	@Autowired
 	private CatalogueOptionRepository options;
+
+	@Autowired
+	private ContactRepository contacts;
 
 	@Autowired
 	private SendingTheQuotationTests.MovableClock clock;
@@ -257,6 +262,44 @@ class PrintJobsTests extends ApiTest {
 		send(put("/api/v1/jobs/" + jobId), body.formatted(0))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.refusal").value("changed_by_someone_else"));
+	}
+
+	@Test
+	void the_delivery_box_falls_back_to_the_customers_current_address_when_none_was_saved_at_confirm()
+			throws Exception {
+		Contact customer = contacts.saveAndFlush(new Contact(shopId, "Cikgu Zaid", "0123456789", null, null, null));
+		Long cloth = option(OptionKind.MATERIAL, "Cotton 180gsm", 2800);
+		Long sizeM = option(OptionKind.SIZE, "S", 0);
+
+		String started = send(post("/api/v1/quotations"), "{\"jobTitle\":\"Order with a late address\"}")
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		Long orderId = idIn(started);
+		send(put("/api/v1/quotations/" + orderId), """
+				{"jobTitle":"Order with a late address","contactId":%d,"dateWanted":null,
+				"sourceNote":null,"shippingChargeSen":0,"onePriceOverrideSen":null,
+				"specifications":[{"kind":"material","catalogueOptionId":%d}],
+				"garmentGroups":[{"neckOptionId":null,"sleeveOptionId":null,"note":null,
+				  "sizes":[{"catalogueOptionId":%d,"quantity":5}]}],
+				"charges":[],"version":0}""".formatted(customer.id(), cloth, sizeM))
+				.andExpect(status().isOk());
+		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
+				.andExpect(status().isOk());
+		String confirmed = send(post("/api/v1/quotations/" + orderId + "/confirm"),
+				"{\"depositSen\":0,\"method\":\"cash\",\"dueDate\":\"2026-11-06\"}")
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		int at = confirmed.indexOf("\"jobId\":") + 8;
+		Long newJobId = Long.parseLong(confirmed.substring(at, confirmed.indexOf(',', at)));
+
+		// The customer had no address at confirm time, so the job's own snapshot is empty.
+		server.perform(get("/api/v1/jobs/" + newJobId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.customerAddress").doesNotExist());
+
+		// Given one afterwards (V12: the shop learns it later).
+		customer.change("Cikgu Zaid", "0123456789", null, "88 Jalan Melur, 43000 Kajang", null);
+		contacts.flush();
+
+		server.perform(get("/api/v1/jobs/" + newJobId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.customerAddress").value("88 Jalan Melur, 43000 Kajang"));
 	}
 
 	@Test

@@ -16,9 +16,12 @@ import jakarta.validation.constraints.Size;
  *
  * <p>A one-off price may be typed over any option for this order only, which is
  * step one of FR-1.5.
+ *
+ * <p>The job title may be blank while this is still a draft; only Send checks it
+ * (BUILD_PLAN finish run fixes).
  */
 public record TypedOrder(
-		@NotBlank(message = "Type the job title.") @Size(max = 200) String jobTitle,
+		@Size(max = 200) String jobTitle,
 		Long contactId,
 		LocalDate dateWanted,
 		@Size(max = 500) String sourceNote,
@@ -30,6 +33,7 @@ public record TypedOrder(
 		long version) {
 
 	public TypedOrder {
+		jobTitle = jobTitle == null ? "" : jobTitle;
 		specifications = specifications == null ? List.of() : List.copyOf(specifications);
 		garmentGroups = garmentGroups == null ? List.of() : List.copyOf(garmentGroups);
 		charges = charges == null ? List.of() : List.copyOf(charges);

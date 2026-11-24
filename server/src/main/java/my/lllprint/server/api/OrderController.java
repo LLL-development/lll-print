@@ -126,8 +126,11 @@ public class OrderController {
 			@Size(max = 2000) String notes) {
 	}
 
-	/** All that is needed to start: what the order is called (FR-1.2). */
-	public record StartOrder(@NotBlank(message = "Type the job title.") @Size(max = 200) String jobTitle) {
+	/**
+	 * All that is needed to start. The job title may be blank; a draft needs no
+	 * title until it is sent (BUILD_PLAN finish run fixes).
+	 */
+	public record StartOrder(@Size(max = 200) String jobTitle) {
 	}
 
 	/** The last day these prices are offered (FR-2.3). */

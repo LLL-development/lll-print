@@ -57,7 +57,7 @@ public record JobReply(
 		return new JobReply(job.id(), job.number(), job.jobTitle(), job.customerName(), job.customerPhone(),
 				job.dueDate(), job.notes(), job.state(), view.group().code(), view.stageNow(), view.services(),
 				view.pieces(), view.orderPieces(), job.handoverPlan(), job.handedOverHow(), job.handedOverVia(),
-				job.trackingNumber(), job.deliveryAddress(), job.customerAddress(), job.handedOverAt(), view.nameOf(job.handedOverBy()), job.confirmedAt(),
+				job.trackingNumber(), job.deliveryAddress(), view.customerAddress(), job.handedOverAt(), view.nameOf(job.handedOverBy()), job.confirmedAt(),
 				job.publicToken(),
 				view.stages().stream().map(stage -> new Stage(stage.id(), stage.position(), stage.label(),
 						stage.targetDate(), stage.startedAt(), view.nameOf(stage.startedBy()), stage.finishedAt(),

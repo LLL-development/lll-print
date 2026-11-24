@@ -21,6 +21,7 @@ import {
 } from '../components/orders/orderForm'
 import type { Form } from '../components/orders/orderForm'
 import { Button } from '../components/ui/Button'
+import { Confirm } from '../components/ui/Confirm'
 import { Modal } from '../components/ui/Modal'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
@@ -125,6 +126,7 @@ function QuotationForm({
     ? formFrom(saved)
     : { ...formFrom(saved), contactId: chosenHere.id }))
   const [refused, setRefused] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const afterServer = (answer: Order) => {
     setRefused(null)
@@ -156,10 +158,13 @@ function QuotationForm({
 
   const remove = useSubmit({
     mutationFn: () => data.deleteOrder(saved.id),
-    onSuccess: async () => {
-      held.removeQueries({ queryKey: ['order', saved.id] })
-      await held.invalidateQueries({ queryKey: ['orders'] })
+    onSuccess: () => {
+      // Leave first: clearing the cache for this order while this screen is
+      // still watching it would make it refetch the one just deleted, and
+      // show "That order is not in this shop." for a moment before closing.
       goTo('/orders')
+      void held.invalidateQueries({ queryKey: ['orders'] })
+      held.removeQueries({ queryKey: ['order', saved.id] })
     },
     onError: (notDeleted: Error) => setRefused(notDeleted.message),
   })
@@ -200,9 +205,10 @@ function QuotationForm({
     saved.version)
 
   return (
+    <>
     <Modal
       title={isBrandNew(saved) ? 'New Quotation' : `${saved.number} · ${saved.jobTitle}`}
-      what={locked ? undefined : 'Create a custom quotation'}
+      what={locked ? undefined : isBrandNew(saved) ? 'Create a custom quotation' : 'Continue this draft quotation'}
       onClose={close}
       footer={(
         <>
@@ -219,12 +225,7 @@ function QuotationForm({
               <Button
                 variant="outline"
                 disabled={remove.isPending || save.isPending}
-                onClick={() => {
-                  if (window.confirm(`Delete draft ${saved.number}? This cannot be undone.`)) {
-                    setRefused(null)
-                    remove.mutate()
-                  }
-                }}
+                onClick={() => setDeleting(true)}
               >
                 Delete draft
               </Button>
@@ -285,6 +286,10 @@ function QuotationForm({
             setRefused('Save the document first, then send it.')
             return
           }
+          if (saved.jobTitle.trim() === '') {
+            setRefused('Type the job title before sending.')
+            return
+          }
           send.mutate(validUntil)
         }}
       />
@@ -296,5 +301,19 @@ function QuotationForm({
         </div>
       </section>
     </Modal>
+      {deleting && (
+        <Confirm
+          title={`Delete draft ${saved.number}? This cannot be undone.`}
+          danger
+          confirmLabel="Delete draft"
+          onCancel={() => setDeleting(false)}
+          onConfirm={() => {
+            setDeleting(false)
+            setRefused(null)
+            remove.mutate()
+          }}
+        />
+      )}
+    </>
   )
 }

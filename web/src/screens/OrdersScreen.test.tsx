@@ -101,6 +101,22 @@ describe('documents', () => {
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['View', 'Delete draft'])
   })
 
+  it('closes the More actions menu on Escape and on a click outside it', async () => {
+    show()
+    await screen.findByText('Q-0001')
+    const rows = screen.getAllByRole('row')
+
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    fireEvent.mouseDown(document.body)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('narrows to one status, and says so when nothing is left', async () => {
     show()
 

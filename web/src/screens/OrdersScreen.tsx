@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
@@ -6,6 +6,7 @@ import { Banknote, Check, CheckCircle2, ChevronDown, FileText, MessageCircle, Mo
 
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { Confirm } from '../components/ui/Confirm'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHead } from '../components/ui/PageHead'
 import { SearchField } from '../components/ui/SearchField'
@@ -114,8 +115,34 @@ function RowMenu({ open, onToggle, items }: {
   onToggle: (open: boolean) => void
   items: MenuItem[]
 }) {
+  const wrap = useRef<HTMLSpanElement>(null)
+
+  // Closes on Escape from anywhere, a click outside, or another popup opening
+  // (which also starts with a click outside this menu).
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    function outside(event: MouseEvent) {
+      if (!wrap.current?.contains(event.target as Node)) {
+        onToggle(false)
+      }
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onToggle(false)
+      }
+    }
+    document.addEventListener('mousedown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('mousedown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open, onToggle])
+
   return (
-    <span className="more">
+    <span className="more" ref={wrap}>
       <button
         type="button"
         className="ibtn"
@@ -128,15 +155,7 @@ function RowMenu({ open, onToggle, items }: {
         <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          className="umenu"
-          role="menu"
-          onKeyDown={event => {
-            if (event.key === 'Escape') {
-              onToggle(false)
-            }
-          }}
-        >
+        <div className="umenu" role="menu">
           {items.map(item => (
             <button
               key={item.label}
@@ -168,6 +187,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   const [menuFor, setMenuFor] = useState<number | null>(null)
   const [confirming, setConfirming] = useState<Order | null>(null)
   const [payingFor, setPayingFor] = useState<number | null>(null)
+  const [deletingDraft, setDeletingDraft] = useState<Order | null>(null)
 
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
@@ -397,7 +417,11 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                           ? <span className="muted">Not chosen yet</span>
                           : <span className="cust">{order.customerName}</span>}
                       </td>
-                      <td className="job">{order.jobTitle}</td>
+                      <td className="job">
+                        <button type="button" className="jobtitle" onClick={() => open(order)}>
+                          {order.jobTitle}
+                        </button>
+                      </td>
                       <td className="num amt">{ringgit(order.grandTotalSen)}</td>
                       <td>
                         {/* An expired quote shows only Expired, not Pending as well. */}
@@ -456,11 +480,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                               ...(draft && mayDelete ? [{
                                 label: 'Delete draft',
                                 warn: true,
-                                onPick: () => {
-                                  if (window.confirm(`Delete draft ${order.number}? This cannot be undone.`)) {
-                                    removeDraft.mutate(order)
-                                  }
-                                },
+                                onPick: () => setDeletingDraft(order),
                               }] : []),
                             ]}
                           />
@@ -486,6 +506,19 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
 
       {paidInto !== undefined && (
         <RecordPayment invoice={paidInto} today={today} onClose={() => setPayingFor(null)} />
+      )}
+
+      {deletingDraft !== null && (
+        <Confirm
+          title={`Delete draft ${deletingDraft.number}? This cannot be undone.`}
+          danger
+          confirmLabel="Delete draft"
+          onCancel={() => setDeletingDraft(null)}
+          onConfirm={() => {
+            removeDraft.mutate(deletingDraft)
+            setDeletingDraft(null)
+          }}
+        />
       )}
     </>
   )

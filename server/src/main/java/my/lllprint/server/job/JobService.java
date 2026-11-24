@@ -13,12 +13,16 @@ import java.util.stream.Stream;
 
 import my.lllprint.server.api.Refusal;
 import my.lllprint.server.api.Refused;
+import my.lllprint.server.contacts.Contact;
+import my.lllprint.server.contacts.ContactRepository;
 import my.lllprint.server.identity.AskingAccount;
 import my.lllprint.server.identity.StaffAccount;
 import my.lllprint.server.identity.StaffAccountRepository;
 import my.lllprint.server.order.OrderToPrice;
+import my.lllprint.server.order.Quotation;
 import my.lllprint.server.order.QuotationGarmentGroup;
 import my.lllprint.server.order.QuotationGarmentGroupRepository;
+import my.lllprint.server.order.QuotationRepository;
 import my.lllprint.server.order.QuotationSize;
 import my.lllprint.server.order.QuotationSizeRepository;
 import my.lllprint.server.order.QuotationSpecification;
@@ -60,11 +64,16 @@ public class JobService {
 
 	private final StaffAccountRepository accounts;
 
+	private final QuotationRepository quotations;
+
+	private final ContactRepository contacts;
+
 	private final Clock clock;
 
 	public JobService(JobRepository jobs, JobStageRepository stages, JobRowRepository rows,
 			QuotationSpecificationRepository specifications, QuotationGarmentGroupRepository garmentGroups,
-			QuotationSizeRepository sizes, StaffAccountRepository accounts, Clock clock) {
+			QuotationSizeRepository sizes, StaffAccountRepository accounts, QuotationRepository quotations,
+			ContactRepository contacts, Clock clock) {
 		this.jobs = jobs;
 		this.stages = stages;
 		this.rows = rows;
@@ -72,6 +81,8 @@ public class JobService {
 		this.garmentGroups = garmentGroups;
 		this.sizes = sizes;
 		this.accounts = accounts;
+		this.quotations = quotations;
+		this.contacts = contacts;
 		this.clock = clock;
 	}
 
@@ -82,7 +93,7 @@ public class JobService {
 	/** One job with everything the list, the popup and Edit job show. */
 	public record JobView(Job job, List<JobStage> stages, List<Row> rows, boolean rowsTyped, long orderPieces,
 			List<String> services, JobProgress.Group group, String stageNow, Map<Long, String> names,
-			String material) {
+			String material, String customerAddress) {
 
 		public long pieces() {
 			return rows.stream().mapToLong(Row::quantity).sum();
@@ -403,7 +414,25 @@ public class JobService {
 		}
 
 		return new JobView(job, found, shown, !saved.isEmpty(), orderPieces, services,
-				JobProgress.groupOf(facts, plain), JobProgress.stageNow(facts, plain), names, material);
+				JobProgress.groupOf(facts, plain), JobProgress.stageNow(facts, plain), names, material,
+				customerAddressOf(job));
+	}
+
+	/**
+	 * The address a Sent out box should start with: the one saved when the order
+	 * was confirmed, or, when the customer had none yet at that time, their
+	 * address now (BUILD_PLAN finish run fixes).
+	 */
+	private String customerAddressOf(Job job) {
+		if (job.customerAddress() != null) {
+			return job.customerAddress();
+		}
+		Quotation quotation = quotations.findByIdAndShopId(job.quotationId(), job.shopId()).orElse(null);
+		if (quotation == null || quotation.contactId() == null) {
+			return null;
+		}
+		Contact contact = contacts.findByIdAndShopId(quotation.contactId(), job.shopId()).orElse(null);
+		return contact == null ? null : contact.address();
 	}
 
 	/** The quotation's sizes as rows: "Roundneck Short sleeve", M, 20. */

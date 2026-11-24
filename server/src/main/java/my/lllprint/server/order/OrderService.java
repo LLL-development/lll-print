@@ -95,17 +95,13 @@ public class OrderService {
 	}
 
 	/**
-	 * Starts a draft. The job title is the first thing typed, and the order is
-	 * known by it from then on (FR-1.2).
+	 * Starts a draft. The job title may still be blank; a draft needs no title
+	 * until it is sent (BUILD_PLAN finish run fixes).
 	 */
 	@Transactional
 	public Quotation startDraft(AskingAccount account, String jobTitle) {
-		String title = tidy(jobTitle);
-		if (title == null) {
-			throw new Refused(Refusal.INVALID, "The order needs a job title.",
-					Map.of("jobTitle", "Type what this order is called."));
-		}
-		return quotations.saveAndFlush(new Quotation(account.shopId(), nextNumber(account), title));
+		return quotations.saveAndFlush(
+				new Quotation(account.shopId(), nextNumber(account), jobTitle == null ? "" : jobTitle.strip()));
 	}
 
 	/**
@@ -169,7 +165,7 @@ public class OrderService {
 				chargesToPrice, typed.shippingChargeSen());
 		PriceWorkings workings = OrderPricing.workOut(toPrice);
 
-		quotation.typedOnTheForm(tidy(typed.jobTitle()), customer == null ? null : customer.id(),
+		quotation.typedOnTheForm(typed.jobTitle().strip(), customer == null ? null : customer.id(),
 				customer == null ? null : customer.name(),
 				customer == null ? null : customer.phone(),
 				customer == null ? null : customer.email(),
@@ -200,6 +196,10 @@ public class OrderService {
 
 		if (!quotation.isDraft()) {
 			throw new Refused(Refusal.NOT_POSSIBLE_NOW, "This order has already been sent.");
+		}
+		if (quotation.jobTitle() == null || quotation.jobTitle().isBlank()) {
+			throw new Refused(Refusal.INVALID, "Type the job title before sending.",
+					Map.of("jobTitle", "Type what this order is called."));
 		}
 		if (validUntil == null) {
 			throw new Refused(Refusal.INVALID, "Say how long these prices are good for.",

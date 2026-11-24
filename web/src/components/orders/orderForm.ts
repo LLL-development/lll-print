@@ -14,9 +14,6 @@ import type { CatalogueOption, ChargedPer, Customer, Order, TypedOrder } from '.
  * from the quantities on the screen, is added up in the browser.
  */
 
-/** The title a quotation starts with when New Quote makes it. */
-export const NEW_QUOTE_TITLE = 'New order'
-
 /** The name the Setup Fee field is saved under, as a charge on the whole order. */
 export const SETUP_FEE = 'Design / Setup Fee'
 
@@ -171,7 +168,7 @@ export function unsavedQuotation(): Order {
     id: 0,
     number: '',
     state: 'draft',
-    jobTitle: NEW_QUOTE_TITLE,
+    jobTitle: '',
     contactId: null,
     customerName: null,
     dateWanted: null,
@@ -196,8 +193,9 @@ export function isUnsaved(order: Order): boolean {
   return order.id === 0
 }
 
+/** A draft with nothing typed on it yet: no title, no items. */
 export function isBrandNew(order: Order): boolean {
-  return order.state === 'draft' && order.jobTitle === NEW_QUOTE_TITLE && order.garmentGroups.length === 0
+  return order.state === 'draft' && order.jobTitle.trim() === '' && order.garmentGroups.length === 0
 }
 
 /**
