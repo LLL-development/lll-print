@@ -21,3 +21,14 @@
 /* The row's middle cell holds a block name and a block sub line, as the board's <br> does. */
 .agenda .row .what{min-width:0}
 .agenda .row .what .name{display:inline}
+
+/* Phone: number and status on top, then the checkbox with the stage and the
+   title (which wraps), the pieces and customer under it, the due date last. */
+@media (max-width:820px){
+.agenda .row{grid-template-columns:minmax(0,1fr) auto}
+.agenda .row .q{grid-column:1;grid-row:1}
+.agenda .row>:nth-child(3){grid-column:2;grid-row:1;text-align:right}
+.agenda .row .what{grid-column:1 / -1;grid-row:2}
+.agenda .row .what .name{white-space:normal;overflow-wrap:anywhere}
+.agenda .row .when{display:block;grid-column:1 / -1;grid-row:3}
+}

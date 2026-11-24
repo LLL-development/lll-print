@@ -141,9 +141,14 @@
     width: 100%;
   }
 
+  /* The four tabs do not fit a phone: the row scrolls inside itself. */
+  .bar .seg {
+    overflow-x: auto;
+  }
+
   .bar .seg button {
-    flex: 1;
-    padding: 0 6px;
+    flex: 1 0 auto;
+    padding: 0 10px;
   }
 
   .cards {

@@ -46,7 +46,7 @@
 .pj .jid{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:#3F3F46}
 .pj .dpill{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;color:#3F3F46}
 .pj .dpill.due{color:#C4005F}
-.pj .jt{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+.pj .jt{min-width:0;overflow-wrap:anywhere;margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
 .pj .jmeta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:13px;color:#55555C}
 .pj .jmeta b{color:#18181B;font-weight:700}
 .pj .jmeta .u{display:inline-flex;align-items:center;gap:5px;color:#18181B;font-weight:600;font-variant-numeric:tabular-nums}
@@ -66,12 +66,13 @@
 .pj .chipbar .sel{width:100%}
 .pj .chipbar .sel select{width:100%}
 .pj .job{flex-direction:column;padding:14px 16px}
+.pj .jmain{align-self:stretch}
 .pj .acts{align-self:stretch;justify-content:space-between;border-top:1px solid #EFEDE7;padding-top:8px}
 .pj .ibtn{width:44px;height:44px}
 }
 
 /* The job's title opens the job popup, so it is a button that reads as the board's heading. */
-.pj .jt button{font:inherit;color:inherit;text-align:left;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer}
+.pj .jt button{white-space:normal;font:inherit;color:inherit;text-align:left;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer}
 .pj .jt button:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* The board's focus ring: magenta, 2px, 2px away. */
