@@ -78,7 +78,9 @@ public final class CustomerLinkReplies {
 			boolean delayed,
 			List<Step> steps,
 			Payment payment,
-			List<Row> rows) {
+			List<Row> rows,
+			/** Where a Sent out order went; null until then and for Collected. */
+			String deliveryAddress) {
 
 		public static Tracking of(PaymentService.Tracking found) {
 			var view = found.job();
@@ -115,7 +117,8 @@ public final class CustomerLinkReplies {
 					invoice == null ? null : invoice.invoice().number(), job.jobTitle(), view.services(),
 					view.pieces(), job.dueDate(), view.stageNow(), open && found.today().isAfter(job.dueDate()),
 					steps, payment,
-					view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity())).toList());
+					view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity())).toList(),
+					job.deliveryAddress());
 		}
 
 		private static LocalDate dayOf(Instant at) {

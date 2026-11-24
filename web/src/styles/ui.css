@@ -1002,6 +1002,22 @@ label.sel:focus-within {
   }
 }
 
+/* Row menus: items start at the left; a warning item is red with a line above. */
+.umenu button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.umenu button.warn,
+.umenu button.warn:hover:not(:disabled) {
+  color: var(--alert);
+}
+
+.umenu button.warn {
+  border-top: 1px solid var(--rule-soft);
+  border-radius: 0;
+}
+
 /* Rule B: the only icons with their own colour. */
 a[title='Send via WhatsApp'] svg,
 a[href^='https://wa.me'] svg {

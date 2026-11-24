@@ -32,6 +32,7 @@ export function CustomerForm({
   const [name, setName] = useState(editing?.name ?? '')
   const [phone, setPhone] = useState(editing?.phone ?? '')
   const [email, setEmail] = useState(editing?.email ?? '')
+  const [address, setAddress] = useState(editing?.address ?? '')
   const [notes, setNotes] = useState(editing?.internalNote ?? '')
   const [refused, setRefused] = useState<string | null>(null)
   const [problems, setProblems] = useState<CustomerProblems>({})
@@ -46,6 +47,7 @@ export function CustomerForm({
     name: name.trim(),
     phone: blankIsNull(phone),
     email: blankIsNull(email),
+    address: blankIsNull(address),
     internalNote: blankIsNull(notes),
   })
 
@@ -100,7 +102,7 @@ export function CustomerForm({
         >
           <div className="mh">
             <h2 id={`${id}-title`}>{title}</h2>
-            <button type="button" className="x" aria-label="Close" onClick={onClose}>
+            <button type="button" className="x" title="Close" aria-label="Close" onClick={onClose}>
               <X size={20} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
@@ -162,6 +164,17 @@ export function CustomerForm({
                 onChange={event => setEmail(event.target.value)}
               />
               {problemOf('email')}
+            </div>
+            <div className="fld">
+              <label className="lab" htmlFor={`${id}-address`}>Address <small>(Optional)</small></label>
+              <textarea
+                id={`${id}-address`}
+                className="inp"
+                rows={2}
+                placeholder="e.g. 12 Jalan Mawar, 43000 Kajang, Selangor"
+                value={address}
+                onChange={event => setAddress(event.target.value)}
+              />
             </div>
             <div className="fld">
               <label className="lab" htmlFor={`${id}-notes`}>Internal Notes</label>

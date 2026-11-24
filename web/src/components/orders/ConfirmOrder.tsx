@@ -124,7 +124,7 @@ export function ConfirmOrder({
             <h1 id={titleId}>Confirm order</h1>
             <p>Record the deposit and send this order to Print Jobs</p>
           </div>
-          <button type="button" className="cx" aria-label="Close" onClick={onClose}>
+          <button type="button" className="cx" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>

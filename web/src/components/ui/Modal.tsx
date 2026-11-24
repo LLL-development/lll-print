@@ -42,7 +42,7 @@ export function Modal({
             <h1 id={titleId}>{title}</h1>
             {what !== undefined && <p>{what}</p>}
           </div>
-          <button type="button" className="x" aria-label="Close" onClick={onClose}>
+          <button type="button" className="x" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>

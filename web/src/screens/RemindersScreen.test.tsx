@@ -131,7 +131,7 @@ describe('reminders', () => {
     const link = await screen.findByRole('link', { name: /WhatsApp/ })
 
     // 0123456789 on file, which WhatsApp wants as 60123456789.
-    expect(link).toHaveAttribute('href', 'https://wa.me/60123456789')
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/60123456789\?text=Salam/)
   })
 
   it('reminds about money due by tomorrow, with the balance the server worked out', async () => {

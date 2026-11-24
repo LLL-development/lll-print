@@ -86,7 +86,7 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
             <Printer size={16} strokeWidth={2} aria-hidden="true" />
             Print
           </button>
-          <button type="button" className="x" aria-label="Close" onClick={onClose}>
+          <button type="button" className="x" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
@@ -114,7 +114,14 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
               <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{job.customerPhone}</span>
             )}
           </div>
-          <div className="bx"><span>Hand over</span><b>{handOver}</b></div>
+          <div className="bx">
+            <span>Hand over</span>
+            <b>{handOver}</b>
+            {/* Where it goes: the address it went to, or the customer's until it is sent. */}
+            {job.handoverPlan !== 'collect' && (job.deliveryAddress ?? job.customerAddress) != null && (
+              <span className="addr">{job.deliveryAddress ?? job.customerAddress}</span>
+            )}
+          </div>
           <div className="bx"><span>Material</span><b>{job.material ?? 'Not chosen'}</b></div>
           <div className="bx big"><span>Total</span><b>{job.pieces}</b></div>
         </div>

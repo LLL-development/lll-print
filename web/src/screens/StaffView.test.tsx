@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -43,9 +43,12 @@ describe('the staff view', () => {
 
     expect(await screen.findByRole('button', { name: /My jobs/ })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: /All jobs/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Q-0007' }))
+    await screen.findByText('Q-0007')
+    const row = screen.getAllByRole('listitem')
+      .find(item => item.classList.contains('job') && (item.textContent ?? '').includes('Q-0007')) as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }))
     expect(screen.queryByRole('menuitem', { name: 'Cancel job' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit job Q-0007' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Edit job' })).toBeInTheDocument()
   })
 
   it('shows production numbers only on the Dashboard, even with Reminders', async () => {

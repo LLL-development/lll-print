@@ -66,3 +66,5 @@
 .tr p{margin:0}
 .tr .hint{margin:8px 0 0}
 .tr .primary:hover{color:#FFFFFF}
+.tr .addr{margin:8px 0 0;font-size:var(--fs-body);color:var(--ink-600);white-space:pre-line}
+.tr .addr b{font-weight:500;color:var(--ink-900)}

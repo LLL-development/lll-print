@@ -5,7 +5,7 @@ import { MessageCircle, X } from 'lucide-react'
 import { data } from '../../lib/api/source'
 import { formatCalendarDate } from '../../lib/dates'
 import { ringgit } from '../../lib/money'
-import { whatsAppLink } from '../../lib/whatsApp'
+import { greetingMessage, whatsAppWith } from '../../lib/whatsApp'
 import type { Customer, CustomerHistory as History, Invoice } from '../../lib/types'
 import { RecordPayment } from '../orders/RecordPayment'
 import { may, me } from '../../lib/access'
@@ -166,7 +166,7 @@ export function CustomerHistory({
             <h1 id={titleId}>{found?.customer.name ?? 'Customer'}</h1>
             {found?.customer.phone != null && <p className="mono">{found.customer.phone}</p>}
           </div>
-          <button type="button" className="cx" aria-label="Close" onClick={onClose}>
+          <button type="button" className="cx" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
@@ -178,7 +178,7 @@ export function CustomerHistory({
           <>
             <div className="ctop">
               {found.customer.phone != null && (
-                <a href={whatsAppLink(found.customer.phone)} target="_blank" rel="noreferrer">
+                <a href={whatsAppWith(found.customer.phone, greetingMessage(found.customer.name))} target="_blank" rel="noreferrer">
                   <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
                   WhatsApp
                 </a>
@@ -214,6 +214,8 @@ export function CustomerHistory({
               <dl className="info">
                 <dt>Email</dt>
                 <dd>{found.customer.email ?? 'Not given'}</dd>
+                <dt>Address</dt>
+                <dd className="addr">{found.customer.address ?? 'Not given'}</dd>
                 <dt>Notes</dt>
                 <dd>{found.customer.internalNote ?? 'Not given'}</dd>
               </dl>

@@ -61,6 +61,9 @@ export function JobPopup({
   const [how, setHow] = useState<'sent_out' | 'collected'>(job.handoverPlan === 'collect' ? 'collected' : 'sent_out')
   const [via, setVia] = useState<SentWith>('J&T Express')
   const [tracking, setTracking] = useState('')
+  // Sent out needs a delivery address: the customer's, which the shop may change.
+  const [address, setAddress] = useState(job.customerAddress ?? '')
+  const [noAddress, setNoAddress] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
 
   useEffect(() => {
@@ -165,11 +168,11 @@ export function JobPopup({
               </button>
             )}
             {active && canEdit && (
-              <button type="button" className="ib sq" aria-label="Edit job" onClick={onEdit}>
+              <button type="button" className="ib sq" title="Edit job" aria-label="Edit job" onClick={onEdit}>
                 <Pencil size={17} strokeWidth={2} aria-hidden="true" />
               </button>
             )}
-            <button type="button" className="ib sq" aria-label="Close" onClick={onClose}>
+            <button type="button" className="ib sq" title="Close" aria-label="Close" onClick={onClose}>
               <X size={20} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
@@ -289,15 +292,43 @@ export function JobPopup({
                       </label>
                     </div>
                   )}
+                  {how === 'sent_out' && (
+                    <label className="hf">
+                      <span>Delivery address</span>
+                      <textarea
+                        rows={2}
+                        value={address}
+                        aria-invalid={noAddress}
+                        onChange={event => {
+                          setAddress(event.target.value)
+                          setNoAddress(false)
+                        }}
+                      />
+                    </label>
+                  )}
+                  {how === 'sent_out' && noAddress && (
+                    <p className="refused" role="alert">Type the delivery address.</p>
+                  )}
                   <div className="hbtns">
                     <button type="button" className="sbt redo" onClick={() => setHanding(false)}>Cancel</button>
                     <button
                       type="button"
                       className="sbt go"
                       disabled={busy}
-                      onClick={() => handOver.mutate(how === 'collected'
-                        ? { how: 'collected' }
-                        : { how: 'sent_out', via, trackingNumber: tracking.trim() === '' ? null : tracking.trim() })}
+                      onClick={() => {
+                        if (how === 'collected') {
+                          handOver.mutate({ how: 'collected' })
+                        } else if (address.trim() === '') {
+                          setNoAddress(true)
+                        } else {
+                          handOver.mutate({
+                            how: 'sent_out',
+                            via,
+                            trackingNumber: tracking.trim() === '' ? null : tracking.trim(),
+                            deliveryAddress: address.trim(),
+                          })
+                        }
+                      }}
                     >
                       Confirm
                     </button>
@@ -311,6 +342,7 @@ export function JobPopup({
                     {job.handedOverBy !== null && <span className="by">{job.handedOverBy}</span>}
                   </span>
                   {job.trackingNumber !== null && <span>Tracking no. <b>{job.trackingNumber}</b></span>}
+                  {job.deliveryAddress != null && <span>Delivery address <b>{job.deliveryAddress}</b></span>}
                 </div>
               )}
             </div>

@@ -86,3 +86,6 @@
 .jj .hopts button:hover:not(:disabled){border-color:#18181B;color:#18181B}
 .jj .hopts button[aria-checked="true"]:hover:not(:disabled){color:#FFFFFF}
 .jj .sbt:disabled{opacity:1}
+.jj .hf textarea{font:inherit;font-size:var(--fs-body);text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-900);padding:8px 12px;border:1.5px solid var(--rule);border-radius:2px;resize:vertical;width:100%}
+.jj .hf textarea[aria-invalid="true"]{border-color:var(--alert)}
+.jj .hf .late{color:var(--alert);font-size:var(--fs-small);font-weight:400}

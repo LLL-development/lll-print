@@ -172,13 +172,13 @@ function StagesTab({ found }: { found: Settings }) {
               value={name}
               onChange={event => setStages(stages.map((one, i) => (i === at ? event.target.value : one)))}
             />
-            <button type="button" className={at === 0 ? 'ib2 off' : 'ib2'} aria-label="Move up" disabled={at === 0} onClick={() => move(at, at - 1)}>
+            <button type="button" className={at === 0 ? 'ib2 off' : 'ib2'} title="Move up" aria-label="Move up" disabled={at === 0} onClick={() => move(at, at - 1)}>
               <ArrowUp size={16} strokeWidth={2} aria-hidden="true" />
             </button>
-            <button type="button" className={at === stages.length - 1 ? 'ib2 off' : 'ib2'} aria-label="Move down" disabled={at === stages.length - 1} onClick={() => move(at, at + 1)}>
+            <button type="button" className={at === stages.length - 1 ? 'ib2 off' : 'ib2'} title="Move down" aria-label="Move down" disabled={at === stages.length - 1} onClick={() => move(at, at + 1)}>
               <ArrowDown size={16} strokeWidth={2} aria-hidden="true" />
             </button>
-            <button type="button" className="ib2 del" aria-label="Delete stage" onClick={() => setStages(stages.filter((_, i) => i !== at))}>
+            <button type="button" className="ib2 del" title="Delete stage" aria-label="Delete stage" onClick={() => setStages(stages.filter((_, i) => i !== at))}>
               <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
@@ -260,7 +260,7 @@ function PricingTab({ found }: { found: Settings }) {
               <option value="notes">Notes</option>
               <option value="material">Material</option>
             </select>
-            <button type="button" className="ib2 del" aria-label="Delete add-on" onClick={() => { clear(); setRules(now => now.filter((_, i) => i !== at)) }}>
+            <button type="button" className="ib2 del" title="Delete add-on" aria-label="Delete add-on" onClick={() => { clear(); setRules(now => now.filter((_, i) => i !== at)) }}>
               <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>

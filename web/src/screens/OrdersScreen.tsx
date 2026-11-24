@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
-import { Banknote, Check, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
+import { Banknote, Check, CheckCircle2, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
 
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -19,6 +19,9 @@ import { RecordPayment } from '../components/orders/RecordPayment'
 import { formatCalendarDate } from '../lib/dates'
 import { customerLink, invoiceLink } from '../lib/customerLink'
 import { quoteExpired } from '../lib/reminders'
+import { greetingMessage, invoiceMessage, quotationMessage, whatsAppWith } from '../lib/whatsApp'
+import { may, me } from '../lib/access'
+import { useSubmit } from '../lib/useSubmit'
 import type { Customer, Invoice, Order } from '../lib/types'
 import '../styles/documents.css'
 
@@ -100,15 +103,61 @@ function totalOf(orders: Order[]): string {
   return ringgit(orders.reduce((sum, order) => sum + order.grandTotalSen, 0))
 }
 
+type MenuItem = { label: string; onPick: () => void; warn?: boolean }
+
 /**
- * A Malaysian number as WhatsApp wants it: no spaces, no leading nought, the
- * country code in front.
+ * The row's more menu. Every row has one, so the action columns line up; it
+ * holds only what applies to that row.
  */
-function whatsApp(phone: string): string {
-  const digits = phone.replace(/\D/g, '')
-  const international = digits.startsWith('0') ? `60${digits.slice(1)}` : digits
-  return `https://wa.me/${international}`
+function RowMenu({ open, onToggle, items }: {
+  open: boolean
+  onToggle: (open: boolean) => void
+  items: MenuItem[]
+}) {
+  return (
+    <span className="more">
+      <button
+        type="button"
+        className="ibtn"
+        title="More actions"
+        aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => onToggle(!open)}
+      >
+        <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          className="umenu"
+          role="menu"
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              onToggle(false)
+            }
+          }}
+        >
+          {items.map(item => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              className={item.warn === true ? 'warn' : undefined}
+              onClick={() => {
+                onToggle(false)
+                item.onPick()
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </span>
+  )
 }
+
+const gap = <span className="gap" aria-hidden="true" />
 
 export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   const goTo = useNavigate()
@@ -176,6 +225,17 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   }, [allInvoices, looking, paying])
 
   const open = (order: Order) => goTo(`/orders/${order.id}`)
+  const held = useQueryClient()
+  const [refused, setRefused] = useState<string | null>(null)
+  const removeDraft = useSubmit({
+    mutationFn: (order: Order) => data.deleteOrder(order.id),
+    onSuccess: async () => {
+      setRefused(null)
+      await held.invalidateQueries({ queryKey: ['orders'] })
+    },
+    onError: (notDone: Error) => setRefused(notDone.message),
+  })
+  const mayDelete = may(me(), 'documents', 'delete')
 
   const isQuotes = kind === 'quotes'
   const paidUp = allInvoices.filter(invoice => invoice.paymentState === 'paid')
@@ -216,6 +276,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
 
 
       {orders.isError && <p className="refused" role="alert">{(orders.error as Error).message}</p>}
+      {refused !== null && <p className="refused" role="alert">{refused}</p>}
 
       {!isQuotes && (
         <StatCards
@@ -345,80 +406,64 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                           : <Badge tone={badge.tone}>{badge.word}</Badge>}
                       </td>
                       <td>
+                        {/* Same four slots on every row: WhatsApp, View / Print,
+                            Confirm order, more. A slot that does not apply stays empty. */}
                         <div className="acts">
-                          {draft ? (
-                            <Button variant="small" onClick={() => open(order)}>Continue Quote</Button>
-                          ) : (
-                            <>
-                              {phone === null ? (
-                                <span className="gap" aria-hidden="true" />
-                              ) : (
-                                <a
-                                  className="ibtn"
-                                  href={whatsApp(phone)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={`WhatsApp ${order.customerName ?? order.number}`}
-                                >
-                                  <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
-                                </a>
-                              )}
-                              {/* The customer's own page, in a new tab. The Q number opens the popup. */}
-                              {order.publicToken === null ? (
-                                <span className="gap" aria-hidden="true" />
-                              ) : (
-                                <a
-                                  className="ibtn"
-                                  href={customerLink(order.publicToken)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={`View quotation ${order.number}`}
-                                >
-                                  <FileText size={18} strokeWidth={2} aria-hidden="true" />
-                                </a>
-                              )}
-                              {/* The board's more menu. Only Confirm order is built, so it
-                                  shows only on a sent quote, expired ones too. */}
-                              {order.state === 'sent' ? (
-                                <span className="more">
-                                  <button
-                                    type="button"
-                                    className="ibtn"
-                                    aria-label={`More actions for ${order.number}: confirm order`}
-                                    aria-haspopup="menu"
-                                    aria-expanded={menuFor === order.id}
-                                    onClick={() => setMenuFor(menuFor === order.id ? null : order.id)}
-                                  >
-                                    <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
-                                  </button>
-                                  {menuFor === order.id && (
-                                    <div
-                                      className="umenu"
-                                      role="menu"
-                                      onKeyDown={event => {
-                                        if (event.key === 'Escape') {
-                                          setMenuFor(null)
-                                        }
-                                      }}
-                                    >
-                                      <button
-                                        type="button"
-                                        role="menuitem"
-                                        onClick={() => {
-                                          setMenuFor(null)
-                                          setConfirming(order)
-                                        }}
-                                      >
-                                        Confirm order
-                                      </button>
-                                    </div>
-                                  )}
-                                </span>
-                              ) : (
-                                <span className="gap" aria-hidden="true" />
-                              )}
-                            </>
+                          {phone === null || draft ? gap : (
+                            <a
+                              className="ibtn"
+                              href={whatsAppWith(phone, order.publicToken === null
+                                ? greetingMessage(order.customerName)
+                                : quotationMessage(order.customerName, order.number, customerLink(order.publicToken)))}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Send via WhatsApp"
+                              aria-label="Send via WhatsApp"
+                            >
+                              <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
+                            </a>
                           )}
+                          {/* The customer's own page, in a new tab. The Q number opens the popup. */}
+                          {order.publicToken === null || draft ? gap : (
+                            <a
+                              className="ibtn"
+                              href={customerLink(order.publicToken)}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="View / Print"
+                              aria-label="View / Print"
+                            >
+                              <FileText size={18} strokeWidth={2} aria-hidden="true" />
+                            </a>
+                          )}
+                          {order.state === 'sent' ? (
+                            <button
+                              type="button"
+                              className="ibtn"
+                              title="Confirm order"
+                              aria-label="Confirm order"
+                              onClick={() => setConfirming(order)}
+                            >
+                              <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" />
+                            </button>
+                          ) : gap}
+                          <RowMenu
+                            open={menuFor === order.id}
+                            onToggle={isOpen => setMenuFor(isOpen ? order.id : null)}
+                            items={[
+                              { label: 'View', onPick: () => open(order) },
+                              ...(order.state === 'sent' ? [{ label: 'Confirm order', onPick: () => setConfirming(order) }] : []),
+                              ...(draft && mayDelete ? [{
+                                label: 'Delete draft',
+                                warn: true,
+                                onPick: () => {
+                                  if (window.confirm(`Delete draft ${order.number}? This cannot be undone.`)) {
+                                    removeDraft.mutate(order)
+                                  }
+                                },
+                              }] : []),
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -458,6 +503,7 @@ function InvoiceList({
   showing: Invoice[]
   onPay: (invoiceId: number) => void
 }) {
+  const [menuFor, setMenuFor] = useState<number | null>(null)
   return (
     <section className="sheet" aria-label="Invoices">
       {invoices.isError && <p className="refused" role="alert">{invoices.error?.message}</p>}
@@ -520,16 +566,17 @@ function InvoiceList({
                     )}
                   </td>
                   <td>
+                    {/* Same four slots as quotations: WhatsApp, View / Print, Record payment, more. */}
                     <div className="acts">
-                      {invoice.customerPhone === null ? (
-                        <span className="gap" aria-hidden="true" />
-                      ) : (
+                      {invoice.customerPhone === null ? gap : (
                         <a
                           className="ibtn"
-                          href={whatsApp(invoice.customerPhone)}
+                          href={whatsAppWith(invoice.customerPhone,
+                            invoiceMessage(invoice.customerName, invoice.number, invoiceLink(invoice.publicToken)))}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label={`WhatsApp ${invoice.customerName ?? invoice.number}`}
+                          title="Send via WhatsApp"
+                          aria-label="Send via WhatsApp"
                         >
                           <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
                         </a>
@@ -540,7 +587,8 @@ function InvoiceList({
                         href={invoiceLink(invoice.publicToken)}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`View invoice ${invoice.number}`}
+                        title="View / Print"
+                        aria-label="View / Print"
                       >
                         <FileText size={18} strokeWidth={2} aria-hidden="true" />
                       </a>
@@ -548,14 +596,21 @@ function InvoiceList({
                         <button
                           type="button"
                           className="ibtn"
-                          aria-label={`Record payment for ${invoice.number}`}
+                          title="Record payment"
+                          aria-label="Record payment"
                           onClick={() => onPay(invoice.id)}
                         >
                           <Banknote size={18} strokeWidth={2} aria-hidden="true" />
                         </button>
-                      ) : (
-                        <span className="gap" aria-hidden="true" />
-                      )}
+                      ) : gap}
+                      <RowMenu
+                        open={menuFor === invoice.id}
+                        onToggle={isOpen => setMenuFor(isOpen ? invoice.id : null)}
+                        items={[
+                          { label: 'View', onPick: () => window.open(invoiceLink(invoice.publicToken), '_blank', 'noreferrer') },
+                          ...(invoice.balanceSen > 0 ? [{ label: 'Record payment', onPick: () => onPay(invoice.id) }] : []),
+                        ]}
+                      />
                     </div>
                   </td>
                 </tr>

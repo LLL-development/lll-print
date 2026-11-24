@@ -16,9 +16,9 @@
 .pj .sel select{font:inherit;font-size:var(--fs-body);font-weight:600;height:100%;padding:0 32px 0 12px;border:0;outline:0;background:transparent;color:#18181B;appearance:none;-webkit-appearance:none;cursor:pointer}
 .pj .sel svg{position:absolute;right:10px;pointer-events:none}
 .pj .tog{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
-.pj .tog i{width:10px;height:10px;border:1.5px solid var(--alert)}
-.pj .tog[aria-pressed="true"]{border-color:var(--alert);color:var(--alert)}
-.pj .tog[aria-pressed="true"] i{background:var(--alert)}
+.pj .tog i{width:14px;height:14px;border:1.5px solid #18181B;border-radius:2px;display:inline-flex;align-items:center;justify-content:center}
+.pj .tog[aria-pressed="true"]{border-color:#18181B;color:#18181B}
+.pj .tog[aria-pressed="true"] i{background:#18181B;color:#FFFFFF}
 .pj .chipbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .pj .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pj .units{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1.5px dashed #8A8780;border-radius:2px;color:#18181B;background:#F6F5F1}
@@ -31,7 +31,7 @@
 .pj .jobs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
 .pj .mwrap{position:relative;display:inline-flex}
 .pj .mmenu{position:absolute;right:0;top:42px;z-index:6;min-width:200px;background:#FFFFFF;border:1.5px solid #18181B;border-radius:2px;box-shadow:4px 4px 0 #D9D7D0;display:flex;flex-direction:column;padding:4px}
-.pj .mmenu button{font:inherit;font-size:var(--fs-body);font-weight:600;text-align:left;height:32px;padding:0 12px;border:0;background:transparent;color:#18181B;cursor:pointer;border-radius:2px}
+.pj .mmenu button{display:flex;align-items:center;justify-content:flex-start;width:100%;font:inherit;font-size:var(--fs-body);font-weight:600;text-align:left;height:32px;padding:0 12px;border:0;background:transparent;color:#18181B;cursor:pointer;border-radius:2px}
 .pj .mmenu button:hover{background:#F4F3EF}
 .pj .mmenu .warn{color:var(--alert);border-top:1px solid #E4E2DB;border-radius:0}
 .pj .job{background:#FFFFFF;border:1px solid #CFCDC5;border-left:5px solid #18181B;border-radius:3px;box-shadow:4px 4px 0 #D9D7D0;padding:16px 24px 16px;display:flex;gap:16px;align-items:flex-start}
@@ -63,6 +63,7 @@
 .pj .filters{padding:12px}
 .pj .filters .sel{flex:1}
 .pj .filters .sel select{width:100%}
+.pj .filters .tog{flex:1 0 100%;justify-content:center}
 .pj .chipbar .sel{width:100%}
 .pj .chipbar .sel select{width:100%}
 .pj .job{flex-direction:column;padding:16px 16px}
@@ -85,7 +86,7 @@
 .pj .sel select:focus{box-shadow:none}
 .pj .tog:hover:not(:disabled),
 .pj .chip:hover:not(:disabled){border-color:#18181B;color:#18181B}
-.pj .tog[aria-pressed="true"]:hover:not(:disabled){border-color:var(--ink-700);color:var(--alert)}
+.pj .tog[aria-pressed="true"]:hover:not(:disabled){border-color:var(--ink-700);color:#18181B}
 .pj .chip[aria-pressed="true"]:hover:not(:disabled){color:#FFFFFF}
 .pj .ibtn:hover:not(:disabled){border-color:#CFCDC5;color:#18181B}
 .pj .mmenu button:hover:not(:disabled){border:0;color:#18181B}

@@ -201,7 +201,7 @@ export default function ItemBreakdown({
                     <button
                       type="button"
                       className="rmx"
-                      aria-label={`Remove ${row.sizeName}, row ${at + 1}`}
+                      title={`Remove ${row.sizeName}, row ${at + 1}`} aria-label={`Remove ${row.sizeName}, row ${at + 1}`}
                       onClick={() => change(f => ({ ...f, rows: f.rows.filter((_, k) => k !== at) }))}
                     >
                       <X size={16} strokeWidth={2} aria-hidden="true" />
@@ -265,7 +265,7 @@ export default function ItemBreakdown({
               onChange={event => setNote(event.target.value)}
               onKeyDown={addOnEnter}
             />
-            <button type="button" className="plus" aria-label="Add item" onClick={addItem}>
+            <button type="button" className="plus" title="Add item" aria-label="Add item" onClick={addItem}>
               <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
             </button>
           </div>

@@ -24,6 +24,16 @@ function show(openId: number | null = null) {
 
 const cardOf = (title: string) => screen.getByRole('button', { name: title }).closest('li') as HTMLElement
 
+/** The job card that shows this Q number. */
+function jobRow(number: string): HTMLElement {
+  const found = screen.getAllByRole('listitem')
+    .find(item => item.classList.contains('job') && (item.textContent ?? '').includes(number))
+  if (found === undefined) {
+    throw new Error(`No job card for ${number}`)
+  }
+  return found
+}
+
 describe('print jobs', () => {
   it('shows the four counts the board shows', async () => {
     show()
@@ -59,15 +69,19 @@ describe('print jobs', () => {
     expect(screen.getByRole('button', { name: 'BAJU KORPORAT ALAM JAYA' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /^All Jobs/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }))
+    const overdue = screen.getByRole('button', { name: 'Overdue only' })
+    expect(overdue).toHaveAttribute('title', 'Show overdue jobs only')
+    fireEvent.click(overdue)
+    expect(overdue).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
   })
 
   it('has the job sheet, artwork and assign staff for each job', async () => {
     show()
     await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
+    const row = jobRow('Q-0007')
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Q-0007' }))
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }))
     expect(screen.getByRole('menuitem', { name: 'Copy tracking link' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Cancel job' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Assign staff' }))
@@ -76,11 +90,11 @@ describe('print jobs', () => {
     expect(await within(assign).findByRole('option', { name: 'Ina (2 jobs open)' })).toBeInTheDocument()
     fireEvent.click(within(assign).getByRole('button', { name: 'Cancel' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Artwork for Q-0007' }))
+    fireEvent.click(within(row).getByRole('button', { name: 'Artwork' }))
     expect(screen.getByRole('dialog', { name: 'Artwork' })).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Print job sheet for Q-0007' }))
+    fireEvent.click(within(row).getByRole('button', { name: 'Print job sheet' }))
     const sheet = screen.getByRole('dialog', { name: 'Job sheet Q-0007' })
     expect(within(sheet).getByText('Microfibre Eyelet')).toBeInTheDocument()
     expect(within(sheet).getByText('CIKGU ROSLI')).toBeInTheDocument()
@@ -109,6 +123,10 @@ describe('print jobs', () => {
     fireEvent.click(within(popup).getByRole('button', { name: 'Hand over' }))
     expect(within(popup).getByRole('radio', { name: 'Sent out' })).toHaveAttribute('aria-checked', 'true')
 
+    // Sent out needs a delivery address before anything is sent.
+    fireEvent.click(within(popup).getByRole('button', { name: 'Confirm' }))
+    expect(within(popup).getByRole('alert')).toHaveTextContent('Type the delivery address.')
+    fireEvent.change(within(popup).getByLabelText('Delivery address'), { target: { value: '12 Jalan Mawar, Kajang' } })
     fireEvent.click(within(popup).getByRole('button', { name: 'Confirm' }))
     expect(await within(popup).findByRole('alert')).toHaveTextContent('nothing can be saved')
   })

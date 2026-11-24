@@ -87,7 +87,7 @@ export function RecordPayment({
             <h1 id={titleId}>Record payment</h1>
             <p>{[invoice.number, invoice.customerName ?? 'No customer', invoice.jobTitle].join(' · ')}</p>
           </div>
-          <button type="button" className="cx" aria-label="Close" onClick={onClose}>
+          <button type="button" className="cx" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>

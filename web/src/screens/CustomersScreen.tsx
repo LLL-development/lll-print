@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { MessageCircle, MoreVertical, UserPlus } from 'lucide-react'
+import { MessageCircle, Pencil, UserPlus } from 'lucide-react'
 
 import { CustomerForm } from '../components/customers/CustomerForm'
 import { CustomerHistory } from '../components/customers/CustomerHistory'
@@ -10,7 +10,7 @@ import { PageHead } from '../components/ui/PageHead'
 import { SearchField } from '../components/ui/SearchField'
 import { Sheet } from '../components/ui/Sheet'
 import { data } from '../lib/api/source'
-import { whatsAppLink } from '../lib/whatsApp'
+import { greetingMessage, whatsAppWith } from '../lib/whatsApp'
 import type { Customer } from '../lib/types'
 import { may, me, seesPrices } from '../lib/access'
 import '../styles/customers.css'
@@ -30,7 +30,6 @@ export default function CustomersScreen() {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Customer | null>(null)
   const [opened, setOpened] = useState<number | null>(null)
-  const [menuFor, setMenuFor] = useState<number | null>(null)
 
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
   // Only what this person may do (BUILD_PLAN step 7). History is all money.
@@ -110,11 +109,12 @@ export default function CustomersScreen() {
                       <div className="acts">
                         {customer.phone !== null && (
                           <a
-                            href={whatsAppLink(customer.phone)}
+                            href={whatsAppWith(customer.phone, greetingMessage(customer.name))}
                             className="ibtn"
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`WhatsApp ${customer.name}`}
+                            title="Send via WhatsApp"
+                            aria-label="Send via WhatsApp"
                           >
                             <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
                           </a>
@@ -128,40 +128,17 @@ export default function CustomersScreen() {
                             New Quote
                           </button>
                         )}
-                        {canEdit && <span className="more">
+                        {canEdit && (
                           <button
                             type="button"
                             className="ibtn"
-                            aria-label={`More actions for ${customer.name}: edit`}
-                            aria-haspopup="menu"
-                            aria-expanded={menuFor === customer.id}
-                            onClick={() => setMenuFor(menuFor === customer.id ? null : customer.id)}
+                            title="Edit customer"
+                            aria-label="Edit customer"
+                            onClick={() => setEditing(customer)}
                           >
-                            <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
+                            <Pencil size={17} strokeWidth={2} aria-hidden="true" />
                           </button>
-                          {menuFor === customer.id && (
-                            <div
-                              className="umenu"
-                              role="menu"
-                              onKeyDown={event => {
-                                if (event.key === 'Escape') {
-                                  setMenuFor(null)
-                                }
-                              }}
-                            >
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setMenuFor(null)
-                                  setEditing(customer)
-                                }}
-                              >
-                                Edit
-                              </button>
-                            </div>
-                          )}
-                        </span>}
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -83,3 +83,4 @@ body *{visibility:hidden}
 .js .tool{display:none}
 .js .paper{width:auto;margin:0;padding:0;box-shadow:none}
 }
+.js .bx .addr{display:block;font-size:var(--fs-small);font-weight:400;color:var(--ink-600);white-space:pre-line}

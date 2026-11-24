@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSubmit } from '../lib/useSubmit'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Clock, Image, MessageCircle, MoreVertical, Package, Pencil, Printer } from 'lucide-react'
+import { Check, ChevronDown, Clock, Image, MessageCircle, MoreVertical, Package, Pencil, Printer } from 'lucide-react'
 
 import { Artwork } from '../components/jobs/Artwork'
 import { AssignStaff } from '../components/jobs/AssignStaff'
@@ -15,7 +15,8 @@ import { StatCards } from '../components/ui/StatCards'
 import { data } from '../lib/api/source'
 import { trackingLink } from '../lib/customerLink'
 import { formatCalendarDate } from '../lib/dates'
-import { dueFlag, isLate, jobCounts, whatsAppLink } from '../lib/jobs'
+import { dueFlag, isLate, jobCounts } from '../lib/jobs'
+import { trackingMessage, whatsAppWith } from '../lib/whatsApp'
 import type { Job, JobGroup } from '../lib/types'
 import { may, me } from '../lib/access'
 import '../styles/staff.css'
@@ -158,9 +159,15 @@ export default function JobsScreen({
             </select>
             <ChevronDown size={14} strokeWidth={2.2} color="#18181B" aria-hidden="true" />
           </label>
-          <button type="button" className="tog" aria-pressed={lateOnly} onClick={() => setLateOnly(on => !on)}>
-            <i aria-hidden="true" />
-            Overdue
+          <button
+            type="button"
+            className="tog"
+            aria-pressed={lateOnly}
+            title="Show overdue jobs only"
+            onClick={() => setLateOnly(on => !on)}
+          >
+            <i aria-hidden="true">{lateOnly && <Check size={11} strokeWidth={3} />}</i>
+            Overdue only
           </button>
         </div>
       </Sheet>
@@ -324,30 +331,31 @@ function JobCard({
         {job.customerPhone !== null && (
           <a
             className="ibtn"
-            href={whatsAppLink(job.customerPhone)}
+            href={whatsAppWith(job.customerPhone, trackingMessage(job.customerName, job.number, trackingLink(job.publicToken)))}
             target="_blank"
             rel="noreferrer"
-            aria-label={`WhatsApp ${job.customerName ?? job.number}`}
+            title="Send via WhatsApp"
+            aria-label="Send via WhatsApp"
           >
             <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
           </a>
         )}
         {job.state === 'active' && may(me(), 'print_jobs', 'edit') && (
-          <button type="button" className="ibtn" aria-label={`Edit job ${job.number}`} onClick={onEdit}>
+          <button type="button" className="ibtn" title="Edit job" aria-label="Edit job" onClick={onEdit}>
             <Pencil size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
-        <button type="button" className="ibtn" aria-label={`Print job sheet for ${job.number}`} onClick={onSheet}>
+        <button type="button" className="ibtn" title="Print job sheet" aria-label="Print job sheet" onClick={onSheet}>
           <Printer size={18} strokeWidth={2} aria-hidden="true" />
         </button>
-        <button type="button" className="ibtn" aria-label={`Artwork for ${job.number}`} onClick={onArtwork}>
+        <button type="button" className="ibtn" title="Artwork" aria-label="Artwork" onClick={onArtwork}>
           <Image size={18} strokeWidth={2} aria-hidden="true" />
         </button>
         <span className="mwrap">
           <button
             type="button"
             className="ibtn"
-            aria-label={`More actions for ${job.number}`}
+            title="More actions" aria-label="More actions"
             aria-expanded={menuOpen}
             onClick={onMenu}
           >

@@ -184,9 +184,17 @@ class PrintJobsTests extends ApiTest {
 		send(post("/api/v1/jobs/" + jobId + "/hand-over"), "{\"how\":\"sent_out\",\"via\":\"Pos\"}")
 				.andExpect(status().isBadRequest());
 
+		// Sent out needs a delivery address; a blank one is refused.
 		send(post("/api/v1/jobs/" + jobId + "/hand-over"),
-				"{\"how\":\"sent_out\",\"via\":\"J&T Express\",\"trackingNumber\":\"JT0012345678\"}")
+				"{\"how\":\"sent_out\",\"via\":\"J&T Express\",\"deliveryAddress\":\"  \"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.deliveryAddress").exists());
+
+		send(post("/api/v1/jobs/" + jobId + "/hand-over"),
+				"{\"how\":\"sent_out\",\"via\":\"J&T Express\",\"trackingNumber\":\"JT0012345678\","
+						+ "\"deliveryAddress\":\"12 Jalan Mawar, 43000 Kajang\"}")
 				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.deliveryAddress").value("12 Jalan Mawar, 43000 Kajang"))
 				.andExpect(jsonPath("$.group").value("completed"))
 				.andExpect(jsonPath("$.stageNow").value("Sent out · J&T Express"))
 				.andExpect(jsonPath("$.trackingNumber").value("JT0012345678"));

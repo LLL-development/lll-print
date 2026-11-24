@@ -52,6 +52,10 @@ public class Job {
 	@Column(name = "customer_phone", length = 40)
 	private String customerPhone;
 
+	/** The customer's address when the order was confirmed: the Sent out default. */
+	@Column(name = "customer_address", length = 500)
+	private String customerAddress;
+
 	@Column(name = "due_date", nullable = false)
 	private LocalDate dueDate;
 
@@ -77,6 +81,10 @@ public class Job {
 
 	@Column(name = "tracking_number", length = 80)
 	private String trackingNumber;
+
+	/** Where a Sent out order went. Collected has none. */
+	@Column(name = "delivery_address", length = 500)
+	private String deliveryAddress;
 
 	@Column(name = "handed_over_at")
 	private Instant handedOverAt;
@@ -131,8 +139,10 @@ public class Job {
 	}
 
 	/** The last step: the order left the shop, sent out or collected. */
-	public void handedOver(String how, String via, String trackingNumber, Instant at, Long by) {
+	public void handedOver(String how, String via, String trackingNumber, String deliveryAddress, Instant at,
+			Long by) {
 		this.handedOverHow = how;
+		this.deliveryAddress = deliveryAddress;
 		this.handedOverVia = via;
 		this.trackingNumber = trackingNumber;
 		this.handedOverAt = at;
@@ -141,7 +151,7 @@ public class Job {
 
 	/** Re-opening a stage, or Restart, takes the hand over back too. */
 	public void notHandedOver() {
-		handedOver(null, null, null, null, null);
+		handedOver(null, null, null, null, null, null);
 	}
 
 	public void cancelled(Instant at) {
@@ -211,6 +221,19 @@ public class Job {
 
 	public String handedOverVia() {
 		return handedOverVia;
+	}
+
+	public String customerAddress() {
+		return customerAddress;
+	}
+
+	/** Set when the order is confirmed, from the customer's record. */
+	public void customerAddressIs(String address) {
+		this.customerAddress = address;
+	}
+
+	public String deliveryAddress() {
+		return deliveryAddress;
 	}
 
 	public String trackingNumber() {

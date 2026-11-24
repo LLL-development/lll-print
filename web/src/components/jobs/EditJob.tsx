@@ -112,7 +112,7 @@ export function EditJob({ job, onClose }: { job: Job; onClose: () => void }) {
             <h1 id={titleId}>Edit job</h1>
             <p>{job.number} &middot; {job.customerName ?? 'No customer'}</p>
           </div>
-          <button type="button" className="cx" aria-label="Close" onClick={onClose}>
+          <button type="button" className="cx" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
@@ -180,7 +180,7 @@ export function EditJob({ job, onClose }: { job: Job; onClose: () => void }) {
                 <button
                   type="button"
                   className="rx"
-                  aria-label="Remove row"
+                  title="Remove row" aria-label="Remove row"
                   onClick={() => setRows(all => all.filter(other => other.key !== row.key))}
                 >
                   <X size={16} strokeWidth={2} aria-hidden="true" />

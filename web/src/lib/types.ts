@@ -70,6 +70,7 @@ export interface CustomerDetails {
   name: string
   phone: string | null
   email: string | null
+  address: string | null
   internalNote: string | null
 }
 
@@ -423,6 +424,10 @@ export interface Job {
   handedOverHow: 'sent_out' | 'collected' | null
   handedOverVia: string | null
   trackingNumber: string | null
+  /** Where a Sent out order went. Optional on older answers. */
+  deliveryAddress?: string | null
+  /** The customer's address, the Sent out default. Optional on older answers. */
+  customerAddress?: string | null
   handedOverAt: string | null
   handedOverBy: string | null
   confirmedAt: string
@@ -447,7 +452,7 @@ export interface EditedJob {
 
 export type HandOver =
   | { how: 'collected' }
-  | { how: 'sent_out'; via: SentWith; trackingNumber: string | null }
+  | { how: 'sent_out'; via: SentWith; trackingNumber: string | null; deliveryAddress: string }
 
 /** What Record payment sends. Any amount up to the balance. */
 export interface ToPay {
@@ -486,4 +491,6 @@ export interface Tracking {
   steps: { name: string; state: 'done' | 'now' | 'wait'; on: string | null }[]
   payment: { grandTotalSen: number; paidSen: number; balanceSen: number; depositPaid: boolean } | null
   rows: { variant: string; size: string; quantity: number }[]
+  /** Where a Sent out order went. Optional on older answers. */
+  deliveryAddress?: string | null
 }

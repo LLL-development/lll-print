@@ -73,19 +73,32 @@ describe('documents', () => {
     expect(within(waiting).getByText('RM 1,734.00')).toBeInTheDocument()
   })
 
-  it('offers Continue Quote on a draft, and view on a sent quote', async () => {
+  it('gives every row the same four action slots, and view on a sent quote', async () => {
     show()
 
     await screen.findByText('Q-0001')
 
-    const rows = screen.getAllByRole('row')
+    const rows = screen.getAllByRole('row').slice(1)
+    // WhatsApp, View / Print, Confirm order, more: empty slots keep the columns in line.
+    for (const row of rows) {
+      expect(row.querySelector('.acts')?.children).toHaveLength(4)
+      expect(within(row).getByRole('button', { name: 'More actions' })).toBeInTheDocument()
+    }
     // View opens the customer's own page in a new tab, not the popup.
-    const view = within(rows[1]).getByRole('link', { name: 'View quotation Q-0001' })
+    const view = within(rows[0]).getByRole('link', { name: 'View / Print' })
     expect(view.getAttribute('href')).toMatch(/#\/q\/sample-link-not-a-real-one$/)
     expect(view).toHaveAttribute('target', '_blank')
-    expect(await within(rows[1]).findByRole('link', { name: /WhatsApp/ }))
-      .toHaveAttribute('href', 'https://wa.me/60123456789')
-    expect(within(rows[2]).getByRole('button', { name: 'Continue Quote' })).toBeInTheDocument()
+    // WhatsApp opens with a ready message that carries the quotation link.
+    const chat = await within(rows[0]).findByRole('link', { name: 'Send via WhatsApp' })
+    const text = decodeURIComponent(chat.getAttribute('href')?.split('?text=')[1] ?? '')
+    expect(chat.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/60123456789\?text=/)
+    expect(text).toContain('sebut harga Q-0001')
+    expect(text).toContain('here is quotation Q-0001')
+    expect(text).toContain('#/q/sample-link-not-a-real-one')
+    // A draft has no customer link yet: its menu has View and Delete draft.
+    expect(within(rows[1]).queryByRole('link', { name: 'View / Print' })).not.toBeInTheDocument()
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions' }))
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['View', 'Delete draft'])
   })
 
   it('narrows to one status, and says so when nothing is left', async () => {
@@ -240,22 +253,26 @@ describe('the invoices side', () => {
 
     for (const [number, owing] of [['INV-0001', true], ['INV-0002', true], ['INV-0003', false], ['INV-0004', false]] as const) {
       const row = screen.getByText(number).closest('tr') as HTMLElement
-      expect(within(row).getByRole('link', { name: /^WhatsApp/ })).toBeInTheDocument()
-      const view = within(row).getByRole('link', { name: `View invoice ${number}` })
+      expect(row.querySelector('.acts')?.children).toHaveLength(4)
+      const chat = within(row).getByRole('link', { name: 'Send via WhatsApp' })
+      expect(decodeURIComponent(chat.getAttribute('href') ?? '')).toContain(`invois ${number}`)
+      const view = within(row).getByRole('link', { name: 'View / Print' })
       expect(view).toHaveAttribute('target', '_blank')
       expect(view.getAttribute('href')).toContain('#/i/sample-invoice-')
-      expect(within(row).queryByRole('button', { name: `Record payment for ${number}` }) !== null).toBe(owing)
+      expect(within(row).queryByRole('button', { name: 'Record payment' }) !== null).toBe(owing)
     }
   })
 
   it('opens the customer invoice, and offers Record payment only while money is due', async () => {
     await showInvoices()
 
-    expect(screen.getByRole('link', { name: 'View invoice INV-0001' }).getAttribute('href'))
+    const first = screen.getByText('INV-0001').closest('tr') as HTMLElement
+    const paid = screen.getByText('INV-0004').closest('tr') as HTMLElement
+    expect(within(first).getByRole('link', { name: 'View / Print' }).getAttribute('href'))
       .toMatch(/#\/i\/sample-invoice-inv0001$/)
-    expect(screen.queryByRole('button', { name: 'Record payment for INV-0004' })).not.toBeInTheDocument()
+    expect(within(paid).queryByRole('button', { name: 'Record payment' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Record payment for INV-0001' }))
+    fireEvent.click(within(first).getByRole('button', { name: 'Record payment' }))
     const popup = await screen.findByRole('dialog', { name: 'Record payment' })
     expect(within(popup).getByText('INV-0001 · Pn. Aminah · JERSI HARI SUKAN SK BUKIT TUNGGAL')).toBeInTheDocument()
 
@@ -268,14 +285,15 @@ describe('the invoices side', () => {
 })
 
 describe('confirm order from the list', () => {
-  it('is in the more menu of a sent quote only', async () => {
+  it('is an icon and a menu item on a sent quote only', async () => {
     show()
 
     await screen.findByText('Q-0001')
     const rows = screen.getAllByRole('row')
-    expect(within(rows[2]).queryByRole('button', { name: /More actions/ })).not.toBeInTheDocument()
+    expect(within(rows[2]).queryByRole('button', { name: 'Confirm order' })).not.toBeInTheDocument()
+    expect(within(rows[1]).getByRole('button', { name: 'Confirm order' })).toHaveAttribute('title', 'Confirm order')
 
-    fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions for Q-0001: confirm order' }))
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Confirm order' }))
 
     expect(screen.getByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
@@ -285,6 +303,8 @@ describe('confirm order from the list', () => {
     show(new Date(2026, 10, 23))
 
     await screen.findByText('Q-0001')
-    expect(screen.getByRole('button', { name: 'More actions for Q-0001: confirm order' })).toBeInTheDocument()
+    const row = screen.getByText('Q-0001').closest('tr') as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: 'Confirm order' }))
+    expect(screen.getByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
   })
 })

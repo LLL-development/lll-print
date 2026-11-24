@@ -244,7 +244,7 @@ public class JobService {
 	}
 
 	/** What Hand over sends: sent out (with what, and an optional tracking number) or collected. */
-	public record HandOver(String how, String via, String trackingNumber) {
+	public record HandOver(String how, String via, String trackingNumber, String deliveryAddress) {
 	}
 
 	@Transactional
@@ -255,7 +255,7 @@ public class JobService {
 		}
 		String how = tidy(asked.how());
 		if ("collected".equals(how)) {
-			job.handedOver("collected", null, null, clock.instant(), account.accountId());
+			job.handedOver("collected", null, null, null, clock.instant(), account.accountId());
 		}
 		else if ("sent_out".equals(how)) {
 			String via = tidy(asked.via());
@@ -263,7 +263,13 @@ public class JobService {
 				throw new Refused(Refusal.INVALID, "Choose how it was sent.",
 						Map.of("via", "Use J&T Express, Lalamove, Bus or Other."));
 			}
-			job.handedOver("sent_out", via, tidy(asked.trackingNumber()), clock.instant(), account.accountId());
+			String address = tidy(asked.deliveryAddress());
+			if (address == null) {
+				throw new Refused(Refusal.INVALID, "Type the delivery address.",
+						Map.of("deliveryAddress", "A Sent out order needs a delivery address."));
+			}
+			job.handedOver("sent_out", via, tidy(asked.trackingNumber()), address, clock.instant(),
+					account.accountId());
 		}
 		else {
 			throw new Refused(Refusal.INVALID, "Choose sent out or collected.",

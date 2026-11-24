@@ -28,8 +28,13 @@ describe('customers', () => {
     const row = screen.getByText('Pn. Aminah').closest('tr') as HTMLElement
     expect(within(row).getByText('Q-0007')).toBeInTheDocument()
     expect(within(row).getByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')).toBeInTheDocument()
-    expect(within(row).getByRole('link', { name: 'WhatsApp Pn. Aminah' }))
-      .toHaveAttribute('href', 'https://wa.me/601123450098')
+    // A ready greeting in Malay and English: there is no document to link yet.
+    const chat = within(row).getByRole('link', { name: 'Send via WhatsApp' })
+    expect(chat).toHaveAttribute('title', 'Send via WhatsApp')
+    expect(chat.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/601123450098\?text=Salam%20Pn\.%20Aminah/)
+    // Edit is its own pencil, not a one-item menu.
+    expect(within(row).getByRole('button', { name: 'Edit customer' })).toHaveAttribute('title', 'Edit customer')
+    expect(within(row).queryByRole('button', { name: /More actions/ })).not.toBeInTheDocument()
   })
 
   it('searches by name, phone or email', async () => {

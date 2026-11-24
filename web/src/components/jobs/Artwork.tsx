@@ -83,7 +83,7 @@ export function Artwork({ job, onClose }: { job: Job; onClose: () => void }) {
             <h1 id={titleId}>Artwork</h1>
             <p>{job.number} &middot; {job.jobTitle}</p>
           </div>
-          <button type="button" className="cx" aria-label="Close" onClick={onClose}>
+          <button type="button" className="cx" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>

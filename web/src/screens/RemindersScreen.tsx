@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { MessageCircle } from 'lucide-react'
+import { customerLink, invoiceLink, trackingLink } from '../lib/customerLink'
+import { greetingMessage, invoiceMessage, quotationMessage, trackingMessage, whatsAppWith } from '../lib/whatsApp'
 
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -22,7 +24,6 @@ import {
   isLate,
   needsADeadlineReminder,
   needsAPaymentReminder,
-  whatsAppLink,
 } from '../lib/jobs'
 import { RecordPayment } from '../components/orders/RecordPayment'
 import { ringgit } from '../lib/money'
@@ -279,7 +280,7 @@ function UnpaidCard({
 
       <div className="ract">
         {invoice.customerPhone !== null && (
-          <a className="sbtn" href={whatsAppLink(invoice.customerPhone)} target="_blank" rel="noreferrer">
+          <a className="sbtn" href={whatsAppWith(invoice.customerPhone, invoiceMessage(invoice.customerName, invoice.number, invoiceLink(invoice.publicToken)))} target="_blank" rel="noreferrer">
             <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
             WhatsApp reminder
           </a>
@@ -333,7 +334,7 @@ function QuoteCard({
 
       <div className="ract">
         {phone !== null && (
-          <a className="sbtn" href={whatsAppLink(phone)} target="_blank" rel="noreferrer">
+          <a className="sbtn" href={whatsAppWith(phone, order.publicToken === null ? greetingMessage(order.customerName) : quotationMessage(order.customerName, order.number, customerLink(order.publicToken)))} target="_blank" rel="noreferrer">
             <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
             WhatsApp
           </a>
@@ -384,7 +385,7 @@ function JobCard({
 
       <div className="ract">
         {job.customerPhone !== null && (
-          <a className="sbtn" href={whatsAppLink(job.customerPhone)} target="_blank" rel="noreferrer">
+          <a className="sbtn" href={whatsAppWith(job.customerPhone, trackingMessage(job.customerName, job.number, trackingLink(job.publicToken)))} target="_blank" rel="noreferrer">
             <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
             WhatsApp
           </a>

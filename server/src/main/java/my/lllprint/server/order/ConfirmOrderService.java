@@ -123,6 +123,18 @@ public class ConfirmOrderService {
 		Job job = jobs.saveAndFlush(new Job(account.shopId(), quotation.id(), quotation.number(),
 				quotation.jobTitle(), quotation.customerName(), quotation.customerPhone(), asked.dueDate(),
 				tidy(asked.notes()), now, account.accountId()));
+		if (quotation.contactId() != null) {
+			database.sql("SELECT address FROM contact WHERE id = :id AND shop_id = :shop")
+				.param("id", quotation.contactId())
+				.param("shop", account.shopId())
+				.query(String.class)
+				.optional()
+				.map(ConfirmOrderService::tidy)
+				.ifPresent(address -> {
+					job.customerAddressIs(address);
+					jobs.saveAndFlush(job);
+				});
+		}
 
 		List<JobStage> copied = copyTheStages(account, job, printingMethodOf(quotation));
 

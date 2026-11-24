@@ -140,7 +140,8 @@ public class JobController {
 	@PostMapping("/{id}/hand-over")
 	public JobReply handOver(@PathVariable Long id, @Valid @RequestBody HandOver request) {
 		return JobReply.of(jobs.handOver(current.requirePage("print_jobs:edit"), id,
-				new JobService.HandOver(request.how(), request.via(), request.trackingNumber())));
+				new JobService.HandOver(request.how(), request.via(), request.trackingNumber(),
+						request.deliveryAddress())));
 	}
 
 	@PostMapping("/{id}/hand-over/reopen")
@@ -182,7 +183,8 @@ public class JobController {
 	public record HandOver(
 			@NotBlank(message = "Choose sent out or collected.") String how,
 			@Size(max = 40) String via,
-			@Size(max = 80) String trackingNumber) {
+			@Size(max = 80) String trackingNumber,
+			@Size(max = 500) String deliveryAddress) {
 	}
 
 }

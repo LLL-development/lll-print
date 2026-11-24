@@ -92,6 +92,9 @@ export default function TrackOrderScreen({ token }: { token: string }) {
             <span><b>{seen.pieces} pcs</b></span>
             <span>Wanted by <b>{formatCalendarDate(seen.dueDate)}</b></span>
           </div>
+          {seen.deliveryAddress != null && (
+            <p className="addr">Sent to <b>{seen.deliveryAddress}</b></p>
+          )}
         </section>
 
         <section className="card" aria-labelledby="tr-steps">
