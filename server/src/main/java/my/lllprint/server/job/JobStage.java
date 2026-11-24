@@ -53,6 +53,10 @@ public class JobStage {
 	@Column(name = "finished_by")
 	private Long finishedBy;
 
+	/** Who the stage is given to (Assign staff), or nobody. */
+	@Column(name = "assigned_to")
+	private Long assignedTo;
+
 	@Version
 	@Column(name = "version", nullable = false)
 	private Long version;
@@ -89,6 +93,14 @@ public class JobStage {
 	/** Back to waiting, as if it was never started. */
 	public void cleared() {
 		started(null, null);
+	}
+
+	public void assign(Long staffAccountId) {
+		this.assignedTo = staffAccountId;
+	}
+
+	public Long assignedTo() {
+		return assignedTo;
 	}
 
 	public void target(LocalDate targetDate) {

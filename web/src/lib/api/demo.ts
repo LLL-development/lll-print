@@ -6,6 +6,8 @@ import type {
   Customer,
   CustomerHistory,
   Settings,
+  JobFile,
+  StaffChoice,
   GarmentGroup,
   Invoice,
   Job,
@@ -269,6 +271,7 @@ const jobs: Job[] = [
     group: 'production', stageNow: 'Sewing', services: ['Sublimation'], pieces: 60, orderPieces: 60,
     handoverPlan: 'collect', handedOverHow: null, handedOverVia: null, trackingNumber: null, handedOverAt: null,
     handedOverBy: null, confirmedAt: momentFromToday(-27, '10:00'), publicToken: 'sample-track-q0007',
+    material: 'Microfibre Eyelet',
     stages: [
       stage(71, 1, 'Printing', -3, [-3, '09:10'], [-3, '16:30']),
       stage(72, 2, 'Sewing', -2, [-2, '10:00'], null),
@@ -290,6 +293,7 @@ const jobs: Job[] = [
     orderPieces: 35, handoverPlan: 'collect', handedOverHow: null, handedOverVia: null, trackingNumber: null,
     handedOverAt: null, handedOverBy: null, confirmedAt: momentFromToday(-20, '11:30'),
     publicToken: 'sample-track-q0009',
+    material: 'Honeycomb Dry-Fit',
     stages: [
       stage(91, 1, 'Embroidery', -4, [-5, '09:00'], [-4, '17:00']),
       stage(92, 2, 'Printing', -2, [-3, '09:30'], [-2, '15:00']),
@@ -305,6 +309,7 @@ const jobs: Job[] = [
     handoverPlan: 'jt_express', handedOverHow: null, handedOverVia: null, trackingNumber: null,
     handedOverAt: null, handedOverBy: null, confirmedAt: momentFromToday(-7, '14:00'),
     publicToken: 'sample-track-q0016',
+    material: 'CVC / TC Poly-Cotton',
     stages: [
       stage(161, 1, 'Printing', -2, [-3, '09:00'], [-2, '12:40']),
       stage(162, 2, 'Pressing', -1, [-2, '14:00'], [-1, '10:20']),
@@ -320,6 +325,7 @@ const jobs: Job[] = [
     handoverPlan: 'collect', handedOverHow: 'collected', handedOverVia: null, trackingNumber: null,
     handedOverAt: momentFromToday(0, '11:00'), handedOverBy: 'Muflih', confirmedAt: momentFromToday(-20, '09:00'),
     publicToken: 'sample-track-q0012',
+    material: 'Interlock Microfibre',
     stages: [
       stage(121, 1, 'Printing', -16, [-17, '09:00'], [-16, '16:00']),
       stage(122, 2, 'Sewing', -14, [-15, '09:00'], [-14, '17:00']),
@@ -701,6 +707,35 @@ export const sampleData = {
   },
 
   async cancelJob(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async jobFiles(): Promise<JobFile[]> {
+    return []
+  },
+
+  async addJobFile(): Promise<JobFile> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async removeJobFile(): Promise<void> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async jobFileContent(): Promise<Blob> {
+    return notALink('a file')
+  },
+
+  /** The boards' people: Muflih the owner, Ina and Hakim. */
+  async staffChoices(): Promise<StaffChoice[]> {
+    return [
+      { id: 2, name: 'Ina', role: 'staff', openJobs: 2 },
+      { id: 3, name: 'Hakim', role: 'staff', openJobs: 1 },
+      { id: 1, name: 'Muflih', role: 'admin', openJobs: 0 },
+    ]
+  },
+
+  async assignStaff(): Promise<Job> {
     return onlyTheRealServerCanDoThis()
   },
 

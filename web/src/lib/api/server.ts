@@ -7,6 +7,8 @@ import type {
   CustomerDetails,
   CustomerHistory,
   AddOnRule,
+  JobFile,
+  StaffChoice,
   Settings,
   ShopDetails,
   EditedJob,
@@ -51,7 +53,8 @@ export class RefusedByTheServer extends Error {
 async function ask<T>(path: string, how: RequestInit = {}): Promise<T> {
   const headers = new Headers(how.headers)
   headers.set('Accept', 'application/json')
-  if (how.body !== undefined) {
+  // A file upload sends a form and sets its own type.
+  if (typeof how.body === 'string') {
     headers.set('Content-Type', 'application/json')
   }
   const token = session.token()
@@ -233,6 +236,41 @@ export const theServer = {
 
   async cancelJob(id: number): Promise<Job> {
     return ask<Job>(`/jobs/${id}/cancel`, { method: 'POST' })
+  },
+
+  async jobFiles(id: number): Promise<JobFile[]> {
+    return ask<JobFile[]>(`/jobs/${id}/files`)
+  },
+
+  async addJobFile(id: number, kind: JobFile['kind'], file: File): Promise<JobFile> {
+    const form = new FormData()
+    form.append('kind', kind)
+    form.append('file', file)
+    return ask<JobFile>(`/jobs/${id}/files`, { method: 'POST', body: form })
+  },
+
+  async removeJobFile(id: number, fileId: number): Promise<void> {
+    await ask<void>(`/jobs/${id}/files/${fileId}`, { method: 'DELETE' })
+  },
+
+  /** The file itself, read with the session, for showing or opening in this browser. */
+  async jobFileContent(id: number, fileId: number): Promise<Blob> {
+    const token = session.token()
+    const answer = await fetch(`${serverAddress}/api/v1/jobs/${id}/files/${fileId}`, {
+      headers: token === null ? {} : { Authorization: `Bearer ${token}` },
+    })
+    if (!answer.ok) {
+      throw new RefusedByTheServer({ refusal: 'not_found', message: 'That file could not be opened.', fields: {} })
+    }
+    return answer.blob()
+  },
+
+  async staffChoices(): Promise<StaffChoice[]> {
+    return ask<StaffChoice[]>('/jobs/staff-choices')
+  },
+
+  async assignStaff(id: number, stageId: number | null, staffAccountId: number | null): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/assign`, { method: 'PUT', body: JSON.stringify({ stageId, staffAccountId }) })
   },
 
   async customerQuotation(token: string): Promise<CustomerQuotation> {

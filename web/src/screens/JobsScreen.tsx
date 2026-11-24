@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Clock, MessageCircle, MoreVertical, Package, Pencil } from 'lucide-react'
+import { ChevronDown, Clock, Image, MessageCircle, MoreVertical, Package, Pencil, Printer } from 'lucide-react'
 
+import { Artwork } from '../components/jobs/Artwork'
+import { AssignStaff } from '../components/jobs/AssignStaff'
 import { EditJob } from '../components/jobs/EditJob'
+import { JobSheet } from '../components/jobs/JobSheet'
 import { JobPopup } from '../components/jobs/JobPopup'
 import { PageHead } from '../components/ui/PageHead'
 import { Sheet } from '../components/ui/Sheet'
@@ -21,7 +24,7 @@ import '../styles/jobs.css'
  * <p>A job is here once its order is confirmed. Pressing its title opens the
  * job popup with the stages; the pencil opens Edit job.
  *
- * <p>Not here yet, as on the board: the job sheet and artwork buttons and
+ * <p>Each row also has the job sheet and Artwork, and its more menu has
  * Assign staff (build step 4).
  */
 
@@ -55,6 +58,7 @@ export default function JobsScreen({
   const [sort, setSort] = useState<Sort>('newest')
   const [menuFor, setMenuFor] = useState<number | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
+  const [tool, setTool] = useState<{ what: 'sheet' | 'art' | 'assign'; id: number } | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -94,6 +98,7 @@ export default function JobsScreen({
   const counts = jobCounts(all, today)
   const opened = openId === null ? undefined : all.find(job => job.id === openId)
   const edited = editing === null ? undefined : all.find(job => job.id === editing)
+  const tooled = tool === null ? undefined : all.find(job => job.id === tool.id)
 
   return (
     <div className="pj">
@@ -192,6 +197,12 @@ export default function JobsScreen({
               onMenu={() => setMenuFor(open => (open === job.id ? null : job.id))}
               onOpen={() => goTo(`/jobs/${job.id}`)}
               onEdit={() => setEditing(job.id)}
+              onSheet={() => setTool({ what: 'sheet', id: job.id })}
+              onArtwork={() => setTool({ what: 'art', id: job.id })}
+              onAssign={() => {
+                setMenuFor(null)
+                setTool({ what: 'assign', id: job.id })
+              }}
               onCancel={() => {
                 setMenuFor(null)
                 if (window.confirm(`Cancel job ${job.number}? It cannot be moved after this.`)) {
@@ -220,6 +231,9 @@ export default function JobsScreen({
         />
       )}
       {edited !== undefined && <EditJob job={edited} onClose={() => setEditing(null)} />}
+      {tooled !== undefined && tool?.what === 'sheet' && <JobSheet job={tooled} today={today} onClose={() => setTool(null)} />}
+      {tooled !== undefined && tool?.what === 'art' && <Artwork job={tooled} onClose={() => setTool(null)} />}
+      {tooled !== undefined && tool?.what === 'assign' && <AssignStaff job={tooled} onClose={() => setTool(null)} />}
     </div>
   )
 }
@@ -231,6 +245,9 @@ function JobCard({
   onMenu,
   onOpen,
   onEdit,
+  onSheet,
+  onArtwork,
+  onAssign,
   onCancel,
   onCopyLink,
 }: {
@@ -240,6 +257,9 @@ function JobCard({
   onMenu: () => void
   onOpen: () => void
   onEdit: () => void
+  onSheet: () => void
+  onArtwork: () => void
+  onAssign: () => void
   onCancel: () => void
   onCopyLink: () => void
 }) {
@@ -297,6 +317,12 @@ function JobCard({
             <Pencil size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
+        <button type="button" className="ibtn" aria-label={`Print job sheet for ${job.number}`} onClick={onSheet}>
+          <Printer size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
+        <button type="button" className="ibtn" aria-label={`Artwork for ${job.number}`} onClick={onArtwork}>
+          <Image size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
         <span className="mwrap">
           <button
             type="button"
@@ -310,6 +336,9 @@ function JobCard({
           {menuOpen && (
             <div className="mmenu" role="menu" aria-label="Job actions">
               <button type="button" role="menuitem" onClick={onCopyLink}>Copy tracking link</button>
+              {job.state === 'active' && job.handedOverAt === null && job.stages.length > 0 && (
+                <button type="button" role="menuitem" onClick={onAssign}>Assign staff</button>
+              )}
               {canCancel && (
                 <button type="button" role="menuitem" className="warn" onClick={onCancel}>Cancel job</button>
               )}

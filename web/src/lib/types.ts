@@ -341,6 +341,27 @@ export interface JobStage {
   startedBy: string | null
   finishedAt: string | null
   finishedBy: string | null
+  /** Assign staff. Optional on older answers. */
+  assignedToId?: number | null
+  assignedTo?: string | null
+}
+
+/** Artwork: a mockup picture or a print file on a job. */
+export interface JobFile {
+  id: number
+  kind: 'mockup' | 'print'
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  addedAt: string
+}
+
+/** Somebody a stage can be given to, with how many open jobs they have. */
+export interface StaffChoice {
+  id: number
+  name: string
+  role: string
+  openJobs: number
 }
 
 /** One row of the job: variant, size, how many, and a jersey's name and number. */
@@ -375,6 +396,8 @@ export interface Job {
   handedOverBy: string | null
   confirmedAt: string
   publicToken: string
+  /** The quotation's material, for the job sheet. Optional on older answers. */
+  material?: string | null
   stages: JobStage[]
   rows: JobRow[]
   rowsTyped: boolean

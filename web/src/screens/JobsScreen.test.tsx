@@ -63,16 +63,29 @@ describe('print jobs', () => {
     expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
   })
 
-  it('hides the buttons for what is not built yet', async () => {
+  it('has the job sheet, artwork and assign staff for each job', async () => {
     show()
     await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
 
-    expect(screen.queryByRole('button', { name: /job sheet/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /artwork/i })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Q-0007' }))
-    expect(screen.queryByText('Assign staff')).not.toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Copy tracking link' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Cancel job' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Assign staff' }))
+    const assign = screen.getByRole('dialog', { name: 'Assign staff' })
+    expect(within(assign).getByLabelText('Stage')).toHaveDisplayValue('Sewing (now)')
+    expect(await within(assign).findByRole('option', { name: 'Ina (2 jobs open)' })).toBeInTheDocument()
+    fireEvent.click(within(assign).getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Artwork for Q-0007' }))
+    expect(screen.getByRole('dialog', { name: 'Artwork' })).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Print job sheet for Q-0007' }))
+    const sheet = screen.getByRole('dialog', { name: 'Job sheet Q-0007' })
+    expect(within(sheet).getByText('Microfibre Eyelet')).toBeInTheDocument()
+    expect(within(sheet).getByText('CIKGU ROSLI')).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: '1 page' }))
+    expect(within(sheet).queryByText('CIKGU ROSLI')).not.toBeInTheDocument()
   })
 
   it('opens the job popup with Start only on the next stage', async () => {

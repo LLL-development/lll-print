@@ -37,10 +37,12 @@ public record JobReply(
 		List<Stage> stages,
 		List<Row> rows,
 		boolean rowsTyped,
+		/** The quotation's material, for the job sheet. */
+		String material,
 		Long version) {
 
 	public record Stage(Long id, int position, String label, LocalDate targetDate, Instant startedAt,
-			String startedBy, Instant finishedAt, String finishedBy) {
+			String startedBy, Instant finishedAt, String finishedBy, Long assignedToId, String assignedTo) {
 	}
 
 	public record Row(String variant, String size, int quantity, String name, String number) {
@@ -55,10 +57,10 @@ public record JobReply(
 				job.publicToken(),
 				view.stages().stream().map(stage -> new Stage(stage.id(), stage.position(), stage.label(),
 						stage.targetDate(), stage.startedAt(), view.nameOf(stage.startedBy()), stage.finishedAt(),
-						view.nameOf(stage.finishedBy()))).toList(),
+						view.nameOf(stage.finishedBy()), stage.assignedTo(), view.nameOf(stage.assignedTo()))).toList(),
 				view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity(), row.name(),
 						row.number())).toList(),
-				view.rowsTyped(), job.version());
+				view.rowsTyped(), view.material(), job.version());
 	}
 
 }

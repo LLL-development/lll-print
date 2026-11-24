@@ -81,7 +81,8 @@ public class JobService {
 
 	/** One job with everything the list, the popup and Edit job show. */
 	public record JobView(Job job, List<JobStage> stages, List<Row> rows, boolean rowsTyped, long orderPieces,
-			List<String> services, JobProgress.Group group, String stageNow, Map<Long, String> names) {
+			List<String> services, JobProgress.Group group, String stageNow, Map<Long, String> names,
+			String material) {
 
 		public long pieces() {
 			return rows.stream().mapToLong(Row::quantity).sum();
@@ -109,6 +110,52 @@ public class JobService {
 		return view(jobs.findByPublicToken(link)
 				// A dead link and one that never existed are answered the same (SEC-5).
 				.orElseThrow(() -> new Refused(Refusal.NOT_FOUND, "This link does not open an order.")));
+	}
+
+	/** Somebody a stage can be given to, with how many open jobs they already have. */
+	public record StaffChoice(Long id, String name, String role, long openJobs) {
+	}
+
+	@Transactional(readOnly = true)
+	public List<StaffChoice> staffChoices(AskingAccount account) {
+		List<StaffChoice> choices = new ArrayList<>();
+		for (StaffAccount person : accounts.findByShopIdOrderByNameAsc(account.shopId())) {
+			if (!person.isActive()) {
+				continue;
+			}
+			long open = stages.findByAssignedTo(person.id()).stream()
+					.filter(stage -> !stage.isFinished())
+					.map(JobStage::jobId).distinct()
+					.filter(id -> jobs.findById(id).map(job -> !job.isCancelled() && !job.isHandedOver()).orElse(false))
+					.count();
+			choices.add(new StaffChoice(person.id(), person.name(), person.role().code(), open));
+		}
+		return choices;
+	}
+
+	/**
+	 * Assign staff: one stage, or with no stage every stage not yet finished
+	 * ("Whole job"). Nobody given takes the assignment away.
+	 */
+	@Transactional
+	public JobView assign(AskingAccount account, Long jobId, Long stageId, Long staffAccountId) {
+		Job job = findActive(account, jobId);
+		if (staffAccountId != null) {
+			StaffAccount person = accounts.findById(staffAccountId)
+					.filter(found -> found.shopId().equals(account.shopId()) && found.isActive())
+					.orElseThrow(() -> new Refused(Refusal.NOT_FOUND, "That person is not on this shop's staff."));
+			staffAccountId = person.id();
+		}
+		List<JobStage> all = stagesOf(job);
+		List<JobStage> given = stageId == null
+				? all.stream().filter(stage -> !stage.isFinished()).toList()
+				: List.of(stageIn(all, stageId));
+		for (JobStage stage : given) {
+			stage.assign(staffAccountId);
+			stages.save(stage);
+		}
+		stages.flush();
+		return view(job);
 	}
 
 	@Transactional
@@ -325,10 +372,15 @@ public class JobService {
 						row.number())).toList();
 		long orderPieces = fromTheQuotation.stream().mapToLong(Row::quantity).sum();
 
-		List<String> services = specifications.findByQuotationIdOrderBySortOrderAscIdAsc(job.quotationId()).stream()
+		List<QuotationSpecification> specs = specifications.findByQuotationIdOrderBySortOrderAscIdAsc(job.quotationId());
+		List<String> services = specs.stream()
 				.filter(spec -> spec.kind() == OrderToPrice.SpecificationKind.PRINTING_METHOD)
 				.map(QuotationSpecification::name)
 				.toList();
+		String material = specs.stream()
+				.filter(spec -> spec.kind() == OrderToPrice.SpecificationKind.MATERIAL)
+				.map(QuotationSpecification::name)
+				.findFirst().orElse(null);
 
 		JobProgress.Facts facts = new JobProgress.Facts(job.isCancelled(), job.handedOverHow(), job.handedOverVia(),
 				job.handoverPlan());
@@ -337,7 +389,7 @@ public class JobService {
 				.toList();
 
 		List<Long> who = Stream.concat(Stream.of(job.handedOverBy()),
-				found.stream().flatMap(stage -> Stream.of(stage.startedBy(), stage.finishedBy())))
+				found.stream().flatMap(stage -> Stream.of(stage.startedBy(), stage.finishedBy(), stage.assignedTo())))
 				.filter(Objects::nonNull).distinct().toList();
 		Map<Long, String> names = new HashMap<>();
 		for (StaffAccount person : accounts.findAllById(who)) {
@@ -345,7 +397,7 @@ public class JobService {
 		}
 
 		return new JobView(job, found, shown, !saved.isEmpty(), orderPieces, services,
-				JobProgress.groupOf(facts, plain), JobProgress.stageNow(facts, plain), names);
+				JobProgress.groupOf(facts, plain), JobProgress.stageNow(facts, plain), names, material);
 	}
 
 	/** The quotation's sizes as rows: "Roundneck Short sleeve", M, 20. */

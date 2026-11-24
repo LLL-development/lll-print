@@ -8,4 +8,6 @@ public interface JobStageRepository extends JpaRepository<JobStage, Long> {
 
 	List<JobStage> findByJobIdOrderByPositionAsc(Long jobId);
 
+	List<JobStage> findByAssignedTo(Long staffAccountId);
+
 }

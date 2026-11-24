@@ -8,7 +8,20 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.io.IOException;
+
+import my.lllprint.server.job.JobFileService;
 import my.lllprint.server.job.JobService;
+
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.multipart.MultipartFile;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,11 +41,59 @@ public class JobController {
 
 	private final JobService jobs;
 
+	private final JobFileService files;
+
 	private final CurrentAccount current;
 
-	public JobController(JobService jobs, CurrentAccount current) {
+	public JobController(JobService jobs, JobFileService files, CurrentAccount current) {
 		this.jobs = jobs;
+		this.files = files;
 		this.current = current;
+	}
+
+	/** Assign staff: who a stage can be given to, with their open jobs (canvas-F AssignStaff.html). */
+	@GetMapping("/staff-choices")
+	public List<JobService.StaffChoice> staffChoices() {
+		return jobs.staffChoices(current.requireAdmin());
+	}
+
+	/** One stage, or with no stage every stage not yet finished ("Whole job"). No one takes it away. */
+	@PutMapping("/{id}/assign")
+	public JobReply assign(@PathVariable Long id, @RequestBody Assign request) {
+		return JobReply.of(jobs.assign(current.requireAdmin(), id, request.stageId(), request.staffAccountId()));
+	}
+
+	public record Assign(Long stageId, Long staffAccountId) {
+	}
+
+	/** Artwork: the mockup and the print file (canvas-F Artwork.html). */
+	@GetMapping("/{id}/files")
+	public List<JobFileService.Listed> files(@PathVariable Long id) {
+		return files.list(current.requireAdmin(), id);
+	}
+
+	@PostMapping(path = "/{id}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@ResponseStatus(HttpStatus.CREATED)
+	public JobFileService.Listed addFile(@PathVariable Long id, @RequestParam String kind,
+			@RequestParam MultipartFile file) throws IOException {
+		return files.add(current.requireAdmin(), id, kind, file.getOriginalFilename(), file.getContentType(),
+				file.getBytes());
+	}
+
+	@GetMapping("/{id}/files/{fileId}")
+	public ResponseEntity<byte[]> file(@PathVariable Long id, @PathVariable Long fileId) {
+		JobFileService.Content found = files.read(current.requireAdmin(), id, fileId);
+		return ResponseEntity.ok()
+				.contentType(MediaType.parseMediaType(found.contentType()))
+				.header(HttpHeaders.CONTENT_DISPOSITION,
+						ContentDisposition.inline().filename(found.fileName()).build().toString())
+				.body(found.bytes());
+	}
+
+	@DeleteMapping("/{id}/files/{fileId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void removeFile(@PathVariable Long id, @PathVariable Long fileId) {
+		files.remove(current.requireAdmin(), id, fileId);
 	}
 
 	@GetMapping
