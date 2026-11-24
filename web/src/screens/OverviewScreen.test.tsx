@@ -61,6 +61,8 @@ describe('the dashboard', () => {
     const numbers = screen.getAllByText(/^Q-00\d\d$/).map(cell => cell.textContent)
     expect(numbers).toEqual(['Q-0007', 'Q-0009', 'Q-0016', 'Q-0012'])
     expect(screen.getByText('Late 2 days')).toBeInTheDocument()
+    // Titles exactly as stored, like Print Jobs.
+    expect(screen.getByText('Sewing · JERSI HARI SUKAN SK BUKIT TUNGGAL')).toBeInTheDocument()
     expect(screen.getByText('1 of 4 stages done')).toBeInTheDocument()
     expect(screen.queryByText(/not built yet/)).not.toBeInTheDocument()
   })

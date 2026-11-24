@@ -55,9 +55,6 @@ function dayOf(iso: string): string {
   return shopDayPlus(new Date(iso), 0)
 }
 
-function title(words: string): string {
-  return words.toLowerCase().replace(/(^|\s)\S/g, letter => letter.toUpperCase())
-}
 
 export default function OverviewScreen({ today = new Date() }: { today?: Date }) {
   const [period, setPeriod] = useState<Period>('week')
@@ -134,7 +131,7 @@ function AgendaRow({ job, today }: { job: Job; today: Date }) {
       <span className="q">{job.number}</span>
       <span className="what">
         <span className={done ? 'box done' : 'box'} aria-hidden="true" />
-        <span className="name">{job.stageNow} &middot; {title(job.jobTitle)}</span>
+        <span className="name">{job.stageNow} &middot; {job.jobTitle}</span>
         <br />
         <span className="sub">{job.pieces} pcs &middot; {job.customerName ?? 'No customer'}</span>
       </span>

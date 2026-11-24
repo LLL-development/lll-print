@@ -235,6 +235,19 @@ describe('the invoices side', () => {
     expect(screen.queryByText('INV-0004')).not.toBeInTheDocument()
   })
 
+  it('gives every invoice row WhatsApp and View invoice, and Record payment only while unpaid', async () => {
+    await showInvoices()
+
+    for (const [number, owing] of [['INV-0001', true], ['INV-0002', true], ['INV-0003', false], ['INV-0004', false]] as const) {
+      const row = screen.getByText(number).closest('tr') as HTMLElement
+      expect(within(row).getByRole('link', { name: /^WhatsApp/ })).toBeInTheDocument()
+      const view = within(row).getByRole('link', { name: `View invoice ${number}` })
+      expect(view).toHaveAttribute('target', '_blank')
+      expect(view.getAttribute('href')).toContain('#/i/sample-invoice-')
+      expect(within(row).queryByRole('button', { name: `Record payment for ${number}` }) !== null).toBe(owing)
+    }
+  })
+
   it('opens the customer invoice, and offers Record payment only while money is due', async () => {
     await showInvoices()
 

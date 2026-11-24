@@ -71,7 +71,7 @@
 }
 
 /* The job's title opens the job popup, so it is a button that reads as the board's heading. */
-.pj .jt button{font:inherit;color:inherit;text-align:left;padding:0;border:0;background:transparent;cursor:pointer}
+.pj .jt button{font:inherit;color:inherit;text-align:left;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer}
 .pj .jt button:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* The board's focus ring: magenta, 2px, 2px away. */
