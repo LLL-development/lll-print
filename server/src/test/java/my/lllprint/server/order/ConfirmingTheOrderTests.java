@@ -211,6 +211,7 @@ class ConfirmingTheOrderTests extends ApiTest {
 	void an_expired_quotation_can_still_be_confirmed() throws Exception {
 		Long orderId = aSentQuotation("2026-10-31");
 		clock.moveOn(Duration.ofDays(5));
+		token = signIn("admin-confirm"); // the old session ran out while the clock moved on
 
 		confirm(orderId, """
 				{"depositSen":0,"method":"cash","dueDate":"2026-11-11"}""")
