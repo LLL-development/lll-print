@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 
 import GeneralDetails from '../components/orders/GeneralDetails'
@@ -82,7 +82,15 @@ function QuotationForm({
   const held = useQueryClient()
   const goTo = useNavigate()
 
-  const [form, setForm] = useState<Form>(() => formFrom(saved))
+  // New Quote on Customers opens the new draft with that customer chosen;
+  // it is saved with the rest when Save is pressed.
+  const askedFor = (useLocation().state as { customerId?: number } | null)?.customerId
+  const chosenHere = saved.state === 'draft' && saved.contactId === null && askedFor !== undefined
+    ? customers.find(one => one.id === askedFor)
+    : undefined
+  const [form, setForm] = useState<Form>(() => (chosenHere === undefined
+    ? formFrom(saved)
+    : { ...formFrom(saved), contactId: chosenHere.id }))
   const [refused, setRefused] = useState<string | null>(null)
 
   const afterServer = (answer: Order) => {
@@ -173,7 +181,7 @@ function QuotationForm({
 
       <GeneralDetails
         form={form}
-        customerName={saved.customerName ?? ''}
+        customerName={saved.customerName ?? chosenHere?.name ?? ''}
         customers={customers}
         byKind={byKind}
         locked={locked}

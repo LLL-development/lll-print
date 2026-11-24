@@ -46,9 +46,18 @@ describe('new quotation', () => {
 
     await screen.findByRole('dialog')
 
-    for (const hidden of [/Discount/, /Tax Rate/, /Deposit/, /Cutting Pattern/, /New Customer/, /Additional Items/]) {
+    for (const hidden of [/Discount/, /Tax Rate/, /Deposit/, /Cutting Pattern/, /Additional Items/]) {
       expect(screen.queryByText(hidden)).not.toBeInTheDocument()
     }
+  })
+
+  it('opens Add New Customer from New Customer on a draft', async () => {
+    show(2)
+    await screen.findByRole('dialog')
+
+    fireEvent.click(screen.getByRole('button', { name: 'New Customer' }))
+
+    expect(screen.getByRole('dialog', { name: 'Add New Customer' })).toBeInTheDocument()
   })
 
   it('locks a sent quotation and keeps its link', async () => {

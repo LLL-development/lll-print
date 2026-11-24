@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
+
+import { CustomerForm } from '../customers/CustomerForm'
 
 import type { CatalogueOption, Customer } from '../../lib/types'
 import OptionSelect from './OptionSelect'
@@ -9,8 +11,8 @@ import type { Form } from './orderForm'
 /**
  * Section 1 of New Quotation: who it is for and what the job is.
  *
- * <p>The board's New Customer button stays hidden until the Customers screen
- * exists (BUILD_PLAN step 5).
+ * <p>New Customer opens Add New Customer (canvas-F Contacts.html); the one
+ * saved there is chosen for this quotation straight away.
  */
 export default function GeneralDetails({
   form,
@@ -31,6 +33,7 @@ export default function GeneralDetails({
   const listId = useId()
   const [typed, setTyped] = useState(customerName)
   const [open, setOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const found = customersMatching(customers, typed)
   const listOpen = open && !locked && typed.trim() !== '' && form.contactId === null
@@ -93,8 +96,15 @@ export default function GeneralDetails({
               ))}
             </ul>
           )}
+          {!locked && (
+            <button type="button" className="ncust" onClick={() => setAdding(true)}>
+              <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+              New Customer
+            </button>
+          )}
         </div>
       </div>
+      {adding && <CustomerForm onClose={() => setAdding(false)} onSaved={pick} />}
 
       <div className="fld">
         <label className="lab" htmlFor="nq-job">Job Title / Description</label>

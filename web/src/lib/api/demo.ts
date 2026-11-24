@@ -4,6 +4,7 @@ import type {
   CustomerInvoice,
   CustomerQuotation,
   Customer,
+  CustomerHistory,
   GarmentGroup,
   Invoice,
   Job,
@@ -65,9 +66,29 @@ function opt(
 }
 
 const customers: Customer[] = [
-  { id: 1, name: 'Kelab Sukan Seri Indah', phone: '0123456789', email: null, address: null },
-  { id: 2, name: 'Sekolah Kebangsaan Losong', phone: '0987654321', email: null, address: null },
+  { id: 1, name: 'Kelab Sukan Seri Indah', phone: '0123456789', email: null, address: null, quotations: 1, latestNumber: 'Q-0001', latestJobTitle: 'Baju Sukan Tahunan' },
+  { id: 2, name: 'Sekolah Kebangsaan Losong', phone: '0987654321', email: null, address: null, quotations: 1, latestNumber: 'Q-0002', latestJobTitle: 'Baju sukan SK Losong' },
+  // The rest of canvas-F Contacts.html, behind the sample jobs and invoices.
+  { id: 3, name: 'Mei Ling', phone: '016-228 4410', email: null, address: null, quotations: 1, latestNumber: 'Q-0015', latestJobTitle: 'TOTE BAG KEDAI KOPI 88' },
+  { id: 4, name: 'Pn. Rosnah', phone: '013-902 1176', email: null, address: null, quotations: 1, latestNumber: 'Q-0016', latestJobTitle: 'BAJU MAJLIS TAHUNAN KOPERASI' },
+  { id: 5, name: 'Coach Hafiz', phone: '019-355 7802', email: null, address: null, quotations: 1, latestNumber: 'Q-0012', latestJobTitle: 'JERSI FUTSAL MUSIM 2026' },
+  { id: 6, name: 'En. Faizal', phone: '017-640 2219', email: 'faizal@alamjaya.com.my', address: null, quotations: 1, latestNumber: 'Q-0009', latestJobTitle: 'BAJU KORPORAT ALAM JAYA' },
+  { id: 7, name: 'Pn. Aminah', phone: '011-2345 0098', email: null, address: null, quotations: 1, latestNumber: 'Q-0007', latestJobTitle: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' },
 ]
+
+/**
+ * Each sample customer's history totals, as literals from the boards
+ * (CustomerHistory.html for Pn. Aminah, Orders.html for the rest).
+ */
+const historyTotals: Record<number, { invoiced: number; invoices: number; outstanding: number; orders: number; invoiceId: number | null }> = {
+  1: { invoiced: 0, invoices: 0, outstanding: 0, orders: 0, invoiceId: null },
+  2: { invoiced: 0, invoices: 0, outstanding: 0, orders: 0, invoiceId: null },
+  3: { invoiced: 0, invoices: 0, outstanding: 0, orders: 0, invoiceId: null },
+  4: { invoiced: 96000, invoices: 1, outstanding: 0, orders: 1, invoiceId: 4 },
+  5: { invoiced: 112000, invoices: 1, outstanding: 0, orders: 1, invoiceId: 3 },
+  6: { invoiced: 189000, invoices: 1, outstanding: 189000, orders: 1, invoiceId: 2 },
+  7: { invoiced: 245000, invoices: 1, outstanding: 122500, orders: 1, invoiceId: 1 },
+}
 
 /** The five garment groups and twenty size entries of the real order. */
 const groupsOnTheOrder: { neck: string; sleeve: string; counts: number[] }[] = [
@@ -492,6 +513,46 @@ export const sampleData = {
 
   async customers(): Promise<Customer[]> {
     return customers
+  },
+
+  async addCustomer(): Promise<Customer> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async changeCustomer(): Promise<Customer> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async customerHistory(id: number): Promise<CustomerHistory> {
+    const customer = customers.find(one => one.id === id)
+    const totals = historyTotals[id]
+    if (customer === undefined || totals === undefined) {
+      return notALink('a customer')
+    }
+    const invoice = invoices.find(one => one.id === totals.invoiceId)
+    const job = invoice === undefined ? undefined : jobs.find(one => one.id === invoice.jobId)
+    const order = orders.find(one => one.contactId === id)
+    return {
+      customer,
+      totalInvoicedSen: totals.invoiced,
+      invoiceCount: totals.invoices,
+      outstandingSen: totals.outstanding,
+      orderCount: totals.orders,
+      quotations: order !== undefined
+        ? [{ id: order.id, number: order.number, state: order.state, jobTitle: order.jobTitle, services: ['Sublimation'], sentOn: order.state === 'sent' ? '2026-10-05' : null, pieces: order.pieces, grandTotalSen: order.grandTotalSen }]
+        : invoice !== undefined && job !== undefined
+          ? [{ id: job.id, number: job.number, state: 'converted', jobTitle: job.jobTitle, services: job.services, sentOn: null, pieces: job.pieces, grandTotalSen: invoice.grandTotalSen }]
+          : [],
+      invoices: invoice === undefined || job === undefined ? [] : [{
+        id: invoice.id, number: invoice.number, jobTitle: invoice.jobTitle, services: invoice.services,
+        stageNow: job.stageNow, issuedOn: invoice.issuedOn, dueDate: invoice.dueDate, pieces: job.pieces,
+        grandTotalSen: invoice.grandTotalSen, balanceSen: invoice.balanceSen, paymentState: invoice.paymentState,
+      }],
+      payments: (invoice?.payments ?? []).map(payment => ({
+        invoiceId: invoice?.id ?? 0, invoiceNumber: invoice?.number ?? '', method: payment.method,
+        paidOn: payment.paidOn, amountSen: payment.amountSen, deposit: payment.deposit,
+      })),
+    }
   },
 
   async orders(): Promise<Order[]> {

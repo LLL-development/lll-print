@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink } from 'react-router-dom'
-import { Calendar, FileText, LayoutDashboard, LogOut, Menu, Printer, X } from 'lucide-react'
+import { Calendar, FileText, LayoutDashboard, LogOut, Menu, Printer, Users, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
 import { useDismissed } from '../../lib/dismissed'
@@ -14,8 +14,7 @@ import type { Account } from '../../lib/types'
  * The frame every signed-in screen sits inside: the dark menu on the left, the
  * colour strip and the top bar with who is signed in, then the page.
  *
- * <p>Only destinations that exist are listed. Customers joins the menu when it
- * is built.
+ * <p>Only destinations that exist are listed.
  */
 
 const destinations: {
@@ -27,6 +26,7 @@ const destinations: {
   { name: 'Reminders', icon: Calendar, to: '/reminders' },
   { name: 'Print Jobs', icon: Printer, to: '/jobs' },
   { name: 'Documents', icon: FileText, to: '/orders' },
+  { name: 'Customers', icon: Users, to: '/customers' },
 ]
 
 const cmyk = ['var(--cyan)', 'var(--magenta)', 'var(--yellow)']

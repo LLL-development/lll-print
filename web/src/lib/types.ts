@@ -27,6 +27,60 @@ export interface Customer {
   phone: string | null
   email: string | null
   address: string | null
+  internalNote?: string | null
+  version?: number
+  /** How many quotations the customer has, and the newest one (Customers list). */
+  quotations?: number
+  latestNumber?: string | null
+  latestJobTitle?: string | null
+}
+
+/** What Add New Customer and Edit customer send. */
+export interface CustomerDetails {
+  name: string
+  phone: string | null
+  email: string | null
+  internalNote: string | null
+}
+
+/** Customer history, every figure worked out by the server (canvas-F CustomerHistory.html). */
+export interface CustomerHistory {
+  customer: Customer
+  totalInvoicedSen: number
+  invoiceCount: number
+  outstandingSen: number
+  orderCount: number
+  quotations: {
+    id: number
+    number: string
+    state: string
+    jobTitle: string
+    services: string[]
+    sentOn: string | null
+    pieces: number
+    grandTotalSen: number
+  }[]
+  invoices: {
+    id: number
+    number: string
+    jobTitle: string
+    services: string[]
+    stageNow: string
+    issuedOn: string
+    dueDate: string
+    pieces: number
+    grandTotalSen: number
+    balanceSen: number
+    paymentState: 'unpaid' | 'part_paid' | 'paid'
+  }[]
+  payments: {
+    invoiceId: number
+    invoiceNumber: string
+    method: PaymentMethod
+    paidOn: string
+    amountSen: number
+    deposit: boolean
+  }[]
 }
 
 /** One line of the server's working out, which is what FR-1.7 asks to be shown. */

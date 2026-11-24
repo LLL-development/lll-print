@@ -837,3 +837,10 @@
     font-size: 12px;
   }
 }
+
+/* ---- New Customer beside the search, the board's .crow and .ncust ---- */
+
+.nq .cfind{display:flex;gap:10px}
+.nq .cfind .cgrp{flex:1;min-width:0}
+.nq .ncust{font:inherit;font-size:14px;font-weight:700;height:48px;padding:0 18px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;flex:none}
+.nq .ncust:hover{background:#C4005F;color:#FFFFFF;border:0}

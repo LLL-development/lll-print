@@ -4,6 +4,8 @@ import type {
   Confirmed,
   CustomerQuotation,
   Customer,
+  CustomerDetails,
+  CustomerHistory,
   EditedJob,
   HandOver,
   Invoice,
@@ -107,6 +109,18 @@ export const theServer = {
 
   async customers(): Promise<Customer[]> {
     return ask<Customer[]>('/contacts')
+  },
+
+  async addCustomer(details: CustomerDetails): Promise<Customer> {
+    return ask<Customer>('/contacts', { method: 'POST', body: JSON.stringify(details) })
+  },
+
+  async changeCustomer(id: number, details: CustomerDetails, version: number): Promise<Customer> {
+    return ask<Customer>(`/contacts/${id}`, { method: 'PUT', body: JSON.stringify({ ...details, version }) })
+  },
+
+  async customerHistory(id: number): Promise<CustomerHistory> {
+    return ask<CustomerHistory>(`/contacts/${id}/history`)
   },
 
   async orders(): Promise<Order[]> {

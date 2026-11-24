@@ -7,6 +7,7 @@ import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
 import { session } from '../lib/session'
 import CustomerQuotationScreen from '../screens/CustomerQuotationScreen'
+import CustomersScreen from '../screens/CustomersScreen'
 import InvoiceScreen from '../screens/InvoiceScreen'
 import JobsScreen from '../screens/JobsScreen'
 import TrackOrderScreen from '../screens/TrackOrderScreen'
@@ -112,6 +113,7 @@ function TheShopsOwnScreens() {
           element={<><OrdersScreen /><OrderPage /></>}
         />
         <Route path="/jobs" element={<JobsScreen />} />
+        <Route path="/customers" element={<CustomersScreen />} />
         {/* The job opens as a popup over the list, like an order does. */}
         <Route path="/jobs/:id" element={<JobPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
