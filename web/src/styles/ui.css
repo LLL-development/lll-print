@@ -479,6 +479,44 @@
   cursor: not-allowed;
 }
 
+/* The old app.css paints `button.primary` violet and gives every button a
+   violet hover. Inside the frame the board's look wins. */
+.root button.primary {
+  border: 0;
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.root button.primary:hover:not(:disabled) {
+  background: var(--magenta);
+  color: var(--white);
+}
+
+.root button.sbtn:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  color: var(--ink-900);
+}
+
+.root button.obtn:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  color: var(--white);
+}
+
+.root button.tbtn:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+/* A short line saying something was refused. Plain ink, never magenta. */
+.refused {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--white);
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 /* ---- segmented ---- */
 
 .seg {
@@ -553,15 +591,30 @@
   border-color: var(--ink-900);
 }
 
+/* The old app.css gives every label a margin and bold text, and every input
+   a border, padding and a violet focus ring. */
+label.search {
+  margin: 0;
+  font-weight: 400;
+}
+
 .search input {
   font: inherit;
   font-size: 14px;
   flex: 1;
+  width: auto;
   min-width: 0;
+  height: 100%;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: transparent;
   color: var(--ink-900);
+}
+
+.search input:focus {
+  box-shadow: none;
 }
 
 .search input::placeholder {
@@ -577,6 +630,10 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+}
+
+.stats.c3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .stat {
@@ -862,6 +919,11 @@
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  /* Three cards do not split into two columns, so they stack (Orders.html). */
+  .stats.c3 {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* The boards show no phone dialog, so on a phone it fills the screen. */

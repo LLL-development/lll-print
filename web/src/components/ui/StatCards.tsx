@@ -6,9 +6,18 @@ export interface Stat {
   due?: boolean
 }
 
-export function StatCards({ label, stats }: { label?: string; stats: Stat[] }) {
+export function StatCards({
+  label,
+  stats,
+  columns = 4,
+}: {
+  label?: string
+  stats: Stat[]
+  /** How many cards sit in one row on a wide screen. */
+  columns?: 3 | 4
+}) {
   return (
-    <ul className="stats" aria-label={label}>
+    <ul className={columns === 4 ? 'stats' : `stats c${columns}`} aria-label={label}>
       {stats.map(stat => (
         <li key={stat.label} className="stat">
           <span className="slab">

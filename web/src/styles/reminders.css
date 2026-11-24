@@ -1,0 +1,159 @@
+/*
+ * Reminders, copied from canvas-F Cards.html at the Dashboard's sizes
+ * (16px gaps, 14px by 16px card padding).
+ */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+}
+
+/* Same height as the segmented control beside it. */
+.bar .search {
+  width: 320px;
+  height: 38px;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.rcard {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.rtop .tbtn {
+  height: 28px;
+}
+
+.rname {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.rmeta {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+.rmeta b {
+  color: var(--ink-900);
+  font-weight: 600;
+}
+
+.rbox {
+  margin: 0;
+  background: #f6f5f1;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.rline {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rline dt {
+  color: var(--ink-600);
+}
+
+.rline dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.rline dd.due {
+  color: var(--magenta);
+}
+
+.ract {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.ract .primary {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 14px;
+  margin-left: auto;
+}
+
+.restore {
+  padding: 0 10px 10px;
+}
+
+@media (max-width: 1100px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .bar {
+    padding: 12px;
+  }
+
+  .bar .search,
+  .bar .seg {
+    width: 100%;
+  }
+
+  .bar .seg button {
+    flex: 1;
+    padding: 0 6px;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ract .sbtn,
+  .ract .primary {
+    flex: 1;
+    height: 44px;
+    justify-content: center;
+  }
+}

@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink } from 'react-router-dom'
 import { Calendar, FileText, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 
+import { data } from '../../lib/api/source'
+import { needsChasing } from '../../lib/reminders'
 import type { Account } from '../../lib/types'
 
 /**
@@ -43,6 +46,14 @@ export function Frame({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
+  // The same list the Reminders screen reads, so the count matches its cards
+  // (before anything is dismissed there).
+  const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
+  const toChase = useMemo(() => {
+    const today = new Date()
+    return (orders.data ?? []).filter(order => needsChasing(order, today)).length
+  }, [orders.data])
+
   return (
     <div className="root">
       <nav id="frame-menu" className={menuOpen ? 'side open' : 'side'} aria-label="The shop">
@@ -64,6 +75,9 @@ export function Frame({
             >
               <Icon size={20} strokeWidth={1.9} />
               {name}
+              {to === '/reminders' && toChase > 0 && (
+                <span className="num" aria-label={`${toChase} to chase`}>{toChase}</span>
+              )}
             </NavLink>
           ))}
         </div>
@@ -174,103 +188,5 @@ export function PageHead({
       </div>
       {actions !== undefined && <div className="page-acts">{actions}</div>}
     </header>
-  )
-}
-
-/**
- * The row of numbers above a list. Each one says what it counts in words, so
- * a number is never left to explain itself.
- */
-export function Counters({ children }: { children: ReactNode }) {
-  return <ul className="counters">{children}</ul>
-}
-
-export function Counter({
-  figure,
-  what,
-  ink,
-  icon: Icon,
-}: {
-  figure: string
-  what: string
-  ink: string
-  icon: ComponentType<{ size?: number }>
-}) {
-  return (
-    <li className={`counter counter-${ink}`}>
-      <span className="counter-mark" aria-hidden="true"><Icon size={18} /></span>
-      <span>
-        {/* The words first, then the figure, which is the order the reference
-            reads in: a card says what it is before it says how many. */}
-        <span className="counter-what">{what}</span>
-        <span className="counter-figure">{figure}</span>
-      </span>
-    </li>
-  )
-}
-
-/**
- * The row of numbers above a list of things needing attention.
- *
- * <p>Laid out the other way round from {@link Counters}: the figure sits on
- * the left in a coloured circle, with the kind of alert and what it means
- * beside it. That is how the reference separates a page you act on from a page
- * you read.
- */
-export function Alerts({ children }: { children: ReactNode }) {
-  return <ul className="alerts">{children}</ul>
-}
-
-export function Alert({
-  figure,
-  kind,
-  means,
-  ink,
-}: {
-  figure: number
-  kind: string
-  means: string
-  ink: string
-}) {
-  return (
-    <li className={`alert alert-${ink}`}>
-      <span className="alert-figure">{figure}</span>
-      <span>
-        <span className="alert-kind">{kind}</span>
-        <span className="alert-means">{means}</span>
-      </span>
-    </li>
-  )
-}
-
-/**
- * The chips under the numbers. Tapping one narrows the list beneath, which is
- * the whole reason they are here rather than being another row of figures.
- */
-export function Chips({ children }: { children: ReactNode }) {
-  return <div className="chips" role="group" aria-label="Narrow the list">{children}</div>
-}
-
-export function Chip({
-  label,
-  count,
-  chosen,
-  onChoose,
-}: {
-  label: string
-  count: number
-  chosen: boolean
-  onChoose: () => void
-}) {
-  return (
-    <button
-      type="button"
-      className={chosen ? 'chip chip-chosen' : 'chip'}
-      aria-pressed={chosen}
-      onClick={onChoose}
-    >
-      {label}
-      <span className="chip-count">{count}</span>
-    </button>
   )
 }

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import RemindersScreen from './RemindersScreen'
 
 /**
- * What needs chasing.
+ * What needs chasing, laid out like canvas-F Cards.html.
  *
  * <p>The clock is handed in rather than read from the machine, so that late
  * means the same thing next year as it does today. A shared clock is shared
@@ -23,16 +23,30 @@ function show(today = new Date(2026, 10, 4)) {
   )
 }
 
+function cardOf(title: HTMLElement): HTMLElement {
+  return title.closest('li') as HTMLElement
+}
+
 describe('reminders', () => {
   it('shows a card for an order sent and not answered', async () => {
     show()
 
-    const card = await screen.findByText('Baju Sukan Tahunan')
+    const card = cardOf(await screen.findByText('Baju Sukan Tahunan'))
 
-    // The sample order is wanted on 5 October 2026, so by November it is past.
-    expect(within(card.closest('li') as HTMLElement).getByText('Overdue')).toBeInTheDocument()
-    expect(within(card.closest('li') as HTMLElement).getByText('Q-0001', { exact: false }))
-      .toBeInTheDocument()
+    // Wanted on 5 October 2026, so by 4 November it is 30 days late.
+    expect(within(card).getByText('Late 30 days')).toBeInTheDocument()
+    expect(within(card).getByText('Q-0001')).toBeInTheDocument()
+    expect(within(card).getByText('Quote sent')).toBeInTheDocument()
+    expect(within(card).getByText('5 Oct 2026')).toBeInTheDocument()
+  })
+
+  it('says a sent quote has expired once its valid-until day has passed', async () => {
+    // The sample quote is valid until 15 November 2026.
+    show(new Date(2026, 10, 23))
+
+    const card = cardOf(await screen.findByText('Baju Sukan Tahunan'))
+
+    expect(within(card).getByText('Quote expired')).toBeInTheDocument()
   })
 
   it('leaves a draft alone while its day is still ahead', async () => {
@@ -44,27 +58,46 @@ describe('reminders', () => {
     expect(screen.queryByText('Baju sukan SK Losong')).not.toBeInTheDocument()
   })
 
-  it('narrows with the chips', async () => {
+  it('offers only the tabs that have data, with their counts', async () => {
     show()
 
     await screen.findByText('Baju Sukan Tahunan')
 
-    fireEvent.click(screen.getByRole('button', { name: /Due soon/ }))
-    expect(screen.queryByText('Baju Sukan Tahunan')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All Reminders (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quote Follow-ups (1)' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Overdue/ }))
-    expect(screen.getByText('Baju Sukan Tahunan')).toBeInTheDocument()
+    // These need print jobs and invoices, which are not built yet.
+    expect(screen.queryByText(/Job Deadlines/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Unpaid/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Outstanding')).not.toBeInTheDocument()
   })
 
-  it('hides a card when it is dismissed, and says the hiding is temporary', async () => {
+  it('finds a reminder by its number, its job or its customer', async () => {
     show()
 
     await screen.findByText('Baju Sukan Tahunan')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search reminders' }), {
+      target: { value: 'nothing like this' },
+    })
 
     expect(screen.queryByText('Baju Sukan Tahunan')).not.toBeInTheDocument()
-    expect(screen.getByText(/until the page is loaded again/)).toBeInTheDocument()
+    expect(screen.getByText('No reminders match your search.')).toBeInTheDocument()
+  })
+
+  it('hides a card when it is dismissed, and brings it back', async () => {
+    show()
+
+    await screen.findByText('Baju Sukan Tahunan')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Q-0001' }))
+
+    expect(screen.queryByText('Baju Sukan Tahunan')).not.toBeInTheDocument()
+    expect(screen.getByText('All clear! Nothing to chase.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show dismissed' }))
+
+    expect(screen.getByText('Baju Sukan Tahunan')).toBeInTheDocument()
   })
 
   it('offers WhatsApp to the number on file, in the form WhatsApp wants', async () => {
@@ -82,5 +115,13 @@ describe('reminders', () => {
     await screen.findByText('Baju Sukan Tahunan')
 
     expect(screen.queryByText(/RM/)).not.toBeInTheDocument()
+  })
+
+  it('has no em or en dash in its text', async () => {
+    const { container } = show()
+
+    await screen.findByText('Baju Sukan Tahunan')
+
+    expect(container.textContent).not.toMatch(/[–—]/)
   })
 })

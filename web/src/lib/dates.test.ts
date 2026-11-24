@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatMalaysiaDate, formatMalaysiaDateTime } from './dates'
+import { formatCalendarDate, formatMalaysiaDate, formatMalaysiaDateTime } from './dates'
+
+describe('formatCalendarDate', () => {
+  it('writes a calendar day the way the boards do', () => {
+    expect(formatCalendarDate('2026-10-05')).toBe('5 Oct 2026')
+    expect(formatCalendarDate('2026-11-23')).toBe('23 Nov 2026')
+  })
+})
 
 describe('formatMalaysiaDate', () => {
   it('formats a date in dd/mm/yyyy', () => {

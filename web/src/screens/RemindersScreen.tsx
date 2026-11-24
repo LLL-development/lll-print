@@ -2,87 +2,52 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
-import { BellRing, CheckCircle2, MessageCircle, RefreshCw, Search } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 
-import { Alert, Alerts, Chip, Chips, PageHead } from '../components/layout/Frame'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHead } from '../components/ui/PageHead'
+import { SearchField } from '../components/ui/SearchField'
+import { Segmented } from '../components/ui/Segmented'
+import { Sheet } from '../components/ui/Sheet'
+import { StatCards } from '../components/ui/StatCards'
 import { data } from '../lib/api/source'
+import { formatCalendarDate } from '../lib/dates'
+import { daysLeft, needsChasing, quoteExpired } from '../lib/reminders'
 import type { Customer, Order } from '../lib/types'
+import '../styles/reminders.css'
 
 /**
- * What needs chasing.
+ * What needs chasing, laid out like canvas-F Cards.html.
  *
- * <p>Built to the shape of the reference's own chasing screen: a heading, a
- * row of numbers laid out figure-first, a strip of chips that narrow the list,
- * and then the things themselves as cards rather than rows. A card carries how
- * urgent it is, the job, the customer, where it has got to, and the two things
- * you would actually do about it.
- *
- * <p>Theirs is driven by production deadlines and stock. Ours is driven by the
- * only two things this shop can be late on today: an order sent and not
- * answered, and an order whose day has passed.
+ * <p>Only quotes have a data source today, so the board's Job Deadlines and
+ * Unpaid tabs and its Outstanding card stay off until print jobs and invoices
+ * are built. Overdue Jobs stays at 0 in plain ink, as on the Dashboard.
  *
  * <p>Dismissing a card hides it until the page is loaded again. There is
- * nowhere on the server to remember a dismissal, and inventing a store for one
- * is not a thing to do inside a screen.
+ * nowhere on the server to remember a dismissal.
  */
 
-type Narrow = 'all' | 'overdue' | 'soon' | 'quiet'
+type Narrow = 'all' | 'quotes'
 
-const soonInDays = 7
-
-function startOfDay(when: Date): Date {
-  return new Date(when.getFullYear(), when.getMonth(), when.getDate())
+function days(count: number): string {
+  return `${count} ${count === 1 ? 'day' : 'days'}`
 }
 
-/** How many whole days until the customer wants it. Negative means past. */
-function daysLeft(order: Order, today: Date): number | null {
-  if (order.dateWanted === null) {
-    return null
+/** The badge in the card's corner. Magenta only when something is late. */
+function badgeOf(order: Order, today: Date): { word: string; late: boolean } {
+  if (quoteExpired(order, today)) {
+    return { word: 'Quote expired', late: true }
   }
-  const wanted = new Date(`${order.dateWanted}T00:00:00`)
-  if (Number.isNaN(wanted.getTime())) {
-    return null
-  }
-  return Math.round((wanted.getTime() - startOfDay(today).getTime()) / 86_400_000)
-}
-
-function isOverdue(order: Order, today: Date): boolean {
   const left = daysLeft(order, today)
-  return left !== null && left < 0
-}
-
-function isSoon(order: Order, today: Date): boolean {
-  const left = daysLeft(order, today)
-  return left !== null && left >= 0 && left <= soonInDays
-}
-
-/**
- * Sent and unanswered, plus anything already past its day. A draft that has
- * gone past its day is the shop's problem too, even though nobody has been
- * asked to answer it yet.
- */
-function needsChasing(order: Order, today: Date): boolean {
-  if (order.state === 'sent') {
-    return true
-  }
-  return order.state === 'draft' && isOverdue(order, today)
-}
-
-function urgency(order: Order, today: Date): { word: string; ink: string } {
-  const left = daysLeft(order, today)
-  if (left === null) {
-    return { word: 'No date', ink: 'quiet' }
-  }
-  if (left < 0) {
-    return { word: 'Overdue', ink: 'late' }
+  if (left !== null && left < 0) {
+    return { word: `Late ${days(-left)}`, late: true }
   }
   if (left === 0) {
-    return { word: 'Today', ink: 'soon' }
+    return { word: 'Due today', late: true }
   }
-  if (left <= soonInDays) {
-    return { word: `${left} ${left === 1 ? 'day' : 'days'} left`, ink: 'soon' }
-  }
-  return { word: 'Waiting', ink: 'quiet' }
+  return { word: 'No reply', late: false }
 }
 
 /**
@@ -123,180 +88,115 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
     [orders.data, today, dismissed],
   )
 
-  const counted = useMemo(
-    () => ({
-      all: chasing.length,
-      overdue: chasing.filter(order => isOverdue(order, today)).length,
-      soon: chasing.filter(order => isSoon(order, today)).length,
-      quiet: chasing.filter(order => order.state === 'sent').length,
-    }),
-    [chasing, today],
-  )
+  const quotes = chasing.filter(order => order.state === 'sent')
 
   const showing = useMemo(() => {
     const wanted = looking.trim().toLowerCase()
-    return chasing.filter(order => {
-      if (narrow === 'overdue' && !isOverdue(order, today)) return false
-      if (narrow === 'soon' && !isSoon(order, today)) return false
-      if (narrow === 'quiet' && order.state !== 'sent') return false
+    return (narrow === 'quotes' ? quotes : chasing).filter(order => {
       if (wanted === '') return true
       return [order.number, order.jobTitle, order.customerName ?? '']
         .join(' ')
         .toLowerCase()
         .includes(wanted)
     })
-  }, [chasing, narrow, looking, today])
+  }, [chasing, quotes, narrow, looking])
 
   return (
     <>
-      <PageHead
-        icon={BellRing}
-        title="Reminders"
-        what="Orders waiting on a customer, and orders past their date."
-        actions={
-          <button
-            type="button"
-            className="plain"
-            onClick={() => void orders.refetch()}
-            disabled={orders.isFetching}
-          >
-            <RefreshCw size={16} />
-            Look again
-          </button>
-        }
+      <PageHead title="Reminders" what="Due date warnings and customer follow-ups" />
+
+      {orders.isError && <p className="refused" role="alert">{(orders.error as Error).message}</p>}
+
+      <StatCards
+        columns={3}
+        stats={[
+          { label: 'Total Alerts', value: String(chasing.length), sub: 'Need a follow-up' },
+          // Print jobs are not built yet; this fills in when they are.
+          { label: 'Overdue Jobs', value: '0', sub: 'Past the due date' },
+          { label: 'Pending Feedback', value: String(quotes.length), sub: 'Quotes sent, no answer' },
+        ]}
       />
 
-      {orders.isError && (
-        <p className="notice notice-refused">{(orders.error as Error).message}</p>
-      )}
-
-      <Alerts>
-        <Alert figure={counted.all} kind="To chase" means="All of them" ink="all" />
-        <Alert figure={counted.overdue} kind="Overdue" means="Past the date" ink="late" />
-        <Alert figure={counted.soon} kind="Due soon" means="Within a week" ink="soon" />
-        <Alert figure={counted.quiet} kind="No answer" means="Sent, gone quiet" ink="quiet" />
-      </Alerts>
-
-      <div className="sifter">
-        <Chips>
-          <Chip
-            label="All"
-            count={counted.all}
-            chosen={narrow === 'all'}
-            onChoose={() => setNarrow('all')}
-          />
-          <Chip
-            label="Overdue"
-            count={counted.overdue}
-            chosen={narrow === 'overdue'}
-            onChoose={() => setNarrow('overdue')}
-          />
-          <Chip
-            label="Due soon"
-            count={counted.soon}
-            chosen={narrow === 'soon'}
-            onChoose={() => setNarrow('soon')}
-          />
-          <Chip
-            label="No answer"
-            count={counted.quiet}
-            chosen={narrow === 'quiet'}
-            onChoose={() => setNarrow('quiet')}
-          />
-        </Chips>
-        <div className="looking-box">
-          <Search size={16} />
-          <input
-            type="search"
-            className="looking"
-            value={looking}
-            placeholder="Find by number, job name or customer"
-            aria-label="Find something to chase"
-            onChange={event => setLooking(event.target.value)}
-          />
-        </div>
+      <div className="bar">
+        <Segmented
+          label="Narrow the list"
+          choices={[
+            { value: 'all', label: `All Reminders (${chasing.length})` },
+            { value: 'quotes', label: `Quote Follow-ups (${quotes.length})` },
+          ]}
+          chosen={narrow}
+          onChoose={setNarrow}
+        />
+        <SearchField
+          label="Search reminders"
+          value={looking}
+          onChange={setLooking}
+          placeholder="Search reminders..."
+        />
       </div>
 
       {showing.length === 0 ? (
-        <div className="nothing-here">
-          <CheckCircle2 size={28} />
-          <p>
-            {counted.all === 0
-              ? 'Nothing to chase. Every order has been answered.'
-              : 'Nothing matches. Clear the box, or press All.'}
-          </p>
-        </div>
+        <Sheet>
+          <EmptyState>
+            {looking.trim() === '' ? 'All clear! Nothing to chase.' : 'No reminders match your search.'}
+          </EmptyState>
+          {dismissed.length > 0 && (
+            <div className="restore">
+              <Button variant="text" onClick={() => setDismissed([])}>Show dismissed</Button>
+            </div>
+          )}
+        </Sheet>
       ) : (
-        <ul className="chase-list">
+        <ul className="cards">
           {showing.map(order => {
-            const how = urgency(order, today)
+            const badge = badgeOf(order, today)
+            const left = daysLeft(order, today)
             const phone = phoneOf(order)
             return (
-              <li key={order.id} className={`chase chase-${how.ink}`}>
-                <header className="chase-head">
-                  <span className={`state state-${how.ink === 'late' ? 'late' : 'sent'}`}>
-                    {how.word}
-                  </span>
-                  <button
-                    type="button"
-                    className="chase-dismiss"
+              <li key={order.id} className="rcard">
+                <div className="rtop">
+                  <Badge tone={badge.late ? 'due' : undefined}>{badge.word}</Badge>
+                  <Button
+                    variant="text"
+                    aria-label={`Dismiss ${order.number}`}
                     onClick={() => setDismissed(gone => [...gone, order.id])}
                   >
                     Dismiss
-                  </button>
-                </header>
-
-                <h2 className="chase-job">{order.jobTitle}</h2>
-                <p className="chase-who">
-                  {order.customerName ?? 'No customer yet'} &middot; {order.number}
-                </p>
-
-                <div className="chase-box">
-                  <span>
-                    <span className="chase-label">Where it is</span>
-                    {order.state === 'sent' ? 'Pending' : 'Draft'}
-                  </span>
-                  <span>
-                    <span className="chase-label">Wanted</span>
-                    {order.dateWanted ?? '—'}
-                  </span>
+                  </Button>
                 </div>
 
-                <footer className="chase-acts">
-                  {phone === null ? (
-                    <button type="button" className="plain" disabled title="No phone on file">
-                      <MessageCircle size={16} />
-                      WhatsApp
-                    </button>
-                  ) : (
-                    <a
-                      className="plain chase-whatsapp"
-                      href={whatsApp(phone)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <MessageCircle size={16} />
+                <h2 className="rname">{order.jobTitle}</h2>
+                <p className="rmeta">
+                  <span className="mono">{order.number}</span> &middot;{' '}
+                  <b>{order.customerName ?? 'No customer yet'}</b>
+                </p>
+
+                <dl className="rbox">
+                  <div className="rline">
+                    <dt>Current stage</dt>
+                    <dd>{order.state === 'sent' ? 'Quote sent' : 'Draft'}</dd>
+                  </div>
+                  <div className="rline">
+                    <dt>Due date</dt>
+                    <dd className={left !== null && left <= 0 ? 'due' : undefined}>
+                      {order.dateWanted === null ? 'No date' : formatCalendarDate(order.dateWanted)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="ract">
+                  {phone !== null && (
+                    <a className="sbtn" href={whatsApp(phone)} target="_blank" rel="noreferrer">
+                      <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
                       WhatsApp
                     </a>
                   )}
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => goTo(`/orders/${order.id}`)}
-                  >
-                    Open the order
-                  </button>
-                </footer>
+                  <Button onClick={() => goTo(`/orders/${order.id}`)}>Open order</Button>
+                </div>
               </li>
             )
           })}
         </ul>
-      )}
-
-      {dismissed.length > 0 && (
-        <p className="quiet">
-          {dismissed.length} hidden. Dismissing lasts until the page is loaded again.
-        </p>
       )}
     </>
   )

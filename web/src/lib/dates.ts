@@ -10,6 +10,18 @@ const dateTimeFormatter = new Intl.DateTimeFormat(MALAYSIA_LOCALE, {
   hour12: false, timeZone: MALAYSIA_TIME_ZONE,
 })
 
+const calendarFormatter = new Intl.DateTimeFormat(MALAYSIA_LOCALE, {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+})
+
+/**
+ * A calendar day the server sends as "2026-10-05", written "5 Oct 2026".
+ * It is a day, not a moment, so no time zone can move it.
+ */
+export function formatCalendarDate(isoDate: string) {
+  return calendarFormatter.format(new Date(`${isoDate}T00:00:00Z`))
+}
+
 export function formatMalaysiaDate(value: Date | string | number) {
   return dateFormatter.format(new Date(value))
 }
