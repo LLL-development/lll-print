@@ -13,7 +13,7 @@
 .set textarea.inp{height:auto;padding:12px 14px;resize:vertical}
 .set .tel{display:flex;gap:8px}
 .set .tel span{display:flex;align-items:center;height:46px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#F4F3EF;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600}
-.set .tabs{display:flex;gap:0;border-bottom:1.5px solid #18181B;overflow-x:auto}
+.set .tabs{display:flex;gap:0;border-bottom:1.5px solid #18181B;overflow-x:auto;overflow-y:hidden}
 .set .tabs button{border-radius:2px;font:inherit;font-size:15px;font-weight:700;height:46px;padding:0 18px;border:0;background:transparent;color:#55555C;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1.5px}
 .set .tabs button[aria-selected="true"]{color:#18181B;border-bottom-color:#18181B}
 .set .tabs button:hover{color:#18181B}
@@ -29,7 +29,7 @@
 .set .sno{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;width:32px;height:32px;border:1.5px solid #18181B;display:flex;align-items:center;justify-content:center}
 .set .sinp{font:inherit;font-size:15px;height:44px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;outline:0;width:100%}
 .set .sinp:focus{border-color:#18181B}
-.set .ib2{width:40px;height:40px;border:1px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.set .ib2{width:40px;height:40px;padding:0;flex:none;border:1px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .set .ib2:hover{border-color:#18181B}
 .set .ib2.off{opacity:.35;cursor:default}
 .set .ib2.del:hover{color:#C4005F;border-color:#C4005F}
