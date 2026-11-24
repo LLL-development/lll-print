@@ -72,11 +72,10 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
   const service = specification('printing_method')
   const material = specification('material')
 
-  // Size lines at RM 0.00 are folded away below the table, never dropped. The
-  // size table already shows every size and how many.
+  // Size lines at RM 0.00 are left out of the price table. They are the shop's
+  // own workings; the size table below already shows every size and how many.
   const free = (line: Line) => line.part === 'size_option' && line.amountSen === 0
   const shown = seen.workings.filter(line => !free(line))
-  const folded = seen.workings.filter(free)
 
   return (
     <div className="cq">
@@ -105,6 +104,12 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
       </header>
 
       <main className="wrap">
+        {seen.validityDatePassed && seen.validUntil !== null && (
+          <p className="expired" role="status">
+            This quotation expired on {formatCalendarDate(seen.validUntil)}. Reply on WhatsApp for a new one.
+          </p>
+        )}
+
         <article className="doc" aria-labelledby="cq-title">
           <div className="dtop">
             <div className="from">
@@ -130,13 +135,6 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
               </dl>
             </div>
           </div>
-
-          {seen.validityDatePassed && seen.validUntil !== null && (
-            <p className="expired" role="status">
-              These prices were good until {formatCalendarDate(seen.validUntil)} and that date has
-              passed. Please ask the shop for a new quotation.
-            </p>
-          )}
 
           <div className="two">
             <div className="blk">
@@ -180,32 +178,17 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
                 {shown.map((line, at) => (
                   <tr key={`${line.part}-${line.what}-${at}`}>
                     <td><b>{line.what}</b><small>{PART[line.part] ?? line.part}</small></td>
-                    <td className="n">{line.howMany}</td>
-                    <td className="n">{ringgit(line.eachSen)}</td>
-                    <td className="n">{ringgit(line.amountSen)}</td>
+                    <td className="n qty">{line.howMany}</td>
+                    <td className="n each">
+                      {/* On a phone the line stacks: "qty x unit price" under the description. */}
+                      <span className="times" aria-hidden="true">{line.howMany} x </span>
+                      {ringgit(line.eachSen)}
+                    </td>
+                    <td className="n amt">{ringgit(line.amountSen)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {folded.length > 0 && (
-              <details className="free">
-                <summary>
-                  The sizes, {folded.length} {folded.length === 1 ? 'line' : 'lines'}, every one at RM 0.00
-                </summary>
-                <table className="lines">
-                  <tbody>
-                    {folded.map((line, at) => (
-                      <tr key={`${line.what}-${at}`}>
-                        <td><b>{line.what}</b><small>{PART.size_option}</small></td>
-                        <td className="n">{line.howMany}</td>
-                        <td className="n">{ringgit(line.eachSen)}</td>
-                        <td className="n">{ringgit(line.amountSen)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            )}
           </div>
 
           <section className="sz" aria-labelledby="cq-sizes">

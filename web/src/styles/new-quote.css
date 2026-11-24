@@ -813,12 +813,12 @@
     flex-wrap: wrap;
   }
 
-  /* "Grand Total" and the amount on one line, the caption small under it. */
+  /* "Grand Total" and the amount on one line, the caption and pieces under it. */
   .nq .tot {
     grid-template-columns: auto auto;
     grid-template-areas:
       'tk v'
-      'tc tc';
+      'tc q';
     align-items: baseline;
     column-gap: 10px;
   }
@@ -832,6 +832,8 @@
   }
 
   .nq .tot .q {
-    display: none;
+    padding-left: 0;
+    border-left: 0;
+    font-size: 12px;
   }
 }

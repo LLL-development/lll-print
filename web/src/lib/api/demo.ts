@@ -8,6 +8,7 @@ import type {
   SignedIn,
 } from '../types'
 import { RefusedByTheServer } from './server'
+import { quoteExpired } from '../reminders'
 
 /**
  * Sample data, for the published site where there is no server.
@@ -250,7 +251,8 @@ export const sampleData = {
       customerName: theRealOrder.customerName,
       dateWanted: theRealOrder.dateWanted,
       validUntil: theRealOrder.validUntil,
-      validityDatePassed: false,
+      // The server works this out; the sample does the same test the Documents list uses.
+      validityDatePassed: quoteExpired(theRealOrder, new Date()),
       pieces: theRealOrder.pieces,
       basePricePerPieceSen: theRealOrder.basePricePerPieceSen,
       itemSubtotalSen: theRealOrder.itemSubtotalSen,

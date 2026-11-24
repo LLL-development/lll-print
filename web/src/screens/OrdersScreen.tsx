@@ -14,6 +14,7 @@ import { StatCards } from '../components/ui/StatCards'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
 import { NEW_QUOTE_TITLE } from '../components/orders/orderForm'
+import { customerLink } from '../lib/customerLink'
 import { quoteExpired } from '../lib/reminders'
 import type { Customer, Order } from '../lib/types'
 import '../styles/documents.css'
@@ -269,14 +270,20 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                                   <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
                                 </a>
                               )}
-                              <button
-                                type="button"
-                                className="ibtn"
-                                aria-label={`View quotation ${order.number}`}
-                                onClick={() => open(order)}
-                              >
-                                <FileText size={18} strokeWidth={2} aria-hidden="true" />
-                              </button>
+                              {/* The customer's own page, in a new tab. The Q number opens the popup. */}
+                              {order.publicToken === null ? (
+                                <span className="gap" aria-hidden="true" />
+                              ) : (
+                                <a
+                                  className="ibtn"
+                                  href={customerLink(order.publicToken)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`View quotation ${order.number}`}
+                                >
+                                  <FileText size={18} strokeWidth={2} aria-hidden="true" />
+                                </a>
+                              )}
                             </>
                           )}
                         </div>

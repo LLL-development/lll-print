@@ -463,6 +463,8 @@
   height: 36px;
   padding: 0 6px;
   border: 0;
+  /* The old global button rule in app.css gives 8px; design E is sharp. */
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink-600);
   cursor: pointer;

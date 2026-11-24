@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { customerLink } from '../../lib/customerLink'
+import { formatCalendarDate } from '../../lib/dates'
 import type { Order } from '../../lib/types'
 import Workings from './Workings'
 import type { Form } from './orderForm'
@@ -27,10 +29,7 @@ export default function SendQuotation({
   const [validUntil, setValidUntil] = useState('')
   const [copied, setCopied] = useState(false)
 
-  const customerLink
-    = saved.publicToken === null
-      ? null
-      : `${window.location.origin}${window.location.pathname}#/q/${saved.publicToken}`
+  const link = saved.publicToken === null ? null : customerLink(saved.publicToken)
 
   return (
     <>
@@ -95,29 +94,30 @@ export default function SendQuotation({
         </section>
       )}
 
-      {customerLink !== null && (
+      {link !== null && (
         <section className="sec" aria-labelledby="nq-s6">
           <div className="sh">
             <div>
               <h2 id="nq-s6">Customer Link</h2>
               <span className="hint">
-                Prices good until {saved.validUntil}. Copy this and send it yourself. Nothing is sent for you.
+                {saved.validUntil !== null && `Prices good until ${formatCalendarDate(saved.validUntil)}. `}
+                Copy this and send it yourself. Nothing is sent for you.
               </span>
             </div>
           </div>
           <div className="sendrow">
-            <input className="inp" readOnly value={customerLink} aria-label="The customer's link" />
+            <input className="inp" readOnly value={link} aria-label="The customer's link" />
             <button
               type="button"
               className="obtn"
               onClick={() => {
-                void navigator.clipboard?.writeText(customerLink)
+                void navigator.clipboard?.writeText(link)
                 setCopied(true)
               }}
             >
               {copied ? 'Copied' : 'Copy'}
             </button>
-            <a className="obtn" href={customerLink} target="_blank" rel="noreferrer">Open</a>
+            <a className="obtn" href={link} target="_blank" rel="noreferrer">Open</a>
           </div>
         </section>
       )}

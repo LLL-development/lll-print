@@ -14,6 +14,7 @@ import { Sheet } from '../components/ui/Sheet'
 import { StatCards } from '../components/ui/StatCards'
 import { data } from '../lib/api/source'
 import { formatCalendarDate } from '../lib/dates'
+import { dismiss, showDismissed, useDismissed } from '../lib/dismissed'
 import { daysLeft, needsChasing, quoteExpired } from '../lib/reminders'
 import type { Customer, Order } from '../lib/types'
 import '../styles/reminders.css'
@@ -64,7 +65,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
   const goTo = useNavigate()
   const [narrow, setNarrow] = useState<Narrow>('all')
   const [looking, setLooking] = useState('')
-  const [dismissed, setDismissed] = useState<number[]>([])
+  const dismissed = useDismissed()
 
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
@@ -142,7 +143,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
           </EmptyState>
           {dismissed.length > 0 && (
             <div className="restore">
-              <Button variant="text" onClick={() => setDismissed([])}>Show dismissed</Button>
+              <Button variant="text" onClick={showDismissed}>Show dismissed</Button>
             </div>
           )}
         </Sheet>
@@ -159,7 +160,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
                   <Button
                     variant="text"
                     aria-label={`Dismiss ${order.number}`}
-                    onClick={() => setDismissed(gone => [...gone, order.id])}
+                    onClick={() => dismiss(order.id)}
                   >
                     Dismiss
                   </Button>

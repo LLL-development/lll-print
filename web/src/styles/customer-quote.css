@@ -219,6 +219,8 @@
   color: var(--magenta);
   font-size: 14px;
   font-weight: 700;
+  margin-bottom: 16px;
+  background: var(--white);
 }
 
 .cq .two {
@@ -305,30 +307,9 @@
   color: var(--ink-600);
 }
 
-.cq .free {
-  margin-top: 10px;
-  border: 1px solid var(--rule-soft);
-  background: #fafaf7;
-}
-
-.cq .free > summary {
-  padding: 10px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-600);
-  cursor: pointer;
-}
-
-.cq .free[open] > summary {
-  border-bottom: 1px solid var(--rule-soft);
-}
-
-.cq .free .lines {
-  background: var(--white);
-}
-
-.cq .free .lines tr:last-child td {
-  border-bottom: 0;
+/* Shown only on a phone, where the Qty column is gone. */
+.cq .lines .times {
+  display: none;
 }
 
 /* ---- size and quantity ---- */
@@ -496,9 +477,48 @@
     text-align: left;
   }
 
-  .cq .lines-wrap,
   .cq .szscroll {
     overflow-x: auto;
+  }
+
+  /* Each priced line stacks: description on top, "qty x unit price" and the
+     amount on one row below it. Nothing scrolls sideways. */
+  .cq .lines thead {
+    display: none;
+  }
+
+  .cq .lines tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  .cq .lines td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .cq .lines td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .cq .lines td.qty {
+    display: none;
+  }
+
+  .cq .lines td.each {
+    text-align: left;
+    color: var(--ink-600);
+  }
+
+  .cq .lines .times {
+    display: inline;
+  }
+
+  .cq .lines td.amt {
+    font-weight: 700;
   }
 }
 

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import RemindersScreen from './RemindersScreen'
+import { Frame } from '../components/layout/Frame'
 
 /**
  * What needs chasing, laid out like canvas-F Cards.html.
@@ -98,6 +99,28 @@ describe('reminders', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show dismissed' }))
 
     expect(screen.getByText('Baju Sukan Tahunan')).toBeInTheDocument()
+  })
+
+  it('lowers the menu badge on Dismiss and hides it at 0', async () => {
+    const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const account = { id: 1, name: 'Muflih', username: 'muflih', role: 'admin', admin: true, grants: [] }
+    render(
+      <QueryClientProvider client={queries}>
+        <MemoryRouter>
+          <Frame account={account} onSignOut={() => {}}>
+            <RemindersScreen today={new Date(2026, 10, 4)} />
+          </Frame>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByLabelText('1 to chase')).toHaveTextContent('1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss Q-0001' }))
+    expect(screen.queryByLabelText(/to chase/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show dismissed' }))
+    expect(screen.getByLabelText('1 to chase')).toBeInTheDocument()
   })
 
   it('offers WhatsApp to the number on file, in the form WhatsApp wants', async () => {

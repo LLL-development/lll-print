@@ -12,6 +12,7 @@ import {
   formFrom,
   hasUnsavedChanges,
   isBrandNew,
+  piecesOf,
   rowsWithoutCollar,
   whatToSave,
 } from '../components/orders/orderForm'
@@ -139,7 +140,8 @@ function QuotationForm({
             <b className="tk">Grand Total</b>
             <span className="v">{ringgit(saved.grandTotalSen)}</span>
             <span className="tc">{locked ? 'Inc. add-ons & delivery' : 'Updated when you save'}</span>
-            <span className="q">{saved.pieces} pcs</span>
+            {/* Pieces are a plain count, so they follow the form live, like Total Quantity. */}
+            <span className="q">{locked ? saved.pieces : piecesOf(form)} pcs</span>
           </div>
           <div className="dfa">
             {locked

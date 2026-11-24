@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import CustomerQuotationScreen from './CustomerQuotationScreen'
 import { sampleLink } from '../lib/api/demo'
@@ -23,6 +23,10 @@ function show(token: string) {
 }
 
 describe('the customer\'s page', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('shows the shop, the order and the total', async () => {
     show(sampleLink)
 
@@ -82,18 +86,35 @@ describe('the customer\'s page', () => {
     expect(total.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['13', '23', '14', '5', '55'])
   })
 
-  it('folds the free size lines away but never drops one', async () => {
-    show(sampleLink)
+  it('keeps the RM 0.00 size lines, which are the shop workings, off the page', async () => {
+    const { container } = show(sampleLink)
 
-    const fold = await screen.findByText(/The sizes, 20 lines, every one at RM 0.00/)
+    await screen.findByText('Q-0001')
+    expect(container.textContent).not.toContain('every one at RM 0.00')
+    expect(container.querySelector('details')).toBeNull()
 
-    // They are folded, not gone: opening the block shows them.
-    const lines = within(fold.closest('details') as HTMLElement)
-    expect(lines.getAllByText('Size')).toHaveLength(20)
-
-    // And the lines that carry a price stay out in the open.
+    // The lines that carry a price stay.
     expect(screen.getByText('Collar Zip')).toBeInTheDocument()
     expect(screen.getByText('Artwork setup')).toBeInTheDocument()
+  })
+
+  it('says at the top when the quotation has expired', async () => {
+    // Only the clock is faked; the sample quote is valid until 15 Nov 2026.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 24))
+    show(sampleLink)
+
+    expect(await screen.findByRole('status'))
+      .toHaveTextContent('This quotation expired on 15 Nov 2026. Reply on WhatsApp for a new one.')
+  })
+
+  it('shows no expired notice while the quotation is still good', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 10))
+    show(sampleLink)
+
+    await screen.findByText('Q-0001')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('never shows anything written for the shop', async () => {

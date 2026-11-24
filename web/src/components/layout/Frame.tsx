@@ -5,6 +5,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { Calendar, FileText, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
+import { useDismissed } from '../../lib/dismissed'
 import { needsChasing } from '../../lib/reminders'
 import type { Account } from '../../lib/types'
 
@@ -46,13 +47,16 @@ export function Frame({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // The same list the Reminders screen reads, so the count matches its cards
-  // (before anything is dismissed there).
+  // The same list and dismissals the Reminders screen reads, so the count
+  // always matches the cards it shows.
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
+  const dismissed = useDismissed()
   const toChase = useMemo(() => {
     const today = new Date()
-    return (orders.data ?? []).filter(order => needsChasing(order, today)).length
-  }, [orders.data])
+    return (orders.data ?? [])
+      .filter(order => needsChasing(order, today) && !dismissed.includes(order.id))
+      .length
+  }, [orders.data, dismissed])
 
   return (
     <div className="root">

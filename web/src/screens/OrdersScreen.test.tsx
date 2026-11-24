@@ -80,7 +80,10 @@ describe('documents', () => {
     await screen.findByText('Q-0001')
 
     const rows = screen.getAllByRole('row')
-    expect(within(rows[1]).getByRole('button', { name: 'View quotation Q-0001' })).toBeInTheDocument()
+    // View opens the customer's own page in a new tab, not the popup.
+    const view = within(rows[1]).getByRole('link', { name: 'View quotation Q-0001' })
+    expect(view.getAttribute('href')).toMatch(/#\/q\/sample-link-not-a-real-one$/)
+    expect(view).toHaveAttribute('target', '_blank')
     expect(await within(rows[1]).findByRole('link', { name: /WhatsApp/ }))
       .toHaveAttribute('href', 'https://wa.me/60123456789')
     expect(within(rows[2]).getByRole('button', { name: 'Continue Quote' })).toBeInTheDocument()
