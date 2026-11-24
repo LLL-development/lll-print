@@ -177,6 +177,25 @@ const aDraft: Order = {
 const orders = [theRealOrder, aDraft]
 
 /**
+ * A quotation New Quote has just opened on the sample site. It is kept only in
+ * this page, never in the list, so the form can open empty; pressing Save then
+ * says that nothing can be saved here.
+ */
+const openedHere: Order[] = []
+
+function anEmptyDraft(jobTitle: string): Order {
+  return {
+    ...aDraft,
+    id: 1000 + openedHere.length,
+    number: 'New',
+    jobTitle,
+    contactId: null,
+    customerName: null,
+    version: 0,
+  }
+}
+
+/**
  * The four invoices on canvas-F Orders.html, copied as they are. Paid and
  * balance are literals from the board, not worked out here.
  */
@@ -223,15 +242,17 @@ export const sampleData = {
   },
 
   async order(id: number): Promise<Order> {
-    const found = orders.find(order => order.id === id)
+    const found = [...orders, ...openedHere].find(order => order.id === id)
     if (found === undefined) {
       throw new RefusedByTheServer({ refusal: 'not_found', message: 'No such order.', fields: {} })
     }
     return found
   },
 
-  async startOrder(): Promise<Order> {
-    return onlyTheRealServerCanDoThis()
+  async startOrder(jobTitle: string): Promise<Order> {
+    const opened = anEmptyDraft(jobTitle)
+    openedHere.push(opened)
+    return opened
   },
 
   async saveOrder(): Promise<Order> {
