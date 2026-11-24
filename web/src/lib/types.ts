@@ -174,3 +174,46 @@ export interface Refusal {
   message: string
   fields: Record<string, string>
 }
+
+/** How a deposit or payment came in. The three the Confirm order board offers. */
+export type PaymentMethod = 'bank_transfer' | 'duitnow' | 'cash'
+
+export type PaymentState = 'unpaid' | 'part_paid' | 'paid'
+
+/** What the Confirm order popup sends. A deposit of 0 is pay later. */
+export interface ToConfirm {
+  depositSen: number
+  method: PaymentMethod
+  dueDate: string
+  notes: string | null
+}
+
+/** What Confirm order made: the job (same Q number) and the invoice. */
+export interface Confirmed {
+  jobId: number
+  jobNumber: string
+  dueDate: string
+  stages: string[]
+  invoiceId: number
+  invoiceNumber: string
+  grandTotalSen: number
+  paidSen: number
+  balanceSen: number
+  paymentState: PaymentState
+}
+
+/** One invoice as the Documents list shows it. */
+export interface Invoice {
+  id: number
+  number: string
+  issuedOn: string
+  quotationNumber: string
+  customerName: string | null
+  customerPhone: string | null
+  jobTitle: string
+  services: string[]
+  grandTotalSen: number
+  paidSen: number
+  balanceSen: number
+  paymentState: PaymentState
+}

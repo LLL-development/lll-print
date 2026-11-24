@@ -168,8 +168,24 @@ public class Quotation {
 		this.sentAt = at;
 	}
 
+	/**
+	 * The customer agreed on WhatsApp and the shop pressed Confirm order: the
+	 * job and the invoice are made, and this quotation is done (FR-2.5).
+	 *
+	 * <p>Whether this is allowed at all is decided before this is called. This
+	 * only writes it.
+	 */
+	public void confirmed(Instant at) {
+		this.state = QuotationState.CONVERTED;
+		this.agreedAt = at;
+	}
+
 	public boolean isDraft() {
 		return state == QuotationState.DRAFT;
+	}
+
+	public boolean isSent() {
+		return state == QuotationState.SENT;
 	}
 
 	/**

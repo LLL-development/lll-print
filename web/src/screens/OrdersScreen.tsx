@@ -2,31 +2,36 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
-import { ChevronDown, FileText, MessageCircle, Plus } from 'lucide-react'
+import { Check, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
 
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHead } from '../components/ui/PageHead'
 import { SearchField } from '../components/ui/SearchField'
+import { Segmented } from '../components/ui/Segmented'
 import { Sheet } from '../components/ui/Sheet'
 import { StatCards } from '../components/ui/StatCards'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
 import { NEW_QUOTE_TITLE } from '../components/orders/orderForm'
+import { ConfirmOrder } from '../components/orders/ConfirmOrder'
+import { formatCalendarDate } from '../lib/dates'
 import { customerLink } from '../lib/customerLink'
 import { quoteExpired } from '../lib/reminders'
-import type { Customer, Order } from '../lib/types'
+import type { Customer, Invoice, Order } from '../lib/types'
 import '../styles/documents.css'
 
 /**
- * Documents, laid out like canvas-F Orders.html. Quotations only for now.
+ * Documents, laid out like canvas-F Orders.html: Quotations and Invoices.
  *
- * <p>Left off until the server has what they need: the Quotations / Invoices
- * toggle (invoices), the Date column and the time filter (the list does not
- * carry the day a quote was sent), the Service column and the Total pieces
- * card (the list does not carry print methods or pieces), and the row's more
- * menu (edit, confirm and cancel are not built).
+ * <p>Left off until the server has what they need: on Quotations, the Date
+ * column and the time filter (the list does not carry the day a quote was
+ * sent), the Service column and the Total pieces card (the list does not carry
+ * print methods or pieces). The row's more menu holds only Confirm order, on a
+ * sent quotation; edit and cancel are not built. On Invoices, the time filter,
+ * view invoice and record payment (build step 3) and the more menu (open
+ * order, copy invoice link) are left off.
  *
  * <p>The two money cards add up the totals the server already worked out for
  * each quotation. Nothing is priced here.
@@ -60,6 +65,21 @@ const badgeOf: Record<string, { word: string; tone?: 'quiet' | 'solid' }> = {
   agreed: { word: 'Accepted' },
   converted: { word: 'Order confirmed', tone: 'solid' },
   cancelled: { word: 'Cancelled', tone: 'quiet' },
+}
+
+type Kind = 'quotes' | 'invoices'
+
+type Paying = 'all' | 'unpaid' | 'part_paid' | 'paid'
+
+const payings: { value: Paying; label: string }[] = [
+  { value: 'all', label: 'All Payments' },
+  { value: 'unpaid', label: 'Unpaid' },
+  { value: 'part_paid', label: 'Part paid' },
+  { value: 'paid', label: 'Paid' },
+]
+
+function invoicesWord(count: number): string {
+  return `${count} ${count === 1 ? 'invoice' : 'invoices'}`
 }
 
 type Narrow = 'all' | 'draft' | 'sent' | 'expired' | 'converted' | 'cancelled'
@@ -97,9 +117,14 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
   const [refused, setRefused] = useState<string | null>(null)
   const [looking, setLooking] = useState('')
   const [narrow, setNarrow] = useState<Narrow>('all')
+  const [kind, setKind] = useState<Kind>('quotes')
+  const [paying, setPaying] = useState<Paying>('all')
+  const [menuFor, setMenuFor] = useState<number | null>(null)
+  const [confirming, setConfirming] = useState<Order | null>(null)
 
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
+  const invoices = useQuery({ queryKey: ['invoices'], queryFn: () => data.invoices() })
 
   const phoneOf = useMemo(() => {
     const byId = new Map<number, Customer>()
@@ -143,15 +168,52 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
     })
   }, [all, looking, narrow, today])
 
+  const allInvoices = useMemo(() => invoices.data ?? [], [invoices.data])
+
+  const showingInvoices = useMemo(() => {
+    const wanted = looking.trim().toLowerCase()
+    return allInvoices.filter(invoice => {
+      if (paying !== 'all' && invoice.paymentState !== paying) {
+        return false
+      }
+      return wanted === ''
+        || [invoice.number, invoice.jobTitle, invoice.customerName ?? '']
+          .join(' ')
+          .toLowerCase()
+          .includes(wanted)
+    })
+  }, [allInvoices, looking, paying])
+
   const open = (order: Order) => goTo(`/orders/${order.id}`)
+
+  const isQuotes = kind === 'quotes'
+  const paidUp = allInvoices.filter(invoice => invoice.paymentState === 'paid')
+  const owing = allInvoices.filter(invoice => invoice.balanceSen > 0)
+  const sumOf = (list: Invoice[], amount: (invoice: Invoice) => number) =>
+    ringgit(list.reduce((sum, invoice) => sum + amount(invoice), 0))
 
   return (
     <>
       <PageHead
         title="Documents"
-        what="Quotations"
+        what="Quotations & Invoices"
         actions={
-          <Button
+          <>
+            <Segmented
+              label="Show"
+              choices={[
+                { value: 'quotes', label: 'Quotations', count: all.length },
+                { value: 'invoices', label: 'Invoices', count: allInvoices.length },
+              ]}
+              chosen={kind}
+              onChoose={chosen => {
+                setKind(chosen)
+                setNarrow('all')
+                setPaying('all')
+                setMenuFor(null)
+              }}
+            />
+            <Button
             disabled={startOrder.isPending}
             onClick={() => {
               setRefused(null)
@@ -160,7 +222,8 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
           >
             <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
             New Quote
-          </Button>
+            </Button>
+          </>
         }
       />
 
@@ -168,7 +231,35 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
 
       {orders.isError && <p className="refused" role="alert">{(orders.error as Error).message}</p>}
 
-      <StatCards
+      {!isQuotes && (
+        <StatCards
+          label="Totals"
+          columns={3}
+          stats={[
+            {
+              label: 'Total invoiced',
+              count: invoicesWord(allInvoices.length),
+              value: sumOf(allInvoices, invoice => invoice.grandTotalSen),
+              sub: 'All invoices',
+            },
+            {
+              label: 'Paid',
+              count: `${paidUp.length} paid`,
+              value: sumOf(allInvoices, invoice => invoice.paidSen),
+              sub: 'Money received, deposits included',
+            },
+            {
+              label: 'Unpaid',
+              count: `${owing.length} due`,
+              value: sumOf(owing, invoice => invoice.balanceSen),
+              sub: 'Still to collect',
+              due: true,
+            },
+          ]}
+        />
+      )}
+
+      {isQuotes && <StatCards
         label="Totals"
         columns={2}
         stats={[
@@ -180,7 +271,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
             sub: 'Sent, not confirmed yet',
           },
         ]}
-      />
+      />}
 
       <Sheet>
         <div className="filters">
@@ -190,19 +281,33 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
             onChange={setLooking}
             placeholder="Search by ID, customer name, or title..."
           />
-          <label className="sel">
-            <span className="sr">Quote status</span>
-            <select value={narrow} onChange={event => setNarrow(event.target.value as Narrow)}>
-              {narrowings.map(({ value, label }) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-            <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
-          </label>
+          {isQuotes ? (
+            <label className="sel">
+              <span className="sr">Quote status</span>
+              <select value={narrow} onChange={event => setNarrow(event.target.value as Narrow)}>
+                {narrowings.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
+            </label>
+          ) : (
+            <label className="sel">
+              <span className="sr">Payment</span>
+              <select value={paying} onChange={event => setPaying(event.target.value as Paying)}>
+                {payings.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
+            </label>
+          )}
         </div>
       </Sheet>
 
-      <section className="sheet" aria-label="Quotations">
+      {!isQuotes && <InvoiceList invoices={invoices} all={allInvoices} showing={showingInvoices} />}
+
+      {isQuotes && <section className="sheet" aria-label="Quotations">
         {orders.isPending && <EmptyState>Reading the quotations...</EmptyState>}
 
         {orders.data !== undefined && all.length === 0 && (
@@ -284,6 +389,46 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                                   <FileText size={18} strokeWidth={2} aria-hidden="true" />
                                 </a>
                               )}
+                              {/* The board's more menu. Only Confirm order is built, so it
+                                  shows only on a sent quote, expired ones too. */}
+                              {order.state === 'sent' ? (
+                                <span className="more">
+                                  <button
+                                    type="button"
+                                    className="ibtn"
+                                    aria-label={`More actions for ${order.number}: confirm order`}
+                                    aria-haspopup="menu"
+                                    aria-expanded={menuFor === order.id}
+                                    onClick={() => setMenuFor(menuFor === order.id ? null : order.id)}
+                                  >
+                                    <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
+                                  </button>
+                                  {menuFor === order.id && (
+                                    <div
+                                      className="umenu"
+                                      role="menu"
+                                      onKeyDown={event => {
+                                        if (event.key === 'Escape') {
+                                          setMenuFor(null)
+                                        }
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setMenuFor(null)
+                                          setConfirming(order)
+                                        }}
+                                      >
+                                        Confirm order
+                                      </button>
+                                    </div>
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="gap" aria-hidden="true" />
+                              )}
                             </>
                           )}
                         </div>
@@ -295,7 +440,114 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
             </table>
           </div>
         )}
-      </section>
+      </section>}
+
+      {confirming !== null && (
+        <ConfirmOrder
+          order={confirming}
+          today={today}
+          onClose={() => setConfirming(null)}
+          onConfirmed={() => setConfirming(null)}
+        />
+      )}
     </>
+  )
+}
+
+/** The Invoices side of Documents, laid out like canvas-F Orders.html. */
+function InvoiceList({
+  invoices,
+  all,
+  showing,
+}: {
+  invoices: { isPending: boolean; isError: boolean; error: Error | null; data?: Invoice[] }
+  all: Invoice[]
+  showing: Invoice[]
+}) {
+  return (
+    <section className="sheet" aria-label="Invoices">
+      {invoices.isError && <p className="refused" role="alert">{invoices.error?.message}</p>}
+
+      {invoices.isPending && <EmptyState>Reading the invoices...</EmptyState>}
+
+      {invoices.data !== undefined && all.length === 0 && (
+        <EmptyState>No invoices yet. Confirm an order to make one.</EmptyState>
+      )}
+
+      {all.length > 0 && showing.length === 0 && (
+        <EmptyState>No invoices found. Try another search, or set payment back to All Payments.</EmptyState>
+      )}
+
+      {showing.length > 0 && (
+        <div className="tbl">
+          <table className="docs inv">
+            <thead>
+              <tr>
+                <th scope="col">Doc ID</th>
+                <th scope="col">Date</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Service</th>
+                <th scope="col" className="num">Amount</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {showing.map(invoice => (
+                <tr key={invoice.id}>
+                  <td><span className="docid">{invoice.number}</span></td>
+                  <td>{formatCalendarDate(invoice.issuedOn)}</td>
+                  <td>
+                    {invoice.customerName === null
+                      ? <span className="muted">Not chosen yet</span>
+                      : <span className="cust">{invoice.customerName}</span>}
+                  </td>
+                  <td>
+                    <span className="svc">
+                      {invoice.services.length === 0
+                        ? <span className="muted">Not set</span>
+                        : <span className="pill">{invoice.services[0]}</span>}
+                      {invoice.services.length > 1 && (
+                        <span className="more-svc" title={invoice.services.slice(1).join(', ')}>
+                          +{invoice.services.length - 1}
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                  <td className="num amt">{ringgit(invoice.grandTotalSen)}</td>
+                  <td>
+                    {invoice.paymentState === 'paid' ? (
+                      <Badge tone="solid">
+                        <Check size={11} strokeWidth={3} aria-hidden="true" />
+                        Paid
+                      </Badge>
+                    ) : (
+                      <Badge>Due {ringgit(invoice.balanceSen)}</Badge>
+                    )}
+                  </td>
+                  <td>
+                    <div className="acts">
+                      {invoice.customerPhone === null ? (
+                        <span className="gap" aria-hidden="true" />
+                      ) : (
+                        <a
+                          className="ibtn"
+                          href={whatsApp(invoice.customerPhone)}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`WhatsApp ${invoice.customerName ?? invoice.number}`}
+                        >
+                          <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }

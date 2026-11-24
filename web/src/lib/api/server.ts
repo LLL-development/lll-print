@@ -1,11 +1,14 @@
 import { session } from '../session'
 import type {
   CatalogueOption,
+  Confirmed,
   CustomerQuotation,
   Customer,
+  Invoice,
   Order,
   Refusal,
   SignedIn,
+  ToConfirm,
   TypedOrder,
 } from '../types'
 
@@ -121,6 +124,15 @@ export const theServer = {
       method: 'POST',
       body: JSON.stringify({ validUntil }),
     })
+  },
+
+  /** Confirm order. The server takes the total from the quotation itself; none is sent. */
+  async confirmOrder(id: number, asked: ToConfirm): Promise<Confirmed> {
+    return ask<Confirmed>(`/quotations/${id}/confirm`, { method: 'POST', body: JSON.stringify(asked) })
+  },
+
+  async invoices(): Promise<Invoice[]> {
+    return ask<Invoice[]>('/invoices')
   },
 
   async customerQuotation(token: string): Promise<CustomerQuotation> {

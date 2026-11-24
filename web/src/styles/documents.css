@@ -201,3 +201,36 @@ table.docs {
   .docs td:nth-child(5) { grid-area: st; justify-self: end; }
   .docs td:nth-child(6) { grid-area: ac; }
 }
+
+/* ---- Invoices (canvas-F Orders.html, Invoices toggle) ---- */
+
+/* The invoice number does not open anything yet, so it is plain mono text. */
+.docs span.docid{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;color:#18181B}
+.docs .svc{display:flex;align-items:center;gap:6px}
+.docs .pill{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;background:#F0EFEA;border:1px solid #CFCDC5;border-radius:2px;white-space:nowrap}
+.docs .more-svc{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#3F3F46}
+
+/* The row's more menu opens under its button, using the account menu's look. */
+.acts .more{position:relative;display:inline-flex}
+.acts .more .umenu{min-width:180px}
+
+/* On a phone an invoice is a card too. Cells by column: 1 Doc ID, 2 Date,
+   3 Customer, 4 Service, 5 Amount, 6 Status, 7 Actions. */
+@media (max-width: 720px) {
+  .docs.inv tbody tr {
+    grid-template-areas:
+      'id st'
+      'dt dt'
+      'cu cu'
+      'sv sv'
+      'am ac';
+  }
+
+  .docs.inv td:nth-child(1) { grid-area: id; }
+  .docs.inv td:nth-child(2) { grid-area: dt; color: var(--ink-600); }
+  .docs.inv td:nth-child(3) { grid-area: cu; color: inherit; }
+  .docs.inv td:nth-child(4) { grid-area: sv; text-align: left; }
+  .docs.inv td:nth-child(5) { grid-area: am; text-align: left; justify-self: start; }
+  .docs.inv td:nth-child(6) { grid-area: st; justify-self: end; }
+  .docs.inv td:nth-child(7) { grid-area: ac; }
+}

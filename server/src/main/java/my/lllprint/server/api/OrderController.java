@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import my.lllprint.server.order.ConfirmOrderService;
 import my.lllprint.server.order.OrderService;
 import my.lllprint.server.order.TypedOrder;
 
@@ -37,10 +38,13 @@ public class OrderController {
 
 	private final OrderService orders;
 
+	private final ConfirmOrderService confirming;
+
 	private final CurrentAccount current;
 
-	public OrderController(OrderService orders, CurrentAccount current) {
+	public OrderController(OrderService orders, ConfirmOrderService confirming, CurrentAccount current) {
 		this.orders = orders;
+		this.confirming = confirming;
 		this.current = current;
 	}
 
@@ -83,6 +87,30 @@ public class OrderController {
 	@PostMapping("/{id}/send")
 	public OrderReply send(@PathVariable Long id, @Valid @RequestBody Send request) {
 		return OrderReply.of(orders.send(current.requireAdmin(), id, request.validUntil()));
+	}
+
+	/**
+	 * Confirm order: records the deposit and makes the job, its stages, the
+	 * invoice and the first payment in one go (BUILD_PLAN step 1).
+	 *
+	 * <p>Only a sent quotation, even one past its validity date. The request
+	 * carries no total; the invoice takes the quotation's own.
+	 */
+	@PostMapping("/{id}/confirm")
+	@ResponseStatus(HttpStatus.CREATED)
+	public ConfirmedReply confirm(@PathVariable Long id, @Valid @RequestBody Confirm request) {
+		return ConfirmedReply.of(confirming.confirm(current.requireAdmin(), id,
+				new ConfirmOrderService.ToConfirm(request.depositSen(), request.method(), request.paidOn(),
+						request.dueDate(), request.notes())));
+	}
+
+	/** The deposit in sen (0 is pay later), how it was paid, and when the job is due. */
+	public record Confirm(
+			@NotNull(message = "Type the deposit, or RM 0 to pay later.") Long depositSen,
+			@NotBlank(message = "Choose how the deposit was paid.") String method,
+			LocalDate paidOn,
+			@NotNull(message = "Choose the due date.") LocalDate dueDate,
+			@Size(max = 2000) String notes) {
 	}
 
 	/** All that is needed to start: what the order is called (FR-1.2). */

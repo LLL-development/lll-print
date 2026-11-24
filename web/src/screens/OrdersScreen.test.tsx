@@ -51,8 +51,7 @@ describe('documents', () => {
 
     await screen.findByText('Q-0001')
 
-    // Invoices, the sent date and the print method are not in the list yet.
-    expect(screen.queryByRole('button', { name: /Invoices/ })).not.toBeInTheDocument()
+    // The sent date and the print method are not in the quotation list yet.
     expect(screen.queryByRole('columnheader', { name: 'Date' })).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Service' })).not.toBeInTheDocument()
     expect(screen.queryByText('Total pieces')).not.toBeInTheDocument()
@@ -180,5 +179,81 @@ describe('documents', () => {
     await screen.findByText('Q-0001')
 
     expect(container.textContent).not.toMatch(/[–—]/)
+  })
+})
+
+describe('the invoices side', () => {
+  async function showInvoices() {
+    const shown = show()
+    await screen.findByText('Q-0001')
+    fireEvent.click(await screen.findByRole('button', { name: /^Invoices/ }))
+    await screen.findByText('INV-0004')
+    return shown
+  }
+
+  it('toggles from Quotations to Invoices, each with its count', async () => {
+    show()
+
+    await screen.findByText('Q-0001')
+    const toggle = within(screen.getByRole('group', { name: 'Show' }))
+    expect(toggle.getByRole('button', { name: /Quotations/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(await toggle.findByRole('button', { name: 'Invoices4' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('lists the invoices with date, service and what is still due', async () => {
+    await showInvoices()
+
+    expect(screen.getAllByRole('columnheader').map(cell => cell.textContent))
+      .toEqual(['Doc ID', 'Date', 'Customer', 'Service', 'Amount', 'Status', 'Actions'])
+
+    const rows = screen.getAllByRole('row')
+    expect(rows).toHaveLength(5)
+    expect(within(rows[1]).getByText('16 Nov 2026')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Paid')).toBeInTheDocument()
+    expect(within(rows[3]).getByText('Due RM 1,890.00')).toBeInTheDocument()
+    expect(within(rows[3]).getByText('+1')).toHaveAttribute('title', 'Sublimation')
+    expect(within(rows[4]).getByText('Due RM 1,225.00')).toBeInTheDocument()
+  })
+
+  it('adds up invoiced, paid and unpaid like the board', async () => {
+    await showInvoices()
+
+    const totals = within(screen.getByRole('list', { name: 'Totals' }))
+    const cardOf = (label: string) => within(totals.getByText(label).closest('li') as HTMLElement)
+    expect(cardOf('Total invoiced').getByText('RM 6,420.00')).toBeInTheDocument()
+    expect(cardOf('Paid').getByText('RM 3,305.00')).toBeInTheDocument()
+    expect(cardOf('Unpaid').getByText('RM 3,115.00')).toBeInTheDocument()
+    expect(cardOf('Unpaid').getByText('2 due')).toBeInTheDocument()
+  })
+
+  it('narrows by payment', async () => {
+    await showInvoices()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Payment' }), { target: { value: 'part_paid' } })
+
+    expect(screen.getByText('INV-0001')).toBeInTheDocument()
+    expect(screen.queryByText('INV-0004')).not.toBeInTheDocument()
+  })
+})
+
+describe('confirm order from the list', () => {
+  it('is in the more menu of a sent quote only', async () => {
+    show()
+
+    await screen.findByText('Q-0001')
+    const rows = screen.getAllByRole('row')
+    expect(within(rows[2]).queryByRole('button', { name: /More actions/ })).not.toBeInTheDocument()
+
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'More actions for Q-0001: confirm order' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Confirm order' }))
+
+    expect(screen.getByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
+  })
+
+  it('also opens on an expired quote', async () => {
+    show(new Date(2026, 10, 23))
+
+    await screen.findByText('Q-0001')
+    expect(screen.getByRole('button', { name: 'More actions for Q-0001: confirm order' })).toBeInTheDocument()
   })
 })

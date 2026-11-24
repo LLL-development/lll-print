@@ -1,8 +1,10 @@
 import type {
   CatalogueOption,
+  Confirmed,
   CustomerQuotation,
   Customer,
   GarmentGroup,
+  Invoice,
   Line,
   Order,
   SignedIn,
@@ -174,6 +176,17 @@ const aDraft: Order = {
 
 const orders = [theRealOrder, aDraft]
 
+/**
+ * The four invoices on canvas-F Orders.html, copied as they are. Paid and
+ * balance are literals from the board, not worked out here.
+ */
+const invoices: Invoice[] = [
+  { id: 4, number: 'INV-0004', issuedOn: '2026-11-16', quotationNumber: 'Q-0016', customerName: 'Pn. Rosnah', customerPhone: null, jobTitle: 'BAJU MAJLIS TAHUNAN KOPERASI', services: ['DTF'], grandTotalSen: 96000, paidSen: 96000, balanceSen: 0, paymentState: 'paid' },
+  { id: 3, number: 'INV-0003', issuedOn: '2026-11-04', quotationNumber: 'Q-0012', customerName: 'Coach Hafiz', customerPhone: null, jobTitle: 'JERSI FUTSAL MUSIM 2026', services: ['Sublimation'], grandTotalSen: 112000, paidSen: 112000, balanceSen: 0, paymentState: 'paid' },
+  { id: 2, number: 'INV-0002', issuedOn: '2026-11-03', quotationNumber: 'Q-0009', customerName: 'En. Faizal', customerPhone: null, jobTitle: 'BAJU KORPORAT ALAM JAYA', services: ['Embroidery', 'Sublimation'], grandTotalSen: 189000, paidSen: 0, balanceSen: 189000, paymentState: 'unpaid' },
+  { id: 1, number: 'INV-0001', issuedOn: '2026-10-27', quotationNumber: 'Q-0007', customerName: 'Pn. Aminah', customerPhone: null, jobTitle: 'JERSI HARI SUKAN SK BUKIT TUNGGAL', services: ['Sublimation'], grandTotalSen: 245000, paidSen: 122500, balanceSen: 122500, paymentState: 'part_paid' },
+]
+
 function onlyTheRealServerCanDoThis(): never {
   throw new RefusedByTheServer({
     refusal: 'sample_only',
@@ -227,6 +240,14 @@ export const sampleData = {
 
   async sendOrder(): Promise<Order> {
     return onlyTheRealServerCanDoThis()
+  },
+
+  async confirmOrder(): Promise<Confirmed> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async invoices(): Promise<Invoice[]> {
+    return invoices
   },
 
   async customerQuotation(token: string): Promise<CustomerQuotation> {
