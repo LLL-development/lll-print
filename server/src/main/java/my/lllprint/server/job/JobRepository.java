@@ -11,4 +11,10 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
 	List<Job> findByShopIdAndIdIn(Long shopId, List<Long> ids);
 
+	List<Job> findByShopIdOrderByIdDesc(Long shopId);
+
+	Optional<Job> findByIdAndShopId(Long id, Long shopId);
+
+	Optional<Job> findByPublicToken(String publicToken);
+
 }

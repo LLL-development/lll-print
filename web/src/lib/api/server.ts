@@ -4,7 +4,10 @@ import type {
   Confirmed,
   CustomerQuotation,
   Customer,
+  EditedJob,
+  HandOver,
   Invoice,
+  Job,
   Order,
   Refusal,
   SignedIn,
@@ -133,6 +136,46 @@ export const theServer = {
 
   async invoices(): Promise<Invoice[]> {
     return ask<Invoice[]>('/invoices')
+  },
+
+  async jobs(): Promise<Job[]> {
+    return ask<Job[]>('/jobs')
+  },
+
+  async job(id: number): Promise<Job> {
+    return ask<Job>(`/jobs/${id}`)
+  },
+
+  async editJob(id: number, edited: EditedJob): Promise<Job> {
+    return ask<Job>(`/jobs/${id}`, { method: 'PUT', body: JSON.stringify(edited) })
+  },
+
+  /** Start, finish or re-open one stage. The server checks it is allowed. */
+  async moveStage(id: number, stageId: number, move: 'start' | 'finish' | 'reopen'): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/stages/${stageId}/${move}`, { method: 'POST' })
+  },
+
+  async targetStage(id: number, stageId: number, targetDate: string | null): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/stages/${stageId}/target`, {
+      method: 'PUT',
+      body: JSON.stringify({ targetDate }),
+    })
+  },
+
+  async handOver(id: number, handOver: HandOver): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/hand-over`, { method: 'POST', body: JSON.stringify(handOver) })
+  },
+
+  async reopenHandOver(id: number): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/hand-over/reopen`, { method: 'POST' })
+  },
+
+  async restartJob(id: number): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/restart`, { method: 'POST' })
+  },
+
+  async cancelJob(id: number): Promise<Job> {
+    return ask<Job>(`/jobs/${id}/cancel`, { method: 'POST' })
   },
 
   async customerQuotation(token: string): Promise<CustomerQuotation> {

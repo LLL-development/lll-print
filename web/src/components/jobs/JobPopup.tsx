@@ -1,0 +1,318 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, RotateCcw, X, XCircle } from 'lucide-react'
+
+import { data } from '../../lib/api/source'
+import { formatCalendarDate } from '../../lib/dates'
+import {
+  buttonFor,
+  canHandOver,
+  daysToDue,
+  dueFlag,
+  stageDuration,
+  stageMoment,
+  stateOf,
+  totalDuration,
+} from '../../lib/jobs'
+import type { HandOver, Job, JobStage, SentWith } from '../../lib/types'
+import '../../styles/job-popup.css'
+
+/**
+ * The job popup, laid out like canvas-F JobJourney.html: every stage with its
+ * Start, Finish or Re-open button, who did it and when, its target date, and
+ * the hand over as the last step.
+ *
+ * <p>The buttons follow the server's rules so only the right one shows, and
+ * the server checks each press again.
+ */
+
+const SENT_WITH: SentWith[] = ['J&T Express', 'Lalamove', 'Bus', 'Other']
+
+/** "Q-0007 · Pn. Aminah · 60 pcs · Sublimation · Due 21 Nov 2026". */
+function subLine(job: Job): string[] {
+  return [
+    job.customerName ?? 'No customer',
+    `${job.pieces} pcs`,
+    ...(job.services.length === 0 ? [] : [job.services.join(', ')]),
+    `Due ${formatCalendarDate(job.dueDate)}`,
+  ]
+}
+
+export function JobPopup({
+  job,
+  today = new Date(),
+  onClose,
+  onEdit,
+}: {
+  job: Job
+  today?: Date
+  onClose: () => void
+  onEdit: () => void
+}) {
+  const titleId = useId()
+  const dialog = useRef<HTMLDivElement>(null)
+  const held = useQueryClient()
+  const [handing, setHanding] = useState(false)
+  const [how, setHow] = useState<'sent_out' | 'collected'>(job.handoverPlan === 'collect' ? 'collected' : 'sent_out')
+  const [via, setVia] = useState<SentWith>('J&T Express')
+  const [tracking, setTracking] = useState('')
+  const [refused, setRefused] = useState<string | null>(null)
+
+  useEffect(() => {
+    dialog.current?.focus()
+  }, [])
+
+  const afterServer = {
+    onSuccess: async (answer: Job) => {
+      setRefused(null)
+      held.setQueryData(['job', answer.id], answer)
+      await held.invalidateQueries({ queryKey: ['jobs'] })
+    },
+    onError: (notDone: Error) => setRefused(notDone.message),
+  }
+
+  const move = useMutation({
+    mutationFn: ({ stage, to }: { stage: JobStage; to: 'start' | 'finish' | 'reopen' }) =>
+      data.moveStage(job.id, stage.id, to),
+    ...afterServer,
+  })
+  const target = useMutation({
+    mutationFn: ({ stage, day }: { stage: JobStage; day: string | null }) => data.targetStage(job.id, stage.id, day),
+    ...afterServer,
+  })
+  const handOver = useMutation({
+    mutationFn: (asked: HandOver) => data.handOver(job.id, asked),
+    ...afterServer,
+    onSuccess: async (answer: Job) => {
+      setHanding(false)
+      await afterServer.onSuccess(answer)
+    },
+  })
+  const reopenHandOver = useMutation({ mutationFn: () => data.reopenHandOver(job.id), ...afterServer })
+  const restart = useMutation({ mutationFn: () => data.restartJob(job.id), ...afterServer })
+  const cancel = useMutation({ mutationFn: () => data.cancelJob(job.id), ...afterServer })
+
+  const busy = move.isPending || target.isPending || handOver.isPending || reopenHandOver.isPending
+    || restart.isPending || cancel.isPending
+  const flag = dueFlag(job, today)
+  const active = job.state === 'active'
+  const now = new Date()
+  const handedOver = job.handedOverAt !== null
+  const handReady = canHandOver(job)
+  const lastNumber = job.stages.length + 1
+
+  return (
+    <div className="nq jj">
+      <div
+        ref={dialog}
+        className="dlg"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            onClose()
+          }
+        }}
+      >
+        <div className="jh">
+          <div>
+            <h1 id={titleId}>{job.jobTitle}</h1>
+            <p className="sub">
+              <span className="mono">{job.number}</span> &middot; {subLine(job).join(' · ')}
+            </p>
+            <div className="row">
+              <span className="pill">{job.stageNow}</span>
+              {flag !== null && <span className={flag.late ? 'pill late' : 'pill'}>{flag.word}</span>}
+            </div>
+          </div>
+          <div className="jact">
+            {active && (
+              <button
+                type="button"
+                className="ib"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm('Put every stage back to waiting?')) {
+                    restart.mutate()
+                  }
+                }}
+              >
+                <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+                Restart
+              </button>
+            )}
+            {active && !handedOver && (
+              <button
+                type="button"
+                className="ib warn"
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(`Cancel job ${job.number}? It cannot be moved after this.`)) {
+                    cancel.mutate()
+                  }
+                }}
+              >
+                <XCircle size={15} strokeWidth={2} aria-hidden="true" />
+                Cancel job
+              </button>
+            )}
+            {active && (
+              <button type="button" className="ib sq" aria-label="Edit job" onClick={onEdit}>
+                <Pencil size={17} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+            <button type="button" className="ib sq" aria-label="Close" onClick={onClose}>
+              <X size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="db">
+          <div className="jbar">
+            <b>Production journey</b>
+            <span>Total: {totalDuration(job, now)}</span>
+          </div>
+
+          <div className="stages">
+            {job.stages.map(stage => {
+              const state = stateOf(stage)
+              const button = active ? buttonFor(job, stage) : 'locked'
+              const late = state !== 'done' && stage.targetDate !== null
+                && daysToDue({ ...job, dueDate: stage.targetDate }, today) < 0
+              const inputId = `${titleId}-t${stage.id}`
+              return (
+                <div key={stage.id} className={`stg ${state}`}>
+                  <div className="stop">
+                    <span className="num">{state === 'done' ? '✓' : stage.position}</span>
+                    <span className="sn">{stage.label}</span>
+                    {button === 'start' && (
+                      <button type="button" className="sbt go" disabled={busy} onClick={() => move.mutate({ stage, to: 'start' })}>
+                        Start
+                      </button>
+                    )}
+                    {button === 'finish' && (
+                      <button type="button" className="sbt go" disabled={busy} onClick={() => move.mutate({ stage, to: 'finish' })}>
+                        Finish
+                      </button>
+                    )}
+                    {button === 'reopen' && active && (
+                      <button type="button" className="sbt redo" disabled={busy} onClick={() => move.mutate({ stage, to: 'reopen' })}>
+                        Re-open
+                      </button>
+                    )}
+                    {button === 'locked' && state === 'wait' && (
+                      <button type="button" className="sbt" disabled>Start</button>
+                    )}
+                  </div>
+                  {stage.startedAt !== null && (
+                    <div className="smeta">
+                      <span>
+                        Started <b>{stageMoment(stage.startedAt)}</b>
+                        {stage.startedBy !== null && <span className="by">{stage.startedBy}</span>}
+                      </span>
+                      {stage.finishedAt !== null && (
+                        <span>
+                          Finished <b>{stageMoment(stage.finishedAt)}</b>
+                          {stage.finishedBy !== null && <span className="by">{stage.finishedBy}</span>}
+                        </span>
+                      )}
+                      <span className="dur">{stageDuration(stage, now)}</span>
+                    </div>
+                  )}
+                  <div className="tgt">
+                    <label htmlFor={inputId}>Target date</label>
+                    <input
+                      id={inputId}
+                      type="date"
+                      value={stage.targetDate ?? ''}
+                      disabled={!active || busy}
+                      onChange={event => target.mutate({ stage, day: event.target.value === '' ? null : event.target.value })}
+                    />
+                    {late && <span className="late">Late</span>}
+                  </div>
+                </div>
+              )
+            })}
+
+            {/* The last step is always the hand over. */}
+            <div className={`stg ${handedOver ? 'done' : 'wait'}`}>
+              <div className="stop">
+                <span className="num">{handedOver ? '✓' : lastNumber}</span>
+                <span className="sn">{handedOver ? job.stageNow : 'Sent out / Collected'}</span>
+                {active && handReady && !handing && (
+                  <button type="button" className="sbt go" disabled={busy} onClick={() => setHanding(true)}>
+                    Hand over
+                  </button>
+                )}
+                {active && handedOver && (
+                  <button type="button" className="sbt redo" disabled={busy} onClick={() => reopenHandOver.mutate()}>
+                    Re-open
+                  </button>
+                )}
+                {active && !handedOver && !handReady && (
+                  <button type="button" className="sbt" disabled>Start</button>
+                )}
+              </div>
+              {handing && (
+                <div className="hand">
+                  <div className="hopts" role="radiogroup" aria-label="How the order leaves">
+                    <button type="button" role="radio" aria-checked={how === 'sent_out'} onClick={() => setHow('sent_out')}>
+                      Sent out
+                    </button>
+                    <button type="button" role="radio" aria-checked={how === 'collected'} onClick={() => setHow('collected')}>
+                      Collected by customer
+                    </button>
+                  </div>
+                  {how === 'sent_out' && (
+                    <div className="hrow">
+                      <label className="hf">
+                        <span>Sent with</span>
+                        <select value={via} onChange={event => setVia(event.target.value as SentWith)}>
+                          {SENT_WITH.map(choice => <option key={choice}>{choice}</option>)}
+                        </select>
+                      </label>
+                      <label className="hf">
+                        <span>Tracking no. <small>(optional)</small></span>
+                        <input
+                          placeholder="e.g. JT0012345678"
+                          value={tracking}
+                          onChange={event => setTracking(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                  )}
+                  <div className="hbtns">
+                    <button type="button" className="sbt redo" onClick={() => setHanding(false)}>Cancel</button>
+                    <button
+                      type="button"
+                      className="sbt go"
+                      disabled={busy}
+                      onClick={() => handOver.mutate(how === 'collected'
+                        ? { how: 'collected' }
+                        : { how: 'sent_out', via, trackingNumber: tracking.trim() === '' ? null : tracking.trim() })}
+                    >
+                      Confirm
+                    </button>
+                  </div>
+                </div>
+              )}
+              {handedOver && job.handedOverAt !== null && (
+                <div className="smeta">
+                  <span>
+                    Done <b>{stageMoment(job.handedOverAt)}</b>
+                    {job.handedOverBy !== null && <span className="by">{job.handedOverBy}</span>}
+                  </span>
+                  {job.trackingNumber !== null && <span>Tracking no. <b>{job.trackingNumber}</b></span>}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {refused !== null && <p className="refused" role="alert">{refused}</p>}
+        </div>
+      </div>
+    </div>
+  )
+}

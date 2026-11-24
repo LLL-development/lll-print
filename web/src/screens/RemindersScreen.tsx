@@ -15,22 +15,23 @@ import { StatCards } from '../components/ui/StatCards'
 import { data } from '../lib/api/source'
 import { formatCalendarDate } from '../lib/dates'
 import { dismiss, showDismissed, useDismissed } from '../lib/dismissed'
+import { daysToDue, dueFlag, isLate, needsADeadlineReminder, whatsAppLink } from '../lib/jobs'
 import { daysLeft, needsChasing, quoteExpired } from '../lib/reminders'
-import type { Customer, Order } from '../lib/types'
+import type { Customer, Job, Order } from '../lib/types'
 import '../styles/reminders.css'
 
 /**
  * What needs chasing, laid out like canvas-F Cards.html.
  *
- * <p>Only quotes have a data source today, so the board's Job Deadlines and
- * Unpaid tabs and its Outstanding card stay off until print jobs and invoices
- * are built. Overdue Jobs stays at 0 in plain ink, as on the Dashboard.
+ * <p>Quotes sent and not answered, and jobs that are late, due today or due
+ * tomorrow. The board's Unpaid tab and its Outstanding card join with
+ * invoices' payments (build step 3).
  *
  * <p>Dismissing a card hides it until the page is loaded again. There is
  * nowhere on the server to remember a dismissal.
  */
 
-type Narrow = 'all' | 'quotes'
+type Narrow = 'all' | 'deadlines' | 'quotes'
 
 function days(count: number): string {
   return `${count} ${count === 1 ? 'day' : 'days'}`
@@ -51,15 +52,10 @@ function badgeOf(order: Order, today: Date): { word: string; late: boolean } {
   return { word: 'No reply', late: false }
 }
 
-/**
- * A Malaysian number as WhatsApp wants it: no spaces, no leading nought, the
- * country code in front. The shop's customers are all Malaysian.
- */
-function whatsApp(phone: string): string {
-  const digits = phone.replace(/\D/g, '')
-  const international = digits.startsWith('0') ? `60${digits.slice(1)}` : digits
-  return `https://wa.me/${international}`
-}
+/** One card: a quote to chase, or a job close to its due date. */
+type Card =
+  | { kind: 'quote'; key: string; due: string; order: Order }
+  | { kind: 'job'; key: string; due: string; job: Job }
 
 export default function RemindersScreen({ today = new Date() }: { today?: Date }) {
   const goTo = useNavigate()
@@ -68,6 +64,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
   const dismissed = useDismissed()
 
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
+  const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
 
   const phoneOf = useMemo(() => {
@@ -79,28 +76,33 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
       order.contactId === null ? null : byId.get(order.contactId)?.phone ?? null
   }, [customers.data])
 
-  const chasing = useMemo(
-    () =>
-      (orders.data ?? [])
-        .filter(order => needsChasing(order, today))
-        .filter(order => !dismissed.includes(order.id))
-        .slice()
-        .sort((a, b) => (a.dateWanted ?? '9999-99-99').localeCompare(b.dateWanted ?? '9999-99-99')),
-    [orders.data, today, dismissed],
-  )
+  const cards = useMemo(() => {
+    const quotes: Card[] = (orders.data ?? [])
+      .filter(order => needsChasing(order, today))
+      .map(order => ({ kind: 'quote', key: `q${order.id}`, due: order.dateWanted ?? '9999-99-99', order }))
+    const deadlines: Card[] = (jobs.data ?? [])
+      .filter(job => needsADeadlineReminder(job, today))
+      .map(job => ({ kind: 'job', key: `j${job.id}`, due: job.dueDate, job }))
+    return [...deadlines, ...quotes]
+      .filter(card => !dismissed.includes(card.key))
+      .sort((a, b) => a.due.localeCompare(b.due))
+  }, [orders.data, jobs.data, today, dismissed])
 
-  const quotes = chasing.filter(order => order.state === 'sent')
+  const quoteCards = cards.filter(card => card.kind === 'quote')
+  const deadlineCards = cards.filter(card => card.kind === 'job')
+  const overdueJobs = deadlineCards.filter(card => card.kind === 'job' && isLate(card.job, today)).length
 
   const showing = useMemo(() => {
     const wanted = looking.trim().toLowerCase()
-    return (narrow === 'quotes' ? quotes : chasing).filter(order => {
+    const list = narrow === 'quotes' ? quoteCards : narrow === 'deadlines' ? deadlineCards : cards
+    return list.filter(card => {
       if (wanted === '') return true
-      return [order.number, order.jobTitle, order.customerName ?? '']
-        .join(' ')
-        .toLowerCase()
-        .includes(wanted)
+      const words = card.kind === 'quote'
+        ? [card.order.number, card.order.jobTitle, card.order.customerName ?? '']
+        : [card.job.number, card.job.jobTitle, card.job.customerName ?? '']
+      return words.join(' ').toLowerCase().includes(wanted)
     })
-  }, [chasing, quotes, narrow, looking])
+  }, [cards, quoteCards, deadlineCards, narrow, looking])
 
   return (
     <>
@@ -111,10 +113,9 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
       <StatCards
         columns={3}
         stats={[
-          { label: 'Total Alerts', value: String(chasing.length), sub: 'Need a follow-up' },
-          // Print jobs are not built yet; this fills in when they are.
-          { label: 'Overdue Jobs', value: '0', sub: 'Past the due date' },
-          { label: 'Pending Feedback', value: String(quotes.length), sub: 'Quotes sent, no answer' },
+          { label: 'Total Alerts', value: String(cards.length), sub: 'Need a follow-up' },
+          { label: 'Overdue Jobs', value: String(overdueJobs), sub: 'Past the due date', due: overdueJobs > 0 },
+          { label: 'Pending Feedback', value: String(quoteCards.length), sub: 'Quotes sent, no answer' },
         ]}
       />
 
@@ -122,8 +123,9 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
         <Segmented
           label="Narrow the list"
           choices={[
-            { value: 'all', label: `All Reminders (${chasing.length})` },
-            { value: 'quotes', label: `Quote Follow-ups (${quotes.length})` },
+            { value: 'all', label: `All Reminders (${cards.length})` },
+            { value: 'deadlines', label: `Job Deadlines (${deadlineCards.length})` },
+            { value: 'quotes', label: `Quote Follow-ups (${quoteCards.length})` },
           ]}
           chosen={narrow}
           onChoose={setNarrow}
@@ -149,56 +151,133 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
         </Sheet>
       ) : (
         <ul className="cards">
-          {showing.map(order => {
-            const badge = badgeOf(order, today)
-            const left = daysLeft(order, today)
-            const phone = phoneOf(order)
-            return (
-              <li key={order.id} className="rcard">
-                <div className="rtop">
-                  <Badge tone={badge.late ? 'due' : undefined}>{badge.word}</Badge>
-                  <Button
-                    variant="text"
-                    aria-label={`Dismiss ${order.number}`}
-                    onClick={() => dismiss(order.id)}
-                  >
-                    Dismiss
-                  </Button>
-                </div>
-
-                <h2 className="rname">{order.jobTitle}</h2>
-                <p className="rmeta">
-                  <span className="mono">{order.number}</span> &middot;{' '}
-                  <b>{order.customerName ?? 'No customer yet'}</b>
-                </p>
-
-                <dl className="rbox">
-                  <div className="rline">
-                    <dt>Current stage</dt>
-                    <dd>{order.state === 'sent' ? 'Quote sent' : 'Draft'}</dd>
-                  </div>
-                  <div className="rline">
-                    <dt>Due date</dt>
-                    <dd className={left !== null && left <= 0 ? 'due' : undefined}>
-                      {order.dateWanted === null ? 'No date' : formatCalendarDate(order.dateWanted)}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="ract">
-                  {phone !== null && (
-                    <a className="sbtn" href={whatsApp(phone)} target="_blank" rel="noreferrer">
-                      <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
-                      WhatsApp
-                    </a>
-                  )}
-                  <Button onClick={() => goTo(`/orders/${order.id}`)}>Open order</Button>
-                </div>
-              </li>
-            )
-          })}
+          {showing.map(card => (card.kind === 'quote'
+            ? (
+                <QuoteCard
+                  key={card.key}
+                  order={card.order}
+                  today={today}
+                  phone={phoneOf(card.order)}
+                  onOpen={() => goTo(`/orders/${card.order.id}`)}
+                  onDismiss={() => dismiss(card.key)}
+                />
+              )
+            : (
+                <JobCard
+                  key={card.key}
+                  job={card.job}
+                  today={today}
+                  onOpen={() => goTo(`/jobs/${card.job.id}`)}
+                  onDismiss={() => dismiss(card.key)}
+                />
+              )))}
         </ul>
       )}
     </>
+  )
+}
+
+function QuoteCard({
+  order,
+  today,
+  phone,
+  onOpen,
+  onDismiss,
+}: {
+  order: Order
+  today: Date
+  phone: string | null
+  onOpen: () => void
+  onDismiss: () => void
+}) {
+  const badge = badgeOf(order, today)
+  const left = daysLeft(order, today)
+  return (
+    <li className="rcard">
+      <div className="rtop">
+        <Badge tone={badge.late ? 'due' : undefined}>{badge.word}</Badge>
+        <Button variant="text" aria-label={`Dismiss ${order.number}`} onClick={onDismiss}>Dismiss</Button>
+      </div>
+
+      <h2 className="rname">{order.jobTitle}</h2>
+      <p className="rmeta">
+        <span className="mono">{order.number}</span> &middot;{' '}
+        <b>{order.customerName ?? 'No customer yet'}</b>
+      </p>
+
+      <dl className="rbox">
+        <div className="rline">
+          <dt>Current stage</dt>
+          <dd>{order.state === 'sent' ? 'Quote sent' : 'Draft'}</dd>
+        </div>
+        <div className="rline">
+          <dt>Due date</dt>
+          <dd className={left !== null && left <= 0 ? 'due' : undefined}>
+            {order.dateWanted === null ? 'No date' : formatCalendarDate(order.dateWanted)}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="ract">
+        {phone !== null && (
+          <a className="sbtn" href={whatsAppLink(phone)} target="_blank" rel="noreferrer">
+            <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
+            WhatsApp
+          </a>
+        )}
+        <Button onClick={onOpen}>Open order</Button>
+      </div>
+    </li>
+  )
+}
+
+function JobCard({
+  job,
+  today,
+  onOpen,
+  onDismiss,
+}: {
+  job: Job
+  today: Date
+  onOpen: () => void
+  onDismiss: () => void
+}) {
+  const flag = dueFlag(job, today)
+  const late = isLate(job, today)
+  // On the board, due today is magenta on Reminders too: it must go out today.
+  const urgent = daysToDue(job, today) <= 0
+  return (
+    <li className={late ? 'rcard late' : 'rcard'}>
+      <div className="rtop">
+        <Badge tone={urgent ? 'due' : undefined}>{flag?.word ?? 'Due soon'}</Badge>
+        <Button variant="text" aria-label={`Dismiss ${job.number}`} onClick={onDismiss}>Dismiss</Button>
+      </div>
+
+      <h2 className="rname">{job.jobTitle}</h2>
+      <p className="rmeta">
+        <span className="mono">{job.number}</span> &middot; <b>{job.customerName ?? 'No customer'}</b>
+      </p>
+
+      <dl className="rbox">
+        <div className="rline">
+          <dt>Current stage</dt>
+          <dd>{job.stageNow}</dd>
+        </div>
+        <div className="rline">
+          <dt>Due date</dt>
+          <dd className={urgent ? 'due' : undefined}>{formatCalendarDate(job.dueDate)}</dd>
+        </div>
+      </dl>
+
+      <div className="ract">
+        {job.customerPhone !== null && (
+          <a className="sbtn" href={whatsAppLink(job.customerPhone)} target="_blank" rel="noreferrer">
+            <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
+            WhatsApp
+          </a>
+        )}
+        <Button onClick={onOpen}>Open job</Button>
+      </div>
+    </li>
   )
 }

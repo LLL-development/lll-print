@@ -5,12 +5,16 @@ import type {
   Customer,
   GarmentGroup,
   Invoice,
+  Job,
+  JobRow,
+  JobStage,
   Line,
   Order,
   SignedIn,
 } from '../types'
 import { RefusedByTheServer } from './server'
 import { quoteExpired } from '../reminders'
+import { shopDayPlus } from '../deposit'
 
 /**
  * Sample data, for the published site where there is no server.
@@ -206,6 +210,113 @@ const invoices: Invoice[] = [
   { id: 1, number: 'INV-0001', issuedOn: '2026-10-27', quotationNumber: 'Q-0007', customerName: 'Pn. Aminah', customerPhone: null, jobTitle: 'JERSI HARI SUKAN SK BUKIT TUNGGAL', services: ['Sublimation'], grandTotalSen: 245000, paidSen: 122500, balanceSen: 122500, paymentState: 'part_paid' },
 ]
 
+/**
+ * The four jobs on canvas-F Jobs.html and JobJourney.html (Q-0007, Q-0009,
+ * Q-0016, Q-0012), behind the four sample invoices. The board's "today" is
+ * 23 Nov 2026; here the dates are counted from the real today, so Q-0007 is
+ * always 2 days late, Q-0009 due today and Q-0016 due tomorrow.
+ */
+function dayFromToday(days: number): string {
+  return shopDayPlus(new Date(), days)
+}
+
+/** A moment in the shop's day: `days` from today at the given time. */
+function momentFromToday(days: number, time: string): string {
+  return new Date(`${dayFromToday(days)}T${time}:00+08:00`).toISOString()
+}
+
+function stage(
+  id: number,
+  position: number,
+  label: string,
+  target: number,
+  started: [number, string] | null,
+  finished: [number, string] | null,
+): JobStage {
+  return {
+    id,
+    position,
+    label,
+    targetDate: dayFromToday(target),
+    startedAt: started === null ? null : momentFromToday(...started),
+    startedBy: started === null ? null : 'Muflih',
+    finishedAt: finished === null ? null : momentFromToday(...finished),
+    finishedBy: finished === null ? null : 'Muflih',
+  }
+}
+
+function row(variant: string, size: string, quantity: number, name: string | null = null, number: string | null = null): JobRow {
+  return { variant, size, quantity, name, number }
+}
+
+const jobs: Job[] = [
+  {
+    id: 7, number: 'Q-0007', jobTitle: 'JERSI HARI SUKAN SK BUKIT TUNGGAL', customerName: 'Pn. Aminah',
+    customerPhone: '0123000007', dueDate: dayFromToday(-2), notes: 'Name on back, 8 cm high', state: 'active',
+    group: 'production', stageNow: 'Sewing', services: ['Sublimation'], pieces: 60, orderPieces: 60,
+    handoverPlan: 'collect', handedOverHow: null, handedOverVia: null, trackingNumber: null, handedOverAt: null,
+    handedOverBy: null, confirmedAt: momentFromToday(-27, '10:00'), publicToken: 'sample-track-q0007',
+    stages: [
+      stage(71, 1, 'Printing', -3, [-3, '09:10'], [-3, '16:30']),
+      stage(72, 2, 'Sewing', -2, [-2, '10:00'], null),
+      stage(73, 3, 'Packing', -2, null, null),
+    ],
+    rows: [
+      row('Roundneck Short Sleeve', 'S', 1, 'AIMAN', '7'),
+      row('Roundneck Short Sleeve', 'S', 1, 'HAZIQ', '11'),
+      row('Roundneck Short Sleeve', 'M', 1, 'DANIAL', '3'),
+      row('Roundneck Short Sleeve', 'XL', 1, 'CIKGU ROSLI', '1'),
+      row('Roundneck Short Sleeve', 'M', 56),
+    ],
+    rowsTyped: true, version: 3,
+  },
+  {
+    id: 9, number: 'Q-0009', jobTitle: 'BAJU KORPORAT ALAM JAYA', customerName: 'En. Faizal',
+    customerPhone: '0123000009', dueDate: dayFromToday(0), notes: null, state: 'active',
+    group: 'ready', stageNow: 'Ready for collection', services: ['Embroidery', 'Sublimation'], pieces: 35,
+    orderPieces: 35, handoverPlan: 'collect', handedOverHow: null, handedOverVia: null, trackingNumber: null,
+    handedOverAt: null, handedOverBy: null, confirmedAt: momentFromToday(-20, '11:30'),
+    publicToken: 'sample-track-q0009',
+    stages: [
+      stage(91, 1, 'Embroidery', -4, [-5, '09:00'], [-4, '17:00']),
+      stage(92, 2, 'Printing', -2, [-3, '09:30'], [-2, '15:00']),
+      stage(93, 3, 'Packing', -1, [-1, '10:00'], [-1, '11:15']),
+    ],
+    rows: [row('Polo Short Sleeve', 'M', 15), row('Polo Short Sleeve', 'L', 20)],
+    rowsTyped: false, version: 6,
+  },
+  {
+    id: 16, number: 'Q-0016', jobTitle: 'BAJU MAJLIS TAHUNAN KOPERASI', customerName: 'Pn. Rosnah',
+    customerPhone: '0123000016', dueDate: dayFromToday(1), notes: null, state: 'active',
+    group: 'ready', stageNow: 'Ready to go out', services: ['DTF'], pieces: 80, orderPieces: 80,
+    handoverPlan: 'jt_express', handedOverHow: null, handedOverVia: null, trackingNumber: null,
+    handedOverAt: null, handedOverBy: null, confirmedAt: momentFromToday(-7, '14:00'),
+    publicToken: 'sample-track-q0016',
+    stages: [
+      stage(161, 1, 'Printing', -2, [-3, '09:00'], [-2, '12:40']),
+      stage(162, 2, 'Pressing', -1, [-2, '14:00'], [-1, '10:20']),
+      stage(163, 3, 'Packing', 0, [0, '09:00'], [0, '10:05']),
+    ],
+    rows: [row('Roundneck Short Sleeve', 'M', 30), row('Roundneck Short Sleeve', 'L', 30), row('Roundneck Short Sleeve', 'XL', 20)],
+    rowsTyped: false, version: 6,
+  },
+  {
+    id: 12, number: 'Q-0012', jobTitle: 'JERSI FUTSAL MUSIM 2026', customerName: 'Coach Hafiz',
+    customerPhone: '0123000012', dueDate: dayFromToday(-13), notes: null, state: 'active',
+    group: 'completed', stageNow: 'Collected', services: ['Sublimation'], pieces: 18, orderPieces: 18,
+    handoverPlan: 'collect', handedOverHow: 'collected', handedOverVia: null, trackingNumber: null,
+    handedOverAt: momentFromToday(0, '11:00'), handedOverBy: 'Muflih', confirmedAt: momentFromToday(-20, '09:00'),
+    publicToken: 'sample-track-q0012',
+    stages: [
+      stage(121, 1, 'Printing', -16, [-17, '09:00'], [-16, '16:00']),
+      stage(122, 2, 'Sewing', -14, [-15, '09:00'], [-14, '17:00']),
+      stage(123, 3, 'Packing', -13, [-13, '09:00'], [-13, '10:00']),
+    ],
+    rows: [row('Roundneck Short Sleeve', 'M', 9), row('Roundneck Short Sleeve', 'L', 9)],
+    rowsTyped: false, version: 8,
+  },
+]
+
 function onlyTheRealServerCanDoThis(): never {
   throw new RefusedByTheServer({
     refusal: 'sample_only',
@@ -269,6 +380,46 @@ export const sampleData = {
 
   async invoices(): Promise<Invoice[]> {
     return invoices
+  },
+
+  async jobs(): Promise<Job[]> {
+    return jobs
+  },
+
+  async job(id: number): Promise<Job> {
+    const found = jobs.find(job => job.id === id)
+    if (found === undefined) {
+      throw new RefusedByTheServer({ refusal: 'not_found', message: 'No such job.', fields: {} })
+    }
+    return found
+  },
+
+  async editJob(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async moveStage(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async targetStage(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async handOver(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async reopenHandOver(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async restartJob(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
+  },
+
+  async cancelJob(): Promise<Job> {
+    return onlyTheRealServerCanDoThis()
   },
 
   async customerQuotation(token: string): Promise<CustomerQuotation> {

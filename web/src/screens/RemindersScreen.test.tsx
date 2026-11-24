@@ -66,9 +66,10 @@ describe('reminders', () => {
 
     expect(screen.getByRole('button', { name: 'All Reminders (1)' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quote Follow-ups (1)' })).toBeInTheDocument()
+    // On 4 November no sample job is close to its due date yet.
+    expect(screen.getByRole('button', { name: 'Job Deadlines (0)' })).toBeInTheDocument()
 
-    // These need print jobs and invoices, which are not built yet.
-    expect(screen.queryByText(/Job Deadlines/)).not.toBeInTheDocument()
+    // These need payments on invoices, which come with build step 3.
     expect(screen.queryByText(/Unpaid/)).not.toBeInTheDocument()
     expect(screen.queryByText('Outstanding')).not.toBeInTheDocument()
   })
@@ -101,7 +102,7 @@ describe('reminders', () => {
     expect(screen.getByText('Baju Sukan Tahunan')).toBeInTheDocument()
   })
 
-  it('lowers the menu badge on Dismiss and hides it at 0', async () => {
+  it('lowers the menu badge on Dismiss', async () => {
     const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const account = { id: 1, name: 'Muflih', username: 'muflih', role: 'admin', admin: true, grants: [] }
     render(
@@ -114,13 +115,15 @@ describe('reminders', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByLabelText('1 to chase')).toHaveTextContent('1')
+    // The menu counts with the real today, so the sample jobs near their due
+    // dates (3 of them) count as well as the quote.
+    expect(await screen.findByLabelText('4 to chase')).toHaveTextContent('4')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Dismiss Q-0001' }))
-    expect(screen.queryByLabelText(/to chase/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('3 to chase')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show dismissed' }))
-    expect(screen.getByLabelText('1 to chase')).toBeInTheDocument()
+    expect(screen.getByLabelText('4 to chase')).toBeInTheDocument()
   })
 
   it('offers WhatsApp to the number on file, in the form WhatsApp wants', async () => {

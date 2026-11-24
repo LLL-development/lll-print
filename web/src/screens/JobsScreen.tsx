@@ -1,0 +1,308 @@
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import { ChevronDown, Clock, MessageCircle, MoreVertical, Package, Pencil } from 'lucide-react'
+
+import { EditJob } from '../components/jobs/EditJob'
+import { JobPopup } from '../components/jobs/JobPopup'
+import { PageHead } from '../components/ui/PageHead'
+import { Sheet } from '../components/ui/Sheet'
+import { StatCards } from '../components/ui/StatCards'
+import { data } from '../lib/api/source'
+import { formatCalendarDate } from '../lib/dates'
+import { dueFlag, isLate, jobCounts, whatsAppLink } from '../lib/jobs'
+import type { Job, JobGroup } from '../lib/types'
+import '../styles/jobs.css'
+
+/**
+ * Print Jobs, laid out like canvas-F Jobs.html.
+ *
+ * <p>A job is here once its order is confirmed. Pressing its title opens the
+ * job popup with the stages; the pencil opens Edit job.
+ *
+ * <p>Not here yet, as on the board: the job sheet and artwork buttons and
+ * Assign staff (build step 4), and Copy tracking link (step 3).
+ */
+
+type Chip = 'all' | JobGroup
+
+const chips: { value: Chip; label: string }[] = [
+  { value: 'all', label: 'All Jobs' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'production', label: 'In production' },
+  { value: 'ready', label: 'Ready' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
+
+type Sort = 'newest' | 'due'
+
+export default function JobsScreen({
+  today = new Date(),
+  openId = null,
+}: {
+  today?: Date
+  openId?: number | null
+}) {
+  const goTo = useNavigate()
+  const held = useQueryClient()
+  const [chip, setChip] = useState<Chip>('all')
+  const [looking, setLooking] = useState('')
+  const [service, setService] = useState('all')
+  const [customer, setCustomer] = useState('all')
+  const [lateOnly, setLateOnly] = useState(false)
+  const [sort, setSort] = useState<Sort>('newest')
+  const [menuFor, setMenuFor] = useState<number | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+
+  const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
+  const all = useMemo(() => jobs.data ?? [], [jobs.data])
+
+  const cancel = useMutation({
+    mutationFn: (id: number) => data.cancelJob(id),
+    onSuccess: async () => {
+      setRefused(null)
+      await held.invalidateQueries({ queryKey: ['jobs'] })
+    },
+    onError: (notDone: Error) => setRefused(notDone.message),
+  })
+
+  const services = useMemo(() => [...new Set(all.flatMap(job => job.services))].sort(), [all])
+  const customers = useMemo(
+    () => [...new Set(all.map(job => job.customerName).filter((name): name is string => name !== null))].sort(),
+    [all],
+  )
+
+  const showing = useMemo(() => {
+    const wanted = looking.trim().toLowerCase()
+    const found = all.filter(job => {
+      if (chip !== 'all' && job.group !== chip) return false
+      if (service !== 'all' && !job.services.includes(service)) return false
+      if (customer !== 'all' && job.customerName !== customer) return false
+      if (lateOnly && !isLate(job, today)) return false
+      return wanted === ''
+        || [job.number, job.jobTitle, job.customerName ?? ''].join(' ').toLowerCase().includes(wanted)
+    })
+    return sort === 'due'
+      ? found.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      : found.slice().sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))
+  }, [all, chip, service, customer, lateOnly, looking, sort, today])
+
+  const counts = jobCounts(all, today)
+  const opened = openId === null ? undefined : all.find(job => job.id === openId)
+  const edited = editing === null ? undefined : all.find(job => job.id === editing)
+
+  return (
+    <div className="pj">
+      <PageHead title="Print Jobs" what="Track production progress and print schedules" />
+
+      <StatCards
+        stats={[
+          { label: 'Overdue', value: String(counts.overdue), sub: 'Past wanted date', due: counts.overdue > 0 },
+          { label: 'Due today', value: String(counts.today), sub: 'Must go out today' },
+          { label: 'This week', value: String(counts.week), sub: 'Due in the next 7 days' },
+          { label: 'On track', value: String(counts.onTrack), sub: 'Active, not late' },
+        ]}
+      />
+
+      <Sheet>
+        <div className="filters" aria-label="Find a job" role="search">
+          <label className="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#55555C" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+            <span className="sr">Search jobs</span>
+            <input
+              type="search"
+              value={looking}
+              onChange={event => setLooking(event.target.value)}
+              placeholder="Search Job ID, Customer, or Title..."
+            />
+          </label>
+          <label className="sel">
+            <span className="sr">Type</span>
+            <select value={service} onChange={event => setService(event.target.value)}>
+              <option value="all">Any Type</option>
+              {services.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+            <ChevronDown size={14} strokeWidth={2.2} color="#18181B" aria-hidden="true" />
+          </label>
+          <label className="sel">
+            <span className="sr">Customer</span>
+            <select value={customer} onChange={event => setCustomer(event.target.value)}>
+              <option value="all">All Customers</option>
+              {customers.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+            <ChevronDown size={14} strokeWidth={2.2} color="#18181B" aria-hidden="true" />
+          </label>
+          <button type="button" className="tog" aria-pressed={lateOnly} onClick={() => setLateOnly(on => !on)}>
+            <i aria-hidden="true" />
+            Overdue
+          </button>
+        </div>
+      </Sheet>
+
+      <div className="chipbar">
+        <div className="chips" role="group" aria-label="Narrow by stage">
+          <span className="units">
+            <Package size={14} strokeWidth={2} aria-hidden="true" />
+            {counts.units} Units
+          </span>
+          {chips.map(one => (
+            <button
+              key={one.value}
+              type="button"
+              className="chip"
+              aria-pressed={chip === one.value}
+              onClick={() => setChip(one.value)}
+            >
+              {one.label}
+              <span className="c">{one.value === 'all' ? all.length : all.filter(job => job.group === one.value).length}</span>
+            </button>
+          ))}
+        </div>
+        <label className="sel">
+          <span className="sr">Sort</span>
+          <select value={sort} onChange={event => setSort(event.target.value as Sort)}>
+            <option value="newest">Newest First</option>
+            <option value="due">Due Date</option>
+          </select>
+          <ChevronDown size={14} strokeWidth={2.2} color="#18181B" aria-hidden="true" />
+        </label>
+      </div>
+
+      {refused !== null && <p className="refused" role="alert">{refused}</p>}
+      {jobs.isError && <p className="refused" role="alert">{(jobs.error as Error).message}</p>}
+
+      {showing.length === 0 ? (
+        <div className="empty">
+          <h2>No print jobs here</h2>
+          <p>Try another search or filter. A job appears here once an order is confirmed.</p>
+        </div>
+      ) : (
+        <ul className="jobs" aria-label="Jobs">
+          {showing.map(job => (
+            <JobCard
+              key={job.id}
+              job={job}
+              today={today}
+              menuOpen={menuFor === job.id}
+              onMenu={() => setMenuFor(open => (open === job.id ? null : job.id))}
+              onOpen={() => goTo(`/jobs/${job.id}`)}
+              onEdit={() => setEditing(job.id)}
+              onCancel={() => {
+                setMenuFor(null)
+                if (window.confirm(`Cancel job ${job.number}? It cannot be moved after this.`)) {
+                  cancel.mutate(job.id)
+                }
+              }}
+            />
+          ))}
+        </ul>
+      )}
+
+      {opened !== undefined && edited === undefined && (
+        <JobPopup
+          job={opened}
+          today={today}
+          onClose={() => goTo('/jobs')}
+          onEdit={() => setEditing(opened.id)}
+        />
+      )}
+      {edited !== undefined && <EditJob job={edited} onClose={() => setEditing(null)} />}
+    </div>
+  )
+}
+
+function JobCard({
+  job,
+  today,
+  menuOpen,
+  onMenu,
+  onOpen,
+  onEdit,
+  onCancel,
+}: {
+  job: Job
+  today: Date
+  menuOpen: boolean
+  onMenu: () => void
+  onOpen: () => void
+  onEdit: () => void
+  onCancel: () => void
+}) {
+  const late = isLate(job, today)
+  const done = job.group === 'completed' || job.group === 'cancelled'
+  const flag = dueFlag(job, today)
+  const [first, ...more] = job.services
+  const canCancel = job.state === 'active' && job.handedOverAt === null
+
+  return (
+    <li className={late ? 'job late' : done ? 'job done' : 'job'}>
+      <div className="jmain">
+        <div className="jtop">
+          <span className={done ? 'badge quiet' : job.group === 'ready' ? 'badge solid' : 'badge'}>{job.stageNow}</span>
+          <span className="jid">{job.number}</span>
+          <span className={late ? 'dpill due' : 'dpill'}>
+            <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
+            {formatCalendarDate(job.dueDate)}
+          </span>
+          {flag !== null && (
+            <span className={flag.late ? 'badge due' : 'badge quiet'}>
+              {flag.word}
+            </span>
+          )}
+        </div>
+        <h2 className="jt"><button type="button" onClick={onOpen}>{job.jobTitle}</button></h2>
+        <div className="jmeta">
+          <b>{job.customerName ?? 'No customer'}</b>
+          <span className="u">
+            <Package size={14} strokeWidth={2} aria-hidden="true" />
+            {job.pieces} pcs
+          </span>
+          {first !== undefined && (
+            <span className="svc">
+              <span className="pill">{first}</span>
+              {more.length > 0 && <span className="more-svc" title={more.join(', ')}>+{more.length}</span>}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="acts">
+        {job.customerPhone !== null && (
+          <a
+            className="ibtn"
+            href={whatsAppLink(job.customerPhone)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`WhatsApp ${job.customerName ?? job.number}`}
+          >
+            <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
+          </a>
+        )}
+        {job.state === 'active' && (
+          <button type="button" className="ibtn" aria-label={`Edit job ${job.number}`} onClick={onEdit}>
+            <Pencil size={18} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
+        {canCancel && (
+          <span className="mwrap">
+            <button
+              type="button"
+              className="ibtn"
+              aria-label={`More actions for ${job.number}`}
+              aria-expanded={menuOpen}
+              onClick={onMenu}
+            >
+              <MoreVertical size={18} strokeWidth={2} aria-hidden="true" />
+            </button>
+            {menuOpen && (
+              <div className="mmenu" role="menu" aria-label="Job actions">
+                <button type="button" role="menuitem" className="warn" onClick={onCancel}>Cancel job</button>
+              </div>
+            )}
+          </span>
+        )}
+      </div>
+    </li>
+  )
+}

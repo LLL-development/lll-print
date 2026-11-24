@@ -8,8 +8,10 @@ import OverviewScreen from './OverviewScreen'
 /**
  * The dashboard, laid out like canvas-F OverviewE.html.
  *
- * <p>Most of this page stays at zero until print jobs are built. It must not
- * show "not built yet" placeholders or sections the board does not have.
+ * <p>The job numbers and Today's production come from the sample jobs, whose
+ * dates are counted from the real today: Q-0007 is 2 days late, Q-0009 due
+ * today, Q-0016 due tomorrow, and Q-0012 was collected today. It must not show
+ * "not built yet" placeholders or sections the board does not have.
  */
 function show() {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -31,9 +33,9 @@ describe('the dashboard', () => {
     for (const label of ['Overdue jobs', 'Waiting on customer', 'In production', 'Completed', 'Today’s production']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
+    expect(screen.getByRole('link', { name: 'All print jobs' })).toHaveAttribute('href', '/jobs')
 
-    // "All print jobs" waits until Print Jobs exists.
-    for (const gone of ['Tasks', 'Orders started', 'Drafts', 'All print jobs']) {
+    for (const gone of ['Tasks', 'Orders started', 'Drafts']) {
       expect(screen.queryByText(gone)).not.toBeInTheDocument()
     }
     expect(screen.queryByText(/stock/i)).not.toBeInTheDocument()
@@ -51,14 +53,27 @@ describe('the dashboard', () => {
     })
   })
 
-  it('shows the empty agenda as one line instead of a "not built yet" placeholder', async () => {
+  it('lists the open jobs by due date, then those handed over today', async () => {
     show()
 
-    await screen.findByText('Store Overview')
+    await screen.findByText('Q-0007')
 
-    expect(screen.getByText('Nothing scheduled today.')).toBeInTheDocument()
+    const numbers = screen.getAllByText(/^Q-00\d\d$/).map(cell => cell.textContent)
+    expect(numbers).toEqual(['Q-0007', 'Q-0009', 'Q-0016', 'Q-0012'])
+    expect(screen.getByText('Late 2 days')).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 stages done')).toBeInTheDocument()
     expect(screen.queryByText(/not built yet/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /new task/i })).not.toBeInTheDocument()
+  })
+
+  it('counts late jobs, open jobs and those completed', async () => {
+    show()
+
+    const overdue = await screen.findByText('Overdue jobs')
+    await waitFor(() => {
+      expect(overdue.closest('li')?.textContent).toContain('1')
+    })
+    expect(screen.getByText('In production').closest('li')?.textContent).toContain('3')
+    expect(screen.getByText('Completed').closest('li')?.textContent).toContain('1')
   })
 
   it('has no money on it, because no total is worked out in the browser', async () => {

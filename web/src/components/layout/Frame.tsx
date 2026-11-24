@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink } from 'react-router-dom'
-import { Calendar, FileText, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { Calendar, FileText, LayoutDashboard, LogOut, Menu, Printer, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
 import { useDismissed } from '../../lib/dismissed'
+import { needsADeadlineReminder } from '../../lib/jobs'
 import { needsChasing } from '../../lib/reminders'
 import type { Account } from '../../lib/types'
 
@@ -13,8 +14,8 @@ import type { Account } from '../../lib/types'
  * The frame every signed-in screen sits inside: the dark menu on the left, the
  * colour strip and the top bar with who is signed in, then the page.
  *
- * <p>Only destinations that exist are listed. Print Jobs and Customers join the
- * menu when they are built.
+ * <p>Only destinations that exist are listed. Customers joins the menu when it
+ * is built.
  */
 
 const destinations: {
@@ -24,6 +25,7 @@ const destinations: {
 }[] = [
   { name: 'Dashboard', icon: LayoutDashboard, to: '/' },
   { name: 'Reminders', icon: Calendar, to: '/reminders' },
+  { name: 'Print Jobs', icon: Printer, to: '/jobs' },
   { name: 'Documents', icon: FileText, to: '/orders' },
 ]
 
@@ -50,13 +52,18 @@ export function Frame({
   // The same list and dismissals the Reminders screen reads, so the count
   // always matches the cards it shows.
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => data.orders() })
+  const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
   const dismissed = useDismissed()
   const toChase = useMemo(() => {
     const today = new Date()
-    return (orders.data ?? [])
-      .filter(order => needsChasing(order, today) && !dismissed.includes(order.id))
+    const quotes = (orders.data ?? [])
+      .filter(order => needsChasing(order, today) && !dismissed.includes(`q${order.id}`))
       .length
-  }, [orders.data, dismissed])
+    const deadlines = (jobs.data ?? [])
+      .filter(job => needsADeadlineReminder(job, today) && !dismissed.includes(`j${job.id}`))
+      .length
+    return quotes + deadlines
+  }, [orders.data, jobs.data, dismissed])
 
   return (
     <div className="root">

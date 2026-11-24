@@ -217,3 +217,75 @@ export interface Invoice {
   balanceSen: number
   paymentState: PaymentState
 }
+
+/** Where a job is: the chips on Print Jobs. */
+export type JobGroup = 'pending' | 'production' | 'ready' | 'completed' | 'cancelled'
+
+/** How the shop plans to hand the order over, chosen in Edit job. */
+export type HandoverPlan = 'collect' | 'jt_express' | 'lalamove' | 'bus' | 'other'
+
+/** How the order is sent out, on the Hand over step. */
+export type SentWith = 'J&T Express' | 'Lalamove' | 'Bus' | 'Other'
+
+export interface JobStage {
+  id: number
+  position: number
+  label: string
+  targetDate: string | null
+  startedAt: string | null
+  startedBy: string | null
+  finishedAt: string | null
+  finishedBy: string | null
+}
+
+/** One row of the job: variant, size, how many, and a jersey's name and number. */
+export interface JobRow {
+  variant: string
+  size: string
+  quantity: number
+  name: string | null
+  number: string | null
+}
+
+/** One job as Print Jobs, the job popup and Edit job show it. No money. */
+export interface Job {
+  id: number
+  number: string
+  jobTitle: string
+  customerName: string | null
+  customerPhone: string | null
+  dueDate: string
+  notes: string | null
+  state: 'active' | 'cancelled'
+  group: JobGroup
+  stageNow: string
+  services: string[]
+  pieces: number
+  orderPieces: number
+  handoverPlan: HandoverPlan | null
+  handedOverHow: 'sent_out' | 'collected' | null
+  handedOverVia: string | null
+  trackingNumber: string | null
+  handedOverAt: string | null
+  handedOverBy: string | null
+  confirmedAt: string
+  publicToken: string
+  stages: JobStage[]
+  rows: JobRow[]
+  rowsTyped: boolean
+  version: number
+}
+
+/** What Edit job sends. Pieces may change; the invoice does not. */
+export interface EditedJob {
+  jobTitle: string
+  dueDate: string
+  handoverPlan: HandoverPlan | null
+  notes: string | null
+  rows: JobRow[]
+  version: number
+}
+
+export type HandOver =
+  | { how: 'collected' }
+  | { how: 'sent_out'; via: SentWith; trackingNumber: string | null }

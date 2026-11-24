@@ -7,6 +7,7 @@ import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
 import { session } from '../lib/session'
 import CustomerQuotationScreen from '../screens/CustomerQuotationScreen'
+import JobsScreen from '../screens/JobsScreen'
 import RemindersScreen from '../screens/RemindersScreen'
 import OrderDeskScreen from '../screens/OrderDeskScreen'
 import OrdersScreen from '../screens/OrdersScreen'
@@ -96,6 +97,9 @@ function TheShopsOwnScreens() {
           path="/orders/:id"
           element={<><OrdersScreen /><OrderPage /></>}
         />
+        <Route path="/jobs" element={<JobsScreen />} />
+        {/* The job opens as a popup over the list, like an order does. */}
+        <Route path="/jobs/:id" element={<JobPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Frame>
@@ -109,6 +113,15 @@ function OrderPage() {
     return <Navigate to="/" replace />
   }
   return <OrderDeskScreen orderId={orderId} />
+}
+
+function JobPage() {
+  const { id } = useParams()
+  const jobId = Number(id)
+  if (!Number.isFinite(jobId)) {
+    return <Navigate to="/jobs" replace />
+  }
+  return <JobsScreen openId={jobId} />
 }
 
 function SampleNotice() {
