@@ -5,6 +5,7 @@ import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
 import type { Job } from '../../lib/types'
+import { notify } from '../../lib/notice'
 import '../../styles/confirm-order.css'
 
 /**
@@ -36,6 +37,8 @@ export function AssignStaff({ job, onClose }: { job: Job; onClose: () => void })
   const assign = useSubmit({
     mutationFn: () => data.assignStaff(job.id, chosenStage?.id ?? null, chosenWho === '' ? null : Number(chosenWho)),
     onSuccess: answer => {
+      const name = people.data?.find(person => String(person.id) === chosenWho)?.name
+      notify(name === undefined ? 'Assigned' : `Assigned to ${name}`)
       held.setQueryData(['job', job.id], answer)
       void held.invalidateQueries({ queryKey: ['jobs'] })
       void held.invalidateQueries({ queryKey: ['staff-choices'] })

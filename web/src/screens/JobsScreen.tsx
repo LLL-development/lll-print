@@ -45,6 +45,28 @@ const chips: { value: Chip; label: string }[] = [
 
 type Sort = 'newest' | 'due'
 
+/**
+ * My jobs or All jobs, kept while this tab is open. Opening a job changes the
+ * address, which makes this screen anew; the view chosen stays.
+ */
+const WHOSE_KEY = 'lll-print.desk.jobs-whose'
+
+function whoseChosen(): 'mine' | 'all' {
+  try {
+    return window.sessionStorage.getItem(WHOSE_KEY) === 'all' ? 'all' : 'mine'
+  } catch {
+    return 'mine'
+  }
+}
+
+function rememberWhose(whose: 'mine' | 'all') {
+  try {
+    window.sessionStorage.setItem(WHOSE_KEY, whose)
+  } catch {
+    // Without storage the choice simply lasts until the screen is made anew.
+  }
+}
+
 export default function JobsScreen({
   today = new Date(),
   openId = null,
@@ -72,7 +94,11 @@ export default function JobsScreen({
   // finished (StaffJobs.html). The owner sees every job.
   const myId = me()?.id
   const staffView = me()?.admin === false
-  const [whose, setWhose] = useState<'mine' | 'all'>('mine')
+  const [whose, setWhoseHere] = useState<'mine' | 'all'>(whoseChosen)
+  const setWhose = (to: 'mine' | 'all') => {
+    rememberWhose(to)
+    setWhoseHere(to)
+  }
   const mine = useMemo(() => every.filter(job => myStage(job, myId) !== null), [every, myId])
   const all = staffView && whose === 'mine' ? mine : every
 
@@ -111,10 +137,13 @@ export default function JobsScreen({
       : found.slice().sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))
   }, [filtered, chip, sort])
 
-  const counts = jobCounts(every, today)
-  const opened = openId === null ? undefined : all.find(job => job.id === openId)
-  const edited = editing === null ? undefined : all.find(job => job.id === editing)
-  const tooled = tool === null ? undefined : all.find(job => job.id === tool.id)
+  // The numbers follow the view: on My jobs they count only the jobs given to me.
+  const counts = jobCounts(all, today)
+  // A linked job (#/jobs/52, Reminders "Open job") always opens, whichever view is chosen.
+  const opened = openId === null ? undefined : every.find(job => job.id === openId)
+  const edited = editing === null ? undefined : every.find(job => job.id === editing)
+  const tooled = tool === null ? undefined : every.find(job => job.id === tool.id)
+  const noneMine = staffView && whose === 'mine' && mine.length === 0
 
   return (
     <div className="pj">
@@ -215,7 +244,7 @@ export default function JobsScreen({
       {showing.length === 0 ? (
         <div className="empty">
           <h2>No print jobs here</h2>
-          <p>Try another search or filter. A job appears here once an order is confirmed.</p>
+          <p>{noneMine ? 'No jobs assigned to you yet.' : 'Try another search or filter. A job appears here once an order is confirmed.'}</p>
         </div>
       ) : (
         <ul className="jobs" aria-label="Jobs">
@@ -317,8 +346,10 @@ function JobCard({
           )}
         </div>
         <h2 className="jt"><button type="button" onClick={onOpen}>{job.jobTitle}</button></h2>
-        {me()?.admin === false && myStage(job, me()?.id) !== null && (
+        {me()?.admin === false && myStage(job, me()?.id) !== null ? (
           <span className="mine">Assigned to you &middot; {myStage(job, me()?.id)}</span>
+        ) : assignedNow(job) !== null && (
+          <span className="mine">Assigned to {assignedNow(job)}</span>
         )}
         <div className="jmeta">
           <b>{job.customerName ?? 'No customer'}</b>
@@ -383,6 +414,13 @@ function JobCard({
       </div>
     </li>
   )
+}
+
+/** Who has the stage now (in progress, else the next one to do), or null. */
+function assignedNow(job: Job): string | null {
+  const now = job.stages.find(stage => stage.startedAt !== null && stage.finishedAt === null)
+    ?? job.stages.find(stage => stage.finishedAt === null)
+  return now?.assignedTo ?? null
 }
 
 /** The stage of this job given to this person and not yet finished, or null. */

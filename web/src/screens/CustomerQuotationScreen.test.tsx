@@ -46,19 +46,29 @@ describe('the customer\'s page', () => {
   it('offers a reply on WhatsApp to the shop and a PDF, but no Accept button', async () => {
     show(sampleLink)
 
+    // The reply opens with the agreement already typed.
     expect(await screen.findByRole('link', { name: 'Reply on WhatsApp' }))
-      .toHaveAttribute('href', 'https://wa.me/60123456789')
+      .toHaveAttribute('href', `https://wa.me/60123456789?text=${encodeURIComponent(
+        'Salam, saya setuju quotation Q-0001.\n\nHi, I agree to quotation Q-0001.')}`)
     expect(screen.getByRole('button', { name: 'Download PDF' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Accept/ })).not.toBeInTheDocument()
   })
 
-  it('hides what the server does not send yet', async () => {
+  it('hides what belongs on the invoice', async () => {
     const { container } = show(sampleLink)
 
     await screen.findByText('Q-0001')
-    for (const hidden of ['Issue date', 'Tax', 'Deposit', 'Balance', 'job sheet']) {
+    for (const hidden of ['Tax', 'Deposit', 'Balance', 'job sheet']) {
       expect(container.textContent).not.toContain(hidden)
     }
+  })
+
+  it('shows the issue date and the customer phone under Bill to', async () => {
+    const { container } = show(sampleLink)
+
+    await screen.findByText('Q-0001')
+    expect(container.textContent).toContain('Issue date')
+    expect(container.textContent).toContain('0123456789')
   })
 
   it('shows the sizes as one table, one row per style, with totals', async () => {
@@ -104,8 +114,11 @@ describe('the customer\'s page', () => {
     vi.setSystemTime(new Date(2026, 10, 24))
     show(sampleLink)
 
-    expect(await screen.findByRole('status'))
-      .toHaveTextContent('This quotation expired on 15 Nov 2026. Reply on WhatsApp for a new one.')
+    const notice = await screen.findByRole('status')
+    expect(notice).toHaveTextContent('Tamat tempoh / Expired')
+    expect(notice).toHaveTextContent('Prices may have changed. Please ask us for a new quotation.')
+    // The page stays readable underneath.
+    expect(screen.getByText('Artwork setup')).toBeInTheDocument()
   })
 
   it('shows no expired notice while the quotation is still good', async () => {

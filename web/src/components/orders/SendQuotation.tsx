@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { MessageCircle } from 'lucide-react'
 
 import { customerLink } from '../../lib/customerLink'
+import { quotationMessage, whatsAppWith } from '../../lib/whatsApp'
 import { formatCalendarDate } from '../../lib/dates'
 import type { Order } from '../../lib/types'
 import Workings from './Workings'
@@ -13,6 +15,7 @@ import type { Form } from './orderForm'
  */
 export default function SendQuotation({
   saved,
+  phone = null,
   form,
   locked,
   sending,
@@ -20,6 +23,8 @@ export default function SendQuotation({
   onSend,
 }: {
   saved: Order
+  /** The customer's phone, for the WhatsApp button once it is sent. */
+  phone?: string | null
   form: Form
   locked: boolean
   sending: boolean
@@ -118,6 +123,18 @@ export default function SendQuotation({
               {copied ? 'Copied' : 'Copy'}
             </button>
             <a className="obtn" href={link} target="_blank" rel="noreferrer">Open</a>
+            {/* The same ready message as the Documents row. */}
+            {phone !== null && (
+              <a
+                className="obtn"
+                href={whatsAppWith(phone, quotationMessage(saved.customerName, saved.number, link))}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
+                WhatsApp
+              </a>
+            )}
           </div>
         </section>
       )}

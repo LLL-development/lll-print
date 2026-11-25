@@ -240,14 +240,14 @@ function PricingTab({ found }: { found: Settings }) {
       </div>
       <div>
         <h2 className="h3">Add-ons</h2>
-        <p className="note" style={{ marginTop: 4 }}>When an item&rsquo;s text has a keyword, the add-on is added for that item&rsquo;s pieces.</p>
+        <p className="note" style={{ marginTop: 4 }}>Saved for later. Not added to quotations yet.</p>
       </div>
       <div className="rules">
         <div className="rh"><span>Add-on name</span><span>Price</span><span>Charge</span><span>Keywords</span><span>Look in</span><span /></div>
         {rules.map((rule, at) => (
           <div key={at} className="rr">
             <input className="sinp" aria-label="Add-on name" value={rule.name} onChange={event => change(at, { name: event.target.value })} />
-            <span className="money2">RM<input aria-label="Price" inputMode="decimal" value={rule.price} onChange={event => change(at, { price: event.target.value })} /></span>
+            <span className="money2"><b>RM</b><input aria-label="Price" inputMode="decimal" value={rule.price} onChange={event => change(at, { price: event.target.value })} /></span>
             <select aria-label="Charge" value={rule.chargedPer} onChange={event => change(at, { chargedPer: event.target.value as AddOnRule['chargedPer'] })}>
               <option value="piece">Per piece</option>
               <option value="order">Once per order</option>

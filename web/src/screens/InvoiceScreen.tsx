@@ -8,7 +8,7 @@ import { whatsAppLink } from '../lib/jobs'
 import { ringgit } from '../lib/money'
 import type { Line, PaymentState } from '../lib/types'
 
-import { termsOf } from '../lib/terms'
+import { invoiceTermsOf } from '../lib/terms'
 import '../styles/customer-quote.css'
 import '../styles/invoice-view.css'
 
@@ -124,6 +124,12 @@ export default function InvoiceScreen({ token }: { token: string }) {
               <div className="k">Bill to</div>
               <p><b>{quotation.customerName ?? 'Customer'}</b></p>
               {seen.customerPhone !== null && <p>{seen.customerPhone}</p>}
+              {seen.deliveryAddress != null && (
+                <>
+                  <div className="k dk">Delivery address</div>
+                  <p className="addr">{seen.deliveryAddress}</p>
+                </>
+              )}
             </div>
             <div className="blk">
               <div className="k">Order details</div>
@@ -177,7 +183,6 @@ export default function InvoiceScreen({ token }: { token: string }) {
           <section className="sz" aria-labelledby="iv-sizes">
             <div className="k"><span id="iv-sizes">Size &amp; quantity</span><span>Total {quotation.pieces} pcs</span></div>
             <SizeGrid groups={quotation.garmentGroups} />
-            <p className="note">Names and numbers for each jersey are on the job sheet.</p>
           </section>
 
           <div className="bottom">
@@ -194,7 +199,7 @@ export default function InvoiceScreen({ token }: { token: string }) {
               <p>Send the payment slip to us on WhatsApp after you pay.</p>
               <div className="k">Terms &amp; conditions</div>
               <ul>
-                {termsOf(shop.terms).map(term => <li key={term}>{term}</li>)}
+                {invoiceTermsOf(shop.terms).map(term => <li key={term}>{term}</li>)}
                 {shop.colourDisclaimer !== null && <li>{shop.colourDisclaimer}</li>}
               </ul>
             </div>

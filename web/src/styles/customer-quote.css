@@ -547,3 +547,36 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Expired: a clear label at the top; the page stays readable. */
+.cq .expired {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cq .expired .xtag {
+  padding: 2px 8px;
+  background: var(--alert);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cq .expired span {
+  font-weight: 400;
+  color: var(--ink-900);
+}
+
+/* Bill to: the courier's delivery address under the customer. */
+.cq .blk .dk {
+  margin: 12px 0 4px;
+}
+
+.cq .blk p.addr {
+  white-space: pre-line;
+}

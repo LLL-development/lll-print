@@ -8,6 +8,7 @@ import { data } from '../lib/api/source'
 import type { Line } from '../lib/types'
 
 import { termsOf } from '../lib/terms'
+import { agreeMessage, whatsAppWith } from '../lib/whatsApp'
 import '../styles/customer-quote.css'
 
 /**
@@ -22,8 +23,7 @@ import '../styles/customer-quote.css'
  * customer. Nothing written for the shop is in it, and **no money is worked
  * out here**: every price and total is the server's.
  *
- * <p>Hidden until the server sends them: issue date, the customer's phone,
- * tax, deposit to pay and balance.
+ * <p>Left off: tax, deposit to pay and balance, which belong on the invoice.
  */
 
 const PART: Record<string, string> = {
@@ -32,13 +32,6 @@ const PART: Record<string, string> = {
   garment_group_option: 'Style option',
   size_option: 'Size',
   order_charge: 'Charge',
-}
-
-/** A Malaysian number as wa.me wants it: digits only, country code in front. */
-function whatsApp(phone: string): string {
-  const digits = phone.replace(/\D/g, '')
-  const international = digits.startsWith('0') ? `60${digits.slice(1)}` : digits
-  return `https://wa.me/${international}`
 }
 
 export default function CustomerQuotationScreen({ token }: { token: string }) {
@@ -86,7 +79,7 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
           </div>
           <div className="acts">
             {shop.phone !== null && (
-              <a className="obtn" href={whatsApp(shop.phone)} target="_blank" rel="noreferrer">
+              <a className="obtn" href={whatsAppWith(shop.phone, agreeMessage(seen.number))} target="_blank" rel="noreferrer">
                 <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
                 Reply on WhatsApp
               </a>
@@ -101,10 +94,15 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
       </header>
 
       <main className="wrap">
+        {/* Past its date the page still opens, but says plainly the price may not stand. */}
         {seen.validityDatePassed && seen.validUntil !== null && (
-          <p className="expired" role="status">
-            This quotation expired on {formatCalendarDate(seen.validUntil)}. Reply on WhatsApp for a new one.
-          </p>
+          <div className="expired" role="status">
+            <b className="xtag">Tamat tempoh / Expired</b>
+            <span>
+              Prices may have changed. Please ask us for a new quotation.
+              {' '}(Valid until {formatCalendarDate(seen.validUntil)}.)
+            </span>
+          </div>
         )}
 
         <article className="doc" aria-labelledby="cq-title">
@@ -123,6 +121,12 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
               <dl className="meta">
                 <dt>Quote no.</dt>
                 <dd className="mono">{seen.number}</dd>
+                {seen.issuedOn != null && (
+                  <>
+                    <dt>Issue date</dt>
+                    <dd>{formatCalendarDate(seen.issuedOn)}</dd>
+                  </>
+                )}
                 {seen.validUntil !== null && (
                   <>
                     <dt>Valid until</dt>
@@ -137,6 +141,13 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
             <div className="blk">
               <div className="k">Bill to</div>
               <p><b>{seen.customerName ?? 'Customer'}</b></p>
+              {seen.customerPhone != null && <p>{seen.customerPhone}</p>}
+              {seen.deliveryAddress != null && (
+                <>
+                  <div className="k dk">Delivery address</div>
+                  <p className="addr">{seen.deliveryAddress}</p>
+                </>
+              )}
             </div>
             <div className="blk">
               <div className="k">Order details</div>

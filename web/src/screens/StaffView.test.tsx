@@ -61,6 +61,42 @@ describe('the staff view', () => {
     expect(screen.queryByText('Waiting on customer')).not.toBeInTheDocument()
   })
 
+  it('counts only their own jobs on My jobs, and says none are given to them yet', async () => {
+    show(<JobsScreen />)
+    expect(await screen.findByRole('button', { name: /My jobs/ })).toHaveAttribute('aria-pressed', 'true')
+
+    // Hakim has no stage given to him on the sample jobs.
+    expect(await screen.findByText('No jobs assigned to you yet.')).toBeInTheDocument()
+    expect(screen.getByText('0 Units')).toBeInTheDocument()
+    const value = (label: string) => [...document.querySelectorAll('.stat')]
+      .find(card => card.querySelector('.slab')?.textContent === label)?.querySelector('.sval')?.textContent
+    expect(value('On track')).toBe('0')
+  })
+
+  it('keeps All jobs when a job opens, and opens a job not given to them', async () => {
+    const first = show(<JobsScreen />)
+    fireEvent.click(await screen.findByRole('button', { name: /All jobs/ }))
+    first.unmount()
+
+    // Opening a job changes the address, which makes the screen anew.
+    show(<JobsScreen openId={9} />)
+    expect(await screen.findByRole('button', { name: /All jobs/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('BAJU KORPORAT ALAM JAYA')
+  })
+
+  it('opens a linked job even from My jobs', async () => {
+    show(<JobsScreen openId={7} />)
+    expect(await screen.findByRole('button', { name: /My jobs/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('JERSI HARI SUKAN SK BUKIT TUNGGAL')
+  })
+
+  it('hides Open order on a quote follow-up without Documents', async () => {
+    show(<RemindersScreen />)
+    await screen.findByText('Total Alerts')
+
+    expect(screen.queryByRole('button', { name: 'Open order' })).not.toBeInTheDocument()
+  })
+
   it('says a blocked page is not theirs to open', () => {
     show(<AccessDenied page="documents" />)
 

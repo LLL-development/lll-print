@@ -601,7 +601,10 @@ function InvoiceList({
                         Paid
                       </Badge>
                     ) : (
-                      <Badge>Due {ringgit(invoice.balanceSen)}</Badge>
+                      // Unpaid / Part paid / Paid, as the product rules name them, with the amount still due.
+                      <Badge>
+                        {invoice.paymentState === 'part_paid' ? 'Part paid' : 'Unpaid'} &middot; Due {ringgit(invoice.balanceSen)}
+                      </Badge>
                     )}
                   </td>
                   <td>

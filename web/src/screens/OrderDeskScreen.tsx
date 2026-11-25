@@ -14,6 +14,7 @@ import {
   hasUnsavedChanges,
   isBrandNew,
   isUnsaved,
+  needsDeliveryAddress,
   piecesOf,
   rowsWithoutCollar,
   unsavedQuotation,
@@ -23,6 +24,7 @@ import type { Form } from '../components/orders/orderForm'
 import { Button } from '../components/ui/Button'
 import { Confirm } from '../components/ui/Confirm'
 import { Modal } from '../components/ui/Modal'
+import { notify } from '../lib/notice'
 import { ringgit } from '../lib/money'
 import { data } from '../lib/api/source'
 import { may, me } from '../lib/access'
@@ -149,6 +151,7 @@ function QuotationForm({
     onSuccess: (answer: Order) => {
       afterServer(answer)
       onSaved()
+      notify(`${answer.number} saved`)
       if (isUnsaved(saved)) {
         goTo(`/orders/${answer.id}`, { replace: true })
       }
@@ -171,7 +174,10 @@ function QuotationForm({
 
   const send = useSubmit({
     mutationFn: (lastDay: string) => data.sendOrder(saved.id, lastDay),
-    onSuccess: afterServer,
+    onSuccess: (answer: Order) => {
+      afterServer(answer)
+      notify(`${answer.number} sent`)
+    },
     onError: (notSent: Error) => setRefused(notSent.message),
   })
 
@@ -277,6 +283,7 @@ function QuotationForm({
       />
       <SendQuotation
         saved={saved}
+        phone={customers.find(one => one.id === saved.contactId)?.phone ?? null}
         form={form}
         locked={locked}
         sending={send.isPending}
@@ -288,6 +295,15 @@ function QuotationForm({
           }
           if (saved.jobTitle.trim() === '') {
             setRefused('Type the job title before sending.')
+            return
+          }
+          // A courier needs the delivery address; the server refuses the same.
+          if (needsDeliveryAddress(form.handOver) && form.deliveryAddress.trim() === '') {
+            setRefused('Type the delivery address before sending.')
+            return
+          }
+          if (needsDeliveryAddress(saved.handOver) && (saved.deliveryAddress ?? '').trim() === '') {
+            setRefused('Save the document first, then send it.')
             return
           }
           send.mutate(validUntil)

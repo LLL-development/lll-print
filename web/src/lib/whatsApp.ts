@@ -42,6 +42,11 @@ export function trackingMessage(name: string | null, number: string, link: strin
   ].join('\n')
 }
 
+/** The customer's reply from their quotation page: they agree to it. */
+export function agreeMessage(number: string): string {
+  return `Salam, saya setuju quotation ${number}.\n\nHi, I agree to quotation ${number}.`
+}
+
 /** No document yet: a greeting only. */
 export function greetingMessage(name: string | null): string {
   return `Salam${hello(name)}, ini LLL Print.\n\nHi${hello(name)}, this is LLL Print.`

@@ -29,7 +29,7 @@ import { RecordPayment } from '../components/orders/RecordPayment'
 import { ringgit } from '../lib/money'
 import { daysLeft, needsChasing, quoteExpired } from '../lib/reminders'
 import type { Customer, Invoice, Job, Order } from '../lib/types'
-import { mayOpen, me, seesPrices } from '../lib/access'
+import { may, mayOpen, me, seesPrices } from '../lib/access'
 import '../styles/reminders.css'
 
 /**
@@ -204,7 +204,8 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
                   order={card.order}
                   today={today}
                   phone={phoneOf(card.order)}
-                  onOpen={() => goTo(`/orders/${card.order.id}`)}
+                  // Only buttons the person can use: Open order needs Documents.
+                  onOpen={mayOpen(me(), 'documents') ? () => goTo(`/orders/${card.order.id}`) : undefined}
                   onDismiss={() => dismiss(card.key)}
                 />
               )
@@ -215,7 +216,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
                   key={card.key}
                   job={card.job}
                   today={today}
-                  onOpen={() => goTo(`/jobs/${card.job.id}`)}
+                  onOpen={mayOpen(me(), 'print_jobs') ? () => goTo(`/jobs/${card.job.id}`) : undefined}
                   onDismiss={() => dismiss(card.key)}
                 />
               )
@@ -225,7 +226,7 @@ export default function RemindersScreen({ today = new Date() }: { today?: Date }
                 key={card.key}
                 invoice={card.invoice}
                 today={today}
-                onPay={() => setPayingFor(card.invoice.id)}
+                onPay={may(me(), 'documents', 'edit') && seesPrices(me()) ? () => setPayingFor(card.invoice.id) : undefined}
                 onDismiss={() => dismiss(card.key)}
               />
             )
@@ -248,7 +249,7 @@ function UnpaidCard({
 }: {
   invoice: Invoice
   today: Date
-  onPay: () => void
+  onPay?: () => void
   onDismiss: () => void
 }) {
   return (
@@ -285,7 +286,7 @@ function UnpaidCard({
             WhatsApp reminder
           </a>
         )}
-        <Button onClick={onPay}>Record payment</Button>
+        {onPay !== undefined && <Button onClick={onPay}>Record payment</Button>}
       </div>
     </li>
   )
@@ -301,7 +302,7 @@ function QuoteCard({
   order: Order
   today: Date
   phone: string | null
-  onOpen: () => void
+  onOpen?: () => void
   onDismiss: () => void
 }) {
   const badge = badgeOf(order, today)
@@ -339,7 +340,7 @@ function QuoteCard({
             WhatsApp
           </a>
         )}
-        <Button onClick={onOpen}>Open order</Button>
+        {onOpen !== undefined && <Button onClick={onOpen}>Open order</Button>}
       </div>
     </li>
   )
@@ -353,7 +354,7 @@ function JobCard({
 }: {
   job: Job
   today: Date
-  onOpen: () => void
+  onOpen?: () => void
   onDismiss: () => void
 }) {
   const flag = dueFlag(job, today)
@@ -390,7 +391,7 @@ function JobCard({
             WhatsApp
           </a>
         )}
-        <Button onClick={onOpen}>Open job</Button>
+        {onOpen !== undefined && <Button onClick={onOpen}>Open job</Button>}
       </div>
     </li>
   )

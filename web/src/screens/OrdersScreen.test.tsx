@@ -239,9 +239,10 @@ describe('the invoices side', () => {
     expect(rows).toHaveLength(5)
     expect(within(rows[1]).getByText('16 Nov 2026')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Paid')).toBeInTheDocument()
-    expect(within(rows[3]).getByText('Due RM 1,890.00')).toBeInTheDocument()
+    expect(within(rows[3]).getByText('Unpaid · Due RM 1,890.00')).toBeInTheDocument()
     expect(within(rows[3]).getByText('+1')).toHaveAttribute('title', 'Sublimation')
-    expect(within(rows[4]).getByText('Due RM 1,225.00')).toBeInTheDocument()
+    // Part paid says so, and keeps the amount still due.
+    expect(within(rows[4]).getByText('Part paid · Due RM 1,225.00')).toBeInTheDocument()
   })
 
   it('adds up invoiced, paid and unpaid like the board', async () => {
