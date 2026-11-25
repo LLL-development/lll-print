@@ -22,8 +22,8 @@
 .cus th:last-child,.cus td:last-child{padding-right:24px}
 .cus td{padding:16px;border-bottom:1px solid #EFEDE7;vertical-align:middle}
 .cus .nm{font-weight:600;font-size:var(--fs-item)}
-.cus .nml{border-radius:2px;text-decoration:underline;text-decoration-color:#CFCDC5;text-underline-offset:4px;font:inherit;font-weight:600;font-size:var(--fs-item);border:0;background:transparent;padding:0;color:#18181B;cursor:pointer;text-align:left}
-.cus .nml:hover{text-decoration-color:#18181B}
+.cus .nml{border-radius:2px;text-decoration:none;text-underline-offset:4px;font:inherit;font-weight:600;font-size:var(--fs-item);border:0;background:transparent;padding:0;color:#18181B;cursor:pointer;text-align:left}
+.cus .nml:hover{text-decoration:underline;text-decoration-color:#18181B}
 .cus .ph{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body)}
 .cus .na{color:#55555C}
 .cus .r{text-align:right;font-variant-numeric:tabular-nums}
@@ -111,3 +111,6 @@
 .cus .c-ac .acts{justify-content:flex-start}
 .cus .mlab{display:inline}
 }
+
+/* A field's error: plain red text under the box, not a box of its own. */
+.cus .ferr{margin:0;padding:0;border:0;background:none;color:var(--alert);font-size:var(--fs-small);font-weight:400}

@@ -10,6 +10,7 @@ import { PageHead } from '../components/ui/PageHead'
 import { SearchField } from '../components/ui/SearchField'
 import { Sheet } from '../components/ui/Sheet'
 import { data } from '../lib/api/source'
+import { formatPhone } from '../lib/phone'
 import { greetingMessage, whatsAppWith } from '../lib/whatsApp'
 import type { Customer } from '../lib/types'
 import { may, me, seesPrices } from '../lib/access'
@@ -94,7 +95,7 @@ export default function CustomersScreen() {
                         </button>
                       ) : <span className="nm">{customer.name}</span>}
                     </td>
-                    <td className="c-ph"><span className="ph">{customer.phone ?? ''}</span></td>
+                    <td className="c-ph"><span className="ph">{customer.phone === null ? '' : formatPhone(customer.phone)}</span></td>
                     <td className="c-em">{customer.email ?? ''}</td>
                     <td className="r c-qt"><span className="mlab">Quotations </span>{customer.quotations ?? 0}</td>
                     <td className="c-lt">

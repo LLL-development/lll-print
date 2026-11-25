@@ -107,7 +107,7 @@ export default function ItemBreakdown({
               id="nq-sleeve"
               options={sleeves}
               chosen={sleeveOptionId}
-              nothingChosen="Choose a sleeve (Optional)"
+              nothingChosen="Choose a sleeve (optional)"
               onChange={setSleeveOptionId}
             />
           </div>
@@ -260,7 +260,7 @@ export default function ItemBreakdown({
             <input
               className="inp q-note"
               aria-label="Notes"
-              placeholder="Notes (Optional)"
+              placeholder="Notes (optional)"
               value={note}
               onChange={event => setNote(event.target.value)}
               onKeyDown={addOnEnter}

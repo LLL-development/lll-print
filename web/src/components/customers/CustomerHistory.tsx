@@ -5,6 +5,7 @@ import { MessageCircle, X } from 'lucide-react'
 import { data } from '../../lib/api/source'
 import { formatCalendarDate } from '../../lib/dates'
 import { ringgit } from '../../lib/money'
+import { formatPhone } from '../../lib/phone'
 import { greetingMessage, whatsAppWith } from '../../lib/whatsApp'
 import type { Customer, CustomerHistory as History, Invoice } from '../../lib/types'
 import { RecordPayment } from '../orders/RecordPayment'
@@ -164,7 +165,7 @@ export function CustomerHistory({
         <div className="ch">
           <div>
             <h1 id={titleId}>{found?.customer.name ?? 'Customer'}</h1>
-            {found?.customer.phone != null && <p className="mono">{found.customer.phone}</p>}
+            {found?.customer.phone != null && <p className="mono">{formatPhone(found.customer.phone)}</p>}
           </div>
           <button type="button" className="cx" title="Close" aria-label="Close" onClick={onClose}>
             <X size={20} strokeWidth={2} aria-hidden="true" />
@@ -214,8 +215,6 @@ export function CustomerHistory({
               <dl className="info">
                 <dt>Email</dt>
                 <dd>{found.customer.email ?? 'Not given'}</dd>
-                <dt>Address</dt>
-                <dd className="addr">{found.customer.address ?? 'Not given'}</dd>
                 <dt>Notes</dt>
                 <dd>{found.customer.internalNote ?? 'Not given'}</dd>
               </dl>
