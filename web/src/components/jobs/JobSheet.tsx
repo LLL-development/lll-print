@@ -71,6 +71,7 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
   }, [job.rows])
 
   const roster = job.rows.filter(row => row.name !== null || row.number !== null)
+  const notes = job.rowNotes ?? []
   const handOver = HANDOVER_PLANS.find(plan => plan.value === job.handoverPlan)?.label ?? 'Not chosen yet'
 
   return (
@@ -117,9 +118,9 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
           <div className="bx">
             <span>Hand over</span>
             <b>{handOver}</b>
-            {/* Where it goes: the address it went to, or the customer's until it is sent. */}
-            {job.handoverPlan !== 'collect' && (job.deliveryAddress ?? job.customerAddress) != null && (
-              <span className="addr">{job.deliveryAddress ?? job.customerAddress}</span>
+            {/* Where a courier takes it: the order's own delivery address. */}
+            {job.handoverPlan !== 'collect' && job.deliveryAddress != null && (
+              <span className="addr">{job.deliveryAddress}</span>
             )}
           </div>
           <div className="bx"><span>Material</span><b>{job.material ?? 'Not chosen'}</b></div>
@@ -156,6 +157,17 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
           </tbody>
         </table>
 
+        {/* The notes typed on the quotation's rows ("L: nama") and for production. */}
+        {(notes.length > 0 || job.notes !== null) && (
+          <>
+            <div className="h2"><span>Notes</span><span /></div>
+            <ul className="notes">
+              {job.notes !== null && <li>{job.notes}</li>}
+              {notes.map((note, at) => <li key={at}>{note}</li>)}
+            </ul>
+          </>
+        )}
+
         {roster.length > 0 && pages === 1 && (
           <div className="h2"><span>Names and numbers</span><span>Full list on 2-page sheet</span></div>
         )}
@@ -178,10 +190,19 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
         <div className="h2"><span>Stages and checks</span><span>Sign when finished</span></div>
         <table className="sign">
           <thead>
-            <tr><th scope="col" style={{ textAlign: 'left' }}>Stage</th><th scope="col">Done by</th><th scope="col">Date</th><th scope="col" style={{ textAlign: 'left' }}>Notes / defects</th></tr>
+            <tr><th scope="col" style={{ textAlign: 'left' }}>Stage</th><th scope="col">Assigned</th><th scope="col">Done by</th><th scope="col">Date</th><th scope="col" style={{ textAlign: 'left' }}>Notes / defects</th></tr>
           </thead>
           <tbody>
-            {job.stages.map(stage => <tr key={stage.id}><th scope="row">{stage.label}</th><td /><td /><td /></tr>)}
+            {/* Filled from the stage records; a stage not finished yet stays blank to sign by hand. */}
+            {job.stages.map(stage => (
+              <tr key={stage.id}>
+                <th scope="row">{stage.label}</th>
+                <td>{stage.assignedTo ?? ''}</td>
+                <td>{stage.finishedAt !== null ? stage.finishedBy ?? '' : ''}</td>
+                <td>{stage.finishedAt !== null ? formatMalaysiaDay(stage.finishedAt) : ''}</td>
+                <td />
+              </tr>
+            ))}
           </tbody>
         </table>
 

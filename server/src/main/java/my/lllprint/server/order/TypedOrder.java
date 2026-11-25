@@ -30,6 +30,10 @@ public record TypedOrder(
 		List<TypedSpecification> specifications,
 		List<TypedGarmentGroup> garmentGroups,
 		List<TypedCharge> charges,
+		/** collect, or a courier: jt_express, lalamove, bus, other. Empty means collect. */
+		@Size(max = 20) String handOver,
+		/** Where a courier takes it. A draft may leave it empty. */
+		@Size(max = 500) String deliveryAddress,
 		long version) {
 
 	public TypedOrder {

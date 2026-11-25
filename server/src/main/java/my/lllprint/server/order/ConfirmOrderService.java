@@ -79,8 +79,13 @@ public class ConfirmOrderService {
 		this.clock = clock;
 	}
 
-	/** What the Confirm order popup sends. The deposit may be zero (pay later). */
-	public record ToConfirm(long depositSen, String method, LocalDate paidOn, LocalDate dueDate, String notes) {
+	/**
+	 * What the Confirm order popup sends. The deposit may be zero (pay later).
+	 * The delivery address is asked for only when the sent quotation has a
+	 * courier but no address yet.
+	 */
+	public record ToConfirm(long depositSen, String method, LocalDate paidOn, LocalDate dueDate, String notes,
+			String deliveryAddress) {
 	}
 
 	/** What was made. */
@@ -115,26 +120,26 @@ public class ConfirmOrderService {
 		LocalDate paidOn = asked.paidOn() == null ? today : asked.paidOn();
 		checkTheDeposit(asked.depositSen(), totalSen, paidOn, today);
 		checkTheDueDate(asked.dueDate(), today);
+		if (quotation.needsADeliveryAddress() && quotation.deliveryAddress() == null) {
+			String given = tidy(asked.deliveryAddress());
+			if (given == null) {
+				throw new Refused(Refusal.INVALID, "Type the delivery address.",
+						Map.of("deliveryAddress", "A courier order needs a delivery address."));
+			}
+			quotation.deliveryAddressGivenAtConfirm(given);
+		}
 
 		var now = clock.instant();
 		quotation.confirmed(now);
 		quotations.flush();
 
-		Job job = jobs.saveAndFlush(new Job(account.shopId(), quotation.id(), quotation.number(),
+		// The hand over and the address belong to the order, so the job takes
+		// them from the quotation (not from the customer's record).
+		Job job = new Job(account.shopId(), quotation.id(), quotation.number(),
 				quotation.jobTitle(), quotation.customerName(), quotation.customerPhone(), asked.dueDate(),
-				tidy(asked.notes()), now, account.accountId()));
-		if (quotation.contactId() != null) {
-			database.sql("SELECT address FROM contact WHERE id = :id AND shop_id = :shop")
-				.param("id", quotation.contactId())
-				.param("shop", account.shopId())
-				.query(String.class)
-				.optional()
-				.map(ConfirmOrderService::tidy)
-				.ifPresent(address -> {
-					job.customerAddressIs(address);
-					jobs.saveAndFlush(job);
-				});
-		}
+				tidy(asked.notes()), now, account.accountId());
+		job.plannedHandOver(quotation.handOver(), quotation.needsADeliveryAddress() ? quotation.deliveryAddress() : null);
+		jobs.saveAndFlush(job);
 
 		List<JobStage> copied = copyTheStages(account, job, printingMethodOf(quotation));
 

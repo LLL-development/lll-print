@@ -5,8 +5,6 @@ import my.lllprint.server.catalogue.CatalogueOption;
 import my.lllprint.server.catalogue.CatalogueOptionRepository;
 import my.lllprint.server.catalogue.ChargedPer;
 import my.lllprint.server.catalogue.OptionKind;
-import my.lllprint.server.contacts.Contact;
-import my.lllprint.server.contacts.ContactRepository;
 import my.lllprint.server.identity.StaffRole;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -51,10 +49,10 @@ class PrintJobsTests extends ApiTest {
 	private CatalogueOptionRepository options;
 
 	@Autowired
-	private ContactRepository contacts;
+	private SendingTheQuotationTests.MovableClock clock;
 
 	@Autowired
-	private SendingTheQuotationTests.MovableClock clock;
+	private jakarta.persistence.EntityManager entityManager;
 
 	private String token;
 
@@ -93,8 +91,46 @@ class PrintJobsTests extends ApiTest {
 		String confirmed = send(post("/api/v1/quotations/" + orderId + "/confirm"),
 				"{\"depositSen\":0,\"method\":\"cash\",\"dueDate\":\"2026-11-06\"}")
 				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-		int at = confirmed.indexOf("\"jobId\":") + 8;
-		jobId = Long.parseLong(confirmed.substring(at, confirmed.indexOf(',', at)));
+		jobId = numberIn(confirmed, "\"jobId\":");
+		invoiceId = numberIn(confirmed, "\"invoiceId\":");
+	}
+
+	private Long invoiceId;
+
+	private static Long numberIn(String reply, String key) {
+		int at = reply.indexOf(key) + key.length();
+		int end = at;
+		while (end < reply.length() && Character.isDigit(reply.charAt(end))) {
+			end++;
+		}
+		return Long.parseLong(reply.substring(at, end));
+	}
+
+	/** A saved draft (five pieces) with this hand over and address. */
+	private Long aSavedOrder(String handOver, String address) throws Exception {
+		courierCloth = option(OptionKind.MATERIAL, "Cotton 180gsm", 2800);
+		courierSize = option(OptionKind.SIZE, "S", 0);
+		String started = send(post("/api/v1/quotations"), "{\"jobTitle\":\"Courier order\"}")
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		Long orderId = idIn(started);
+		saveOrder(orderId, handOver, address, 0).andExpect(status().isOk());
+		return orderId;
+	}
+
+	private Long courierCloth;
+
+	private Long courierSize;
+
+	private ResultActions saveOrder(Long orderId, String handOver, String address, long version) throws Exception {
+		return send(put("/api/v1/quotations/" + orderId), """
+				{"jobTitle":"Courier order","contactId":null,"dateWanted":null,
+				"sourceNote":null,"shippingChargeSen":0,"onePriceOverrideSen":null,
+				"specifications":[{"kind":"material","catalogueOptionId":%d}],
+				"garmentGroups":[{"neckOptionId":null,"sleeveOptionId":null,"note":null,
+				  "sizes":[{"catalogueOptionId":%d,"quantity":5}]}],
+				"charges":[],"handOver":"%s","deliveryAddress":%s,"version":%d}"""
+				.formatted(courierCloth, courierSize, handOver, address == null ? "null" : "\"" + address + "\"",
+						version));
 	}
 
 	private Long option(OptionKind kind, String name, long priceSen) {
@@ -186,6 +222,17 @@ class PrintJobsTests extends ApiTest {
 			press("/stages/" + stageId(i) + "/finish");
 		}
 
+		// Money still due blocks the hand over, Sent out and Collected alike.
+		send(post("/api/v1/jobs/" + jobId + "/hand-over"), "{\"how\":\"collected\"}")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("RM 300.00 still due. Record the payment first."));
+		send(post("/api/v1/jobs/" + jobId + "/hand-over"),
+				"{\"how\":\"sent_out\",\"via\":\"J&T Express\",\"deliveryAddress\":\"12 Jalan Mawar\"}")
+				.andExpect(status().isConflict());
+		send(post("/api/v1/invoices/" + invoiceId + "/payments"),
+				"{\"amountSen\":30000,\"method\":\"cash\",\"paidOn\":\"2026-10-30\"}")
+				.andExpect(status().isCreated());
+
 		send(post("/api/v1/jobs/" + jobId + "/hand-over"), "{\"how\":\"sent_out\",\"via\":\"Pos\"}")
 				.andExpect(status().isBadRequest());
 
@@ -265,41 +312,67 @@ class PrintJobsTests extends ApiTest {
 	}
 
 	@Test
-	void the_delivery_box_falls_back_to_the_customers_current_address_when_none_was_saved_at_confirm()
-			throws Exception {
-		Contact customer = contacts.saveAndFlush(new Contact(shopId, "Cikgu Zaid", "0123456789", null, null, null));
-		Long cloth = option(OptionKind.MATERIAL, "Cotton 180gsm", 2800);
-		Long sizeM = option(OptionKind.SIZE, "S", 0);
+	void a_courier_order_needs_its_address_to_send_and_confirm_copies_it_to_the_job() throws Exception {
+		// A draft may leave the address empty.
+		Long orderId = aSavedOrder("jt_express", null);
 
-		String started = send(post("/api/v1/quotations"), "{\"jobTitle\":\"Order with a late address\"}")
-				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-		Long orderId = idIn(started);
-		send(put("/api/v1/quotations/" + orderId), """
-				{"jobTitle":"Order with a late address","contactId":%d,"dateWanted":null,
-				"sourceNote":null,"shippingChargeSen":0,"onePriceOverrideSen":null,
-				"specifications":[{"kind":"material","catalogueOptionId":%d}],
-				"garmentGroups":[{"neckOptionId":null,"sleeveOptionId":null,"note":null,
-				  "sizes":[{"catalogueOptionId":%d,"quantity":5}]}],
-				"charges":[],"version":0}""".formatted(customer.id(), cloth, sizeM))
-				.andExpect(status().isOk());
+		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.deliveryAddress").exists());
+
+		Long version = numberIn(server.perform(get("/api/v1/quotations/" + orderId)
+				.header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString(),
+				"\"version\":");
+		saveOrder(orderId, "jt_express", "12 Jalan Mawar, 43000 Kajang", version)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.handOver").value("jt_express"))
+				.andExpect(jsonPath("$.deliveryAddress").value("12 Jalan Mawar, 43000 Kajang"));
 		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
 				.andExpect(status().isOk());
+
 		String confirmed = send(post("/api/v1/quotations/" + orderId + "/confirm"),
 				"{\"depositSen\":0,\"method\":\"cash\",\"dueDate\":\"2026-11-06\"}")
 				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-		int at = confirmed.indexOf("\"jobId\":") + 8;
-		Long newJobId = Long.parseLong(confirmed.substring(at, confirmed.indexOf(',', at)));
 
-		// The customer had no address at confirm time, so the job's own snapshot is empty.
-		server.perform(get("/api/v1/jobs/" + newJobId).header("Authorization", "Bearer " + token))
-				.andExpect(jsonPath("$.customerAddress").doesNotExist());
+		server.perform(get("/api/v1/jobs/" + numberIn(confirmed, "\"jobId\":"))
+				.header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.handoverPlan").value("jt_express"))
+				.andExpect(jsonPath("$.deliveryAddress").value("12 Jalan Mawar, 43000 Kajang"))
+				.andExpect(jsonPath("$.moneyDue").value(true));
+	}
 
-		// Given one afterwards (V12: the shop learns it later).
-		customer.change("Cikgu Zaid", "0123456789", null, "88 Jalan Melur, 43000 Kajang", null);
-		contacts.flush();
+	@Test
+	void confirm_order_asks_for_the_address_when_a_sent_courier_order_has_none() throws Exception {
+		// Sent before the address rule (an older quotation): the courier is set, the address is not.
+		Long orderId = aSavedOrder("collect", null);
+		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
+				.andExpect(status().isOk());
+		database.sql("UPDATE quotation SET hand_over = 'lalamove' WHERE id = ?").param(orderId).update();
+		// The row was changed behind Hibernate's back; read it again from the database.
+		entityManager.clear();
 
-		server.perform(get("/api/v1/jobs/" + newJobId).header("Authorization", "Bearer " + token))
-				.andExpect(jsonPath("$.customerAddress").value("88 Jalan Melur, 43000 Kajang"));
+		send(post("/api/v1/quotations/" + orderId + "/confirm"),
+				"{\"depositSen\":0,\"method\":\"cash\",\"dueDate\":\"2026-11-06\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.deliveryAddress").exists());
+
+		String confirmed = send(post("/api/v1/quotations/" + orderId + "/confirm"),
+				"{\"depositSen\":0,\"method\":\"cash\",\"dueDate\":\"2026-11-06\","
+						+ "\"deliveryAddress\":\"88 Jalan Melur, Kuala Terengganu\"}")
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+		server.perform(get("/api/v1/jobs/" + numberIn(confirmed, "\"jobId\":"))
+				.header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.handoverPlan").value("lalamove"))
+				.andExpect(jsonPath("$.deliveryAddress").value("88 Jalan Melur, Kuala Terengganu"));
+	}
+
+	@Test
+	void self_collect_needs_no_address_and_keeps_none() throws Exception {
+		Long orderId = aSavedOrder("collect", "ignored for self collect");
+		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.deliveryAddress").doesNotExist());
 	}
 
 	@Test

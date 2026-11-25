@@ -55,6 +55,9 @@ export function EditJob({ job, onClose }: { job: Job; onClose: () => void }) {
   const [title, setTitle] = useState(job.jobTitle)
   const [dueDate, setDueDate] = useState(job.dueDate)
   const [plan, setPlan] = useState<HandoverPlan>(job.handoverPlan ?? 'collect')
+  // A courier takes it to the order's own delivery address; self collect needs none.
+  const [address, setAddress] = useState(job.deliveryAddress ?? '')
+  const courier = plan !== 'collect'
   const [notes, setNotes] = useState(job.notes ?? '')
   const [rows, setRows] = useState<TypedRow[]>(() => job.rows.map(typedFrom))
   const [refused, setRefused] = useState<string | null>(null)
@@ -68,6 +71,7 @@ export function EditJob({ job, onClose }: { job: Job; onClose: () => void }) {
       jobTitle: title.trim(),
       dueDate,
       handoverPlan: plan,
+      deliveryAddress: courier ? orNull(address) : null,
       notes: orNull(notes),
       rows: rows.map(row => ({
         variant: row.variant.trim(),
@@ -149,6 +153,19 @@ export function EditJob({ job, onClose }: { job: Job; onClose: () => void }) {
               </span>
             </div>
           </div>
+
+          {courier && (
+            <div className="f">
+              <label className="fl" htmlFor={`${titleId}-a`}>Delivery address</label>
+              <textarea
+                id={`${titleId}-a`}
+                className="fi"
+                placeholder="e.g. 12 Jalan Mawar, 43000 Kajang, Selangor"
+                value={address}
+                onChange={event => setAddress(event.target.value)}
+              />
+            </div>
+          )}
 
           <div className="sect">Sizes, names and numbers</div>
           <div className="rtab">

@@ -15,8 +15,12 @@ import {
   stateOf,
   totalDuration,
 } from '../../lib/jobs'
-import type { HandOver, Job, JobStage, SentWith } from '../../lib/types'
-import { may, me } from '../../lib/access'
+import type { HandOver, HandoverPlan, Invoice, Job, JobStage, SentWith } from '../../lib/types'
+import { may, me, seesPrices } from '../../lib/access'
+import { ringgit } from '../../lib/money'
+import { RecordPayment } from '../orders/RecordPayment'
+import { Confirm } from '../ui/Confirm'
+import { notify } from '../../lib/notice'
 import '../../styles/job-popup.css'
 
 /**
@@ -29,6 +33,14 @@ import '../../styles/job-popup.css'
  */
 
 const SENT_WITH: SentWith[] = ['J&T Express', 'Lalamove', 'Bus', 'Other']
+
+/** The courier chosen on the order, as the Sent with choice. */
+const SENT_WITH_FOR: Partial<Record<HandoverPlan, SentWith>> = {
+  jt_express: 'J&T Express',
+  lalamove: 'Lalamove',
+  bus: 'Bus',
+  other: 'Other',
+}
 
 /** "Q-0007 · Pn. Aminah · 60 pcs · Sublimation · Due 21 Nov 2026". */
 function subLine(job: Job): string[] {
@@ -59,12 +71,16 @@ export function JobPopup({
   const held = useQueryClient()
   const [handing, setHanding] = useState(false)
   const [how, setHow] = useState<'sent_out' | 'collected'>(job.handoverPlan === 'collect' ? 'collected' : 'sent_out')
-  const [via, setVia] = useState<SentWith>('J&T Express')
+  const [via, setVia] = useState<SentWith>(
+    (job.handoverPlan === null ? undefined : SENT_WITH_FOR[job.handoverPlan]) ?? 'J&T Express')
   const [tracking, setTracking] = useState('')
-  // Sent out needs a delivery address: the one already used, else the customer's, which the shop may change.
-  const [address, setAddress] = useState(job.deliveryAddress ?? job.customerAddress ?? '')
+  // Sent out needs a delivery address: the order's own (from the quotation or Edit job), which the shop may change.
+  const [address, setAddress] = useState(job.deliveryAddress ?? '')
   const [noAddress, setNoAddress] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
+  // Re-open asks first, in the app's own confirm popup.
+  const [reopening, setReopening] = useState<{ stage: JobStage } | 'hand-over' | null>(null)
+  const [paying, setPaying] = useState<Invoice | null>(null)
 
   useEffect(() => {
     dialog.current?.focus()
@@ -95,7 +111,15 @@ export function JobPopup({
     onSuccess: async (answer: Job) => {
       setHanding(false)
       await afterServer.onSuccess(answer)
+      notify('Handed over')
     },
+  })
+  // Hand over with money due is blocked; Record payment opens from here.
+  const canPay = job.invoiceId != null && may(me(), 'documents', 'edit') && seesPrices(me())
+  const openPayment = useSubmit({
+    mutationFn: () => data.invoice(job.invoiceId as number),
+    onSuccess: (invoice: Invoice) => setPaying(invoice),
+    onError: (notRead: Error) => setRefused(notRead.message),
   })
   const reopenHandOver = useSubmit({ mutationFn: () => data.reopenHandOver(job.id), ...afterServer })
   const restart = useSubmit({ mutationFn: () => data.restartJob(job.id), ...afterServer })
@@ -109,6 +133,9 @@ export function JobPopup({
   const handedOver = job.handedOverAt !== null
   const handReady = canHandOver(job)
   const lastNumber = job.stages.length + 1
+  // Restart only means something once a stage has started.
+  const anyStarted = job.stages.some(stage => stage.startedAt !== null) || handedOver
+  const moneyDue = job.moneyDue === true
 
   return (
     <div className="nq jj">
@@ -137,7 +164,7 @@ export function JobPopup({
             </div>
           </div>
           <div className="jact">
-            {active && canEdit && (
+            {active && canEdit && anyStarted && (
               <button
                 type="button"
                 className="ib"
@@ -196,6 +223,9 @@ export function JobPopup({
                   <div className="stop">
                     <span className="num">{state === 'done' ? '✓' : stage.position}</span>
                     <span className="sn">{stage.label}</span>
+                    {stage.assignedTo != null && (
+                      <span className="asg" title="Assigned to">{stage.assignedTo}</span>
+                    )}
                     {canEdit && button === 'start' && (
                       <button type="button" className="sbt go" disabled={busy} onClick={() => move.mutate({ stage, to: 'start' })}>
                         Start
@@ -207,12 +237,12 @@ export function JobPopup({
                       </button>
                     )}
                     {canEdit && button === 'reopen' && active && (
-                      <button type="button" className="sbt redo" disabled={busy} onClick={() => move.mutate({ stage, to: 'reopen' })}>
+                      <button type="button" className="sbt redo" disabled={busy} onClick={() => setReopening({ stage })}>
                         Re-open
                       </button>
                     )}
                     {canEdit && button === 'locked' && state === 'wait' && (
-                      <button type="button" className="sbt" disabled>Start</button>
+                      <button type="button" className="sbt off" disabled>Start</button>
                     )}
                   </div>
                   {stage.startedAt !== null && (
@@ -256,16 +286,30 @@ export function JobPopup({
                   </button>
                 )}
                 {canEdit && active && handedOver && (
-                  <button type="button" className="sbt redo" disabled={busy} onClick={() => reopenHandOver.mutate()}>
+                  <button type="button" className="sbt redo" disabled={busy} onClick={() => setReopening('hand-over')}>
                     Re-open
                   </button>
                 )}
                 {canEdit && active && !handedOver && !handReady && (
-                  <button type="button" className="sbt" disabled>Start</button>
+                  <button type="button" className="sbt off" disabled>Start</button>
                 )}
               </div>
               {handing && (
                 <div className="hand">
+                  {moneyDue && (
+                    <div className="due" role="alert">
+                      <span>
+                        {job.balanceSen != null
+                          ? `${ringgit(job.balanceSen)} still due. Record the payment first.`
+                          : 'Money is still due on this order. Record the payment first.'}
+                      </span>
+                      {canPay && (
+                        <button type="button" className="sbt go" disabled={openPayment.isPending} onClick={() => openPayment.mutate()}>
+                          Record payment
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="hopts" role="radiogroup" aria-label="How the order leaves">
                     <button type="button" role="radio" aria-checked={how === 'sent_out'} onClick={() => setHow('sent_out')}>
                       Sent out
@@ -314,7 +358,7 @@ export function JobPopup({
                     <button
                       type="button"
                       className="sbt go"
-                      disabled={busy}
+                      disabled={busy || moneyDue}
                       onClick={() => {
                         if (how === 'collected') {
                           handOver.mutate({ how: 'collected' })
@@ -351,6 +395,25 @@ export function JobPopup({
           {refused !== null && <p className="refused" role="alert">{refused}</p>}
         </div>
       </div>
+      {reopening !== null && (
+        <Confirm
+          title={reopening === 'hand-over'
+            ? 'Re-open the hand over? The order goes back to waiting to go out.'
+            : `Re-open ${reopening.stage.label}? Every later stage goes back to waiting.`}
+          confirmLabel="Re-open"
+          onCancel={() => setReopening(null)}
+          onConfirm={() => {
+            const which = reopening
+            setReopening(null)
+            if (which === 'hand-over') {
+              reopenHandOver.mutate()
+            } else {
+              move.mutate({ stage: which.stage, to: 'reopen' })
+            }
+          }}
+        />
+      )}
+      {paying !== null && <RecordPayment invoice={paying} today={today} onClose={() => setPaying(null)} />}
     </div>
   )
 }

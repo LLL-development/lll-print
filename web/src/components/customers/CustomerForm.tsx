@@ -32,7 +32,6 @@ export function CustomerForm({
   const [name, setName] = useState(editing?.name ?? '')
   const [phone, setPhone] = useState(editing?.phone ?? '')
   const [email, setEmail] = useState(editing?.email ?? '')
-  const [address, setAddress] = useState(editing?.address ?? '')
   const [notes, setNotes] = useState(editing?.internalNote ?? '')
   const [refused, setRefused] = useState<string | null>(null)
   const [problems, setProblems] = useState<CustomerProblems>({})
@@ -47,7 +46,8 @@ export function CustomerForm({
     name: name.trim(),
     phone: blankIsNull(phone),
     email: blankIsNull(email),
-    address: blankIsNull(address),
+    // The delivery address belongs to the order now; an address already saved is kept as it is.
+    address: editing?.address ?? null,
     internalNote: blankIsNull(notes),
   })
 
@@ -79,7 +79,23 @@ export function CustomerForm({
 
   const problemOf = (field: keyof CustomerProblems) => problems[field] === undefined
     ? undefined
-    : <p id={`${id}-${field}-problem`} className="refused" role="alert">{problems[field]}</p>
+    : <p id={`${id}-${field}-problem`} className="ferr" role="alert">{problems[field]}</p>
+
+  // A field's error goes as soon as what is typed is fine. Phone and email are
+  // checked together, since one of the two is enough.
+  const recheck = (typed: Partial<CustomerDetails>) => setProblems(now => {
+    if (Object.keys(now).length === 0) {
+      return now
+    }
+    const still = customerProblems({ ...details(), ...typed })
+    const kept: CustomerProblems = {}
+    for (const field of Object.keys(now) as (keyof CustomerProblems)[]) {
+      if (still[field] !== undefined) {
+        kept[field] = still[field]
+      }
+    }
+    return kept
+  })
   const describedBy = (field: keyof CustomerProblems) => problems[field] === undefined
     ? undefined
     : `${id}-${field}-problem`
@@ -130,7 +146,10 @@ export function CustomerForm({
                 value={name}
                 aria-invalid={problems.name !== undefined}
                 aria-describedby={describedBy('name')}
-                onChange={event => setName(event.target.value)}
+                onChange={event => {
+                  setName(event.target.value)
+                  recheck({ name: event.target.value })
+                }}
               />
               {problemOf('name')}
             </div>
@@ -146,13 +165,16 @@ export function CustomerForm({
                   value={phone}
                   aria-invalid={problems.phone !== undefined}
                   aria-describedby={describedBy('phone')}
-                  onChange={event => setPhone(event.target.value)}
+                  onChange={event => {
+                    setPhone(event.target.value)
+                    recheck({ phone: blankIsNull(event.target.value) })
+                  }}
                 />
               </div>
               {problemOf('phone')}
             </div>
             <div className="fld">
-              <label className="lab" htmlFor={`${id}-email`}>Email Address <small>(Optional)</small></label>
+              <label className="lab" htmlFor={`${id}-email`}>Email Address <small>(optional)</small></label>
               <input
                 id={`${id}-email`}
                 className="inp"
@@ -161,23 +183,15 @@ export function CustomerForm({
                 value={email}
                 aria-invalid={problems.email !== undefined}
                 aria-describedby={describedBy('email')}
-                onChange={event => setEmail(event.target.value)}
+                onChange={event => {
+                  setEmail(event.target.value)
+                  recheck({ email: blankIsNull(event.target.value) })
+                }}
               />
               {problemOf('email')}
             </div>
             <div className="fld">
-              <label className="lab" htmlFor={`${id}-address`}>Address <small>(Optional)</small></label>
-              <textarea
-                id={`${id}-address`}
-                className="inp"
-                rows={2}
-                placeholder="e.g. 12 Jalan Mawar, 43000 Kajang, Selangor"
-                value={address}
-                onChange={event => setAddress(event.target.value)}
-              />
-            </div>
-            <div className="fld">
-              <label className="lab" htmlFor={`${id}-notes`}>Internal Notes</label>
+              <label className="lab" htmlFor={`${id}-notes`}>Internal Notes <small>(optional)</small></label>
               <textarea
                 id={`${id}-notes`}
                 className="inp"

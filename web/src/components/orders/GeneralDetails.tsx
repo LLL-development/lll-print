@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { ChevronDown, Plus, Search } from 'lucide-react'
 
 import { CustomerForm } from '../customers/CustomerForm'
 
-import type { CatalogueOption, Customer } from '../../lib/types'
+import { HANDOVER_PLANS } from '../../lib/jobs'
+import type { CatalogueOption, Customer, HandoverPlan } from '../../lib/types'
 import OptionSelect from './OptionSelect'
-import { customersMatching } from './orderForm'
+import { customersMatching, needsDeliveryAddress } from './orderForm'
 import type { Form } from './orderForm'
 
 /**
@@ -132,7 +133,7 @@ export default function GeneralDetails({
         </div>
         <div className="fld">
           <label className="lab start" htmlFor="nq-material">
-            Material <small className="opt">(Optional)</small>
+            Material <small className="opt">(optional)</small>
           </label>
           <OptionSelect
             id="nq-material"
@@ -144,6 +145,38 @@ export default function GeneralDetails({
           />
         </div>
       </div>
+
+      {/* The delivery address belongs to the order: a courier needs one before Send. */}
+      <div className="grid2">
+        <div className="fld">
+          <label className="lab" htmlFor="nq-handover">Hand over</label>
+          <span className="sel">
+            <select
+              id="nq-handover"
+              value={form.handOver}
+              disabled={locked}
+              onChange={event => change(f => ({ ...f, handOver: event.target.value as HandoverPlan }))}
+            >
+              {HANDOVER_PLANS.map(plan => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
+            </select>
+            <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+      {needsDeliveryAddress(form.handOver) && (
+        <div className="fld">
+          <label className="lab" htmlFor="nq-address">Delivery address</label>
+          <textarea
+            id="nq-address"
+            className="inp"
+            rows={2}
+            placeholder="e.g. 12 Jalan Mawar, 43000 Kajang, Selangor"
+            value={form.deliveryAddress}
+            disabled={locked}
+            onChange={event => change(f => ({ ...f, deliveryAddress: event.target.value }))}
+          />
+        </div>
+      )}
     </section>
   )
 }

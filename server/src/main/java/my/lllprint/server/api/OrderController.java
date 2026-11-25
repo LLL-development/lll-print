@@ -114,16 +114,20 @@ public class OrderController {
 	public ConfirmedReply confirm(@PathVariable Long id, @Valid @RequestBody Confirm request) {
 		return ConfirmedReply.of(confirming.confirm(current.requirePageWithPrices("documents:edit"), id,
 				new ConfirmOrderService.ToConfirm(request.depositSen(), request.method(), request.paidOn(),
-						request.dueDate(), request.notes())));
+						request.dueDate(), request.notes(), request.deliveryAddress())));
 	}
 
-	/** The deposit in sen (0 is pay later), how it was paid, and when the job is due. */
+	/**
+	 * The deposit in sen (0 is pay later), how it was paid, and when the job is
+	 * due. The delivery address only when a courier quotation has none yet.
+	 */
 	public record Confirm(
 			@NotNull(message = "Type the deposit, or RM 0 to pay later.") Long depositSen,
 			@NotBlank(message = "Choose how the deposit was paid.") String method,
 			LocalDate paidOn,
 			@NotNull(message = "Choose the due date.") LocalDate dueDate,
-			@Size(max = 2000) String notes) {
+			@Size(max = 2000) String notes,
+			@Size(max = 500) String deliveryAddress) {
 	}
 
 	/**

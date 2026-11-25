@@ -30,10 +30,8 @@ public record JobReply(
 		String handedOverHow,
 		String handedOverVia,
 		String trackingNumber,
-		/** Where a Sent out order went. */
+		/** Where a courier takes it: from the quotation, Edit job or Sent out. */
 		String deliveryAddress,
-		/** The customer's address, the Sent out default. */
-		String customerAddress,
 		Instant handedOverAt,
 		String handedOverBy,
 		Instant confirmedAt,
@@ -43,6 +41,14 @@ public record JobReply(
 		boolean rowsTyped,
 		/** The quotation's material, for the job sheet. */
 		String material,
+		/** The notes typed on the quotation's rows ("L: nama"), for the job sheet. */
+		List<String> rowNotes,
+		/** The job's invoice, for Record payment from the hand over. */
+		Long invoiceId,
+		/** Money still due blocks the hand over. */
+		boolean moneyDue,
+		/** How much is due; null for people who do not see prices. */
+		Long balanceSen,
 		Long version) {
 
 	public record Stage(Long id, int position, String label, LocalDate targetDate, Instant startedAt,
@@ -52,19 +58,20 @@ public record JobReply(
 	public record Row(String variant, String size, int quantity, String name, String number) {
 	}
 
-	public static JobReply of(JobService.JobView view) {
+	public static JobReply of(JobService.JobView view, boolean seesPrices) {
 		var job = view.job();
 		return new JobReply(job.id(), job.number(), job.jobTitle(), job.customerName(), job.customerPhone(),
 				job.dueDate(), job.notes(), job.state(), view.group().code(), view.stageNow(), view.services(),
 				view.pieces(), view.orderPieces(), job.handoverPlan(), job.handedOverHow(), job.handedOverVia(),
-				job.trackingNumber(), job.deliveryAddress(), view.customerAddress(), job.handedOverAt(), view.nameOf(job.handedOverBy()), job.confirmedAt(),
+				job.trackingNumber(), job.deliveryAddress(), job.handedOverAt(), view.nameOf(job.handedOverBy()), job.confirmedAt(),
 				job.publicToken(),
 				view.stages().stream().map(stage -> new Stage(stage.id(), stage.position(), stage.label(),
 						stage.targetDate(), stage.startedAt(), view.nameOf(stage.startedBy()), stage.finishedAt(),
 						view.nameOf(stage.finishedBy()), stage.assignedTo(), view.nameOf(stage.assignedTo()))).toList(),
 				view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity(), row.name(),
 						row.number())).toList(),
-				view.rowsTyped(), view.material(), job.version());
+				view.rowsTyped(), view.material(), view.rowNotes(), seesPrices ? view.invoiceId() : null,
+				view.balanceSen() > 0, seesPrices ? view.balanceSen() : null, job.version());
 	}
 
 }

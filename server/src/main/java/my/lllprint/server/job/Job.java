@@ -52,7 +52,7 @@ public class Job {
 	@Column(name = "customer_phone", length = 40)
 	private String customerPhone;
 
-	/** The customer's address when the order was confirmed: the Sent out default. */
+	/** No longer written or read: the delivery address belongs to the order now (V13). */
 	@Column(name = "customer_address", length = 500)
 	private String customerAddress;
 
@@ -82,7 +82,7 @@ public class Job {
 	@Column(name = "tracking_number", length = 80)
 	private String trackingNumber;
 
-	/** Where a Sent out order went. Collected has none. */
+	/** Where a courier takes it: copied from the quotation, changed in Edit job or at Sent out. */
 	@Column(name = "delivery_address", length = 500)
 	private String deliveryAddress;
 
@@ -130,26 +130,42 @@ public class Job {
 		this.publicToken = TrackingLink.aLinkNobodyCanGuess();
 	}
 
+	/** Confirm order: the hand over and the address chosen on the quotation. */
+	public void plannedHandOver(String handoverPlan, String deliveryAddress) {
+		this.handoverPlan = handoverPlan;
+		this.deliveryAddress = deliveryAddress;
+	}
+
 	/** Edit job: what the shop may change once the order is confirmed. */
-	public void edited(String jobTitle, LocalDate dueDate, String handoverPlan, String notes) {
+	public void edited(String jobTitle, LocalDate dueDate, String handoverPlan, String deliveryAddress,
+			String notes) {
 		this.jobTitle = jobTitle;
 		this.dueDate = dueDate;
 		this.handoverPlan = handoverPlan;
+		this.deliveryAddress = deliveryAddress;
 		this.notes = notes;
 	}
 
-	/** The last step: the order left the shop, sent out or collected. */
+	/**
+	 * The last step: the order left the shop, sent out or collected. Sent out
+	 * keeps the address it went to; Collected leaves the planned one alone.
+	 */
 	public void handedOver(String how, String via, String trackingNumber, String deliveryAddress, Instant at,
 			Long by) {
 		this.handedOverHow = how;
-		this.deliveryAddress = deliveryAddress;
+		if (deliveryAddress != null) {
+			this.deliveryAddress = deliveryAddress;
+		}
 		this.handedOverVia = via;
 		this.trackingNumber = trackingNumber;
 		this.handedOverAt = at;
 		this.handedOverBy = by;
 	}
 
-	/** Re-opening a stage, or Restart, takes the hand over back too. */
+	/**
+	 * Re-opening a stage, or Restart, takes the hand over back too. The
+	 * delivery address stays: it belongs to the order, not to the hand over.
+	 */
 	public void notHandedOver() {
 		handedOver(null, null, null, null, null, null);
 	}
@@ -221,15 +237,6 @@ public class Job {
 
 	public String handedOverVia() {
 		return handedOverVia;
-	}
-
-	public String customerAddress() {
-		return customerAddress;
-	}
-
-	/** Set when the order is confirmed, from the customer's record. */
-	public void customerAddressIs(String address) {
-		this.customerAddress = address;
 	}
 
 	public String deliveryAddress() {

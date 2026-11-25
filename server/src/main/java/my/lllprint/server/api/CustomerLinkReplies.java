@@ -40,16 +40,21 @@ public final class CustomerLinkReplies {
 			long paidSen,
 			long balanceSen,
 			List<Paid> payments,
+			/** The job's delivery address when a courier takes it; null for self collect. */
+			String deliveryAddress,
 			/** The quotation the invoice was made from, as the customer already saw it. */
 			CustomerQuotationReply quotation) {
 
 		public static Invoice of(PaymentService.CustomerInvoice found) {
 			var row = found.row();
+			String plan = row.job().handoverPlan();
+			boolean courier = plan != null && !"collect".equals(plan);
 			return new Invoice(row.invoice().number(), row.invoice().issuedOn(), row.job().dueDate(),
 					row.quotationNumber(), row.job().customerPhone(), row.paid().state().code(),
 					row.invoice().grandTotalSen(), row.paid().paidSen(), row.paid().balanceSen(),
 					row.payments().stream().map(payment -> new Paid(payment.amountSen(), payment.paidOn(),
 							row.isDeposit(payment))).toList(),
+					courier ? row.job().deliveryAddress() : null,
 					CustomerQuotationReply.of(found.quotation()));
 		}
 
@@ -124,7 +129,9 @@ public final class CustomerLinkReplies {
 					view.pieces(), job.dueDate(), view.stageNow(), open && found.today().isAfter(job.dueDate()),
 					steps, payment,
 					view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity())).toList(),
-					job.deliveryAddress(), job.trackingNumber());
+					// The job keeps the planned address before it goes out; the customer
+					// sees "Sent to" only once it was really sent out.
+					"sent_out".equals(job.handedOverHow()) ? job.deliveryAddress() : null, job.trackingNumber());
 		}
 
 		private static LocalDate dayOf(Instant at) {

@@ -1,6 +1,7 @@
 package my.lllprint.server.api;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import my.lllprint.server.order.OrderService;
@@ -29,6 +30,12 @@ public record CustomerQuotationReply(
 		String number,
 		String jobTitle,
 		String customerName,
+		/** The customer's own phone, under Bill to, as on the invoice. */
+		String customerPhone,
+		/** The day it was sent: the issue date. */
+		LocalDate issuedOn,
+		/** The courier's delivery address under Bill to; null for self collect. */
+		String deliveryAddress,
 		LocalDate dateWanted,
 		LocalDate validUntil,
 		/** FR-2.3. Its prices are no longer offered, and it says so plainly. */
@@ -99,6 +106,10 @@ public record CustomerQuotationReply(
 				quotation.number(),
 				quotation.jobTitle(),
 				quotation.customerName(),
+				quotation.customerPhone(),
+				quotation.sentAt() == null ? null
+						: LocalDate.ofInstant(quotation.sentAt(), ZoneId.of("Asia/Kuala_Lumpur")),
+				quotation.needsADeliveryAddress() ? quotation.deliveryAddress() : null,
 				quotation.dateWanted(),
 				quotation.validUntil(),
 				copy.hasPassedItsValidityDate(),

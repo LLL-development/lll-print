@@ -89,3 +89,15 @@
 .jj .hf textarea{font:inherit;font-size:var(--fs-body);text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-900);padding:8px 12px;border:1.5px solid var(--rule);border-radius:2px;resize:vertical;width:100%}
 .jj .hf textarea[aria-invalid="true"]{border-color:var(--alert)}
 .jj .hf .late{color:var(--alert);font-size:var(--fs-small);font-weight:400}
+
+/* A Start that cannot be pressed yet looks switched off, not like the next step's
+   button; a button busy with the server keeps its own look, faded. */
+.jj .sbt.off:disabled{background:#EFEDE7;border:1.5px dashed #B8B5AC;color:#8A8780}
+.jj .sbt.go:disabled{border:0;background:#18181B;color:#FFFFFF;opacity:.5}
+.jj .sbt.redo:disabled{border:0;background:transparent;color:#55555C;opacity:.5}
+
+/* Who a stage is given to (Assign staff), beside the stage name. */
+.jj .asg{font-size:var(--fs-small);font-weight:600;border:1px solid #CFCDC5;padding:0 4px;color:#3F3F46;white-space:nowrap}
+
+/* Hand over with money due: the balance and a way to record the payment. */
+.jj .due{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--alert);font-weight:600}

@@ -855,6 +855,12 @@ label.sel:focus-within {
   border-bottom: 1.5px solid var(--ink-900);
 }
 
+/* A long title wraps instead of pushing the Close button out of the box. */
+.dh > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .dh h1 {
   margin: 0;
   font-size: var(--fs-page);
@@ -1060,4 +1066,32 @@ a[href^='https://wa.me'] svg {
 
 button[title='Record payment'] svg {
   color: var(--money);
+}
+
+/* ---- notice after a save: ink box at the bottom, closes by itself (components/ui/Notice.tsx) ---- */
+
+.toast-at {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--sp-6);
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--sp-4);
+  pointer-events: none;
+}
+
+.toast {
+  margin: 0;
+  max-width: 480px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--ink-900);
+  color: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-dialog);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-medium);
+  line-height: 1.5;
 }

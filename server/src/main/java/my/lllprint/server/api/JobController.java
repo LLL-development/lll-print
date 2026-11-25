@@ -60,7 +60,7 @@ public class JobController {
 	/** One stage, or with no stage every stage not yet finished ("Whole job"). No one takes it away. */
 	@PutMapping("/{id}/assign")
 	public JobReply assign(@PathVariable Long id, @RequestBody Assign request) {
-		return JobReply.of(jobs.assign(current.requirePage("print_jobs:edit"), id, request.stageId(), request.staffAccountId()));
+		return reply(jobs.assign(current.requirePage("print_jobs:edit"), id, request.stageId(), request.staffAccountId()));
 	}
 
 	public record Assign(Long stageId, Long staffAccountId) {
@@ -98,18 +98,18 @@ public class JobController {
 
 	@GetMapping
 	public List<JobReply> list() {
-		return jobs.list(current.get()).stream().map(JobReply::of).toList();
+		return jobs.list(current.get()).stream().map(this::reply).toList();
 	}
 
 	@GetMapping("/{id}")
 	public JobReply one(@PathVariable Long id) {
-		return JobReply.of(jobs.read(current.get(), id));
+		return reply(jobs.read(current.get(), id));
 	}
 
 	@PutMapping("/{id}")
 	public JobReply edit(@PathVariable Long id, @Valid @RequestBody Edit request) {
-		return JobReply.of(jobs.edit(current.requirePage("print_jobs:edit"), id, new JobService.Edited(request.jobTitle(),
-				request.dueDate(), request.handoverPlan(), request.notes(),
+		return reply(jobs.edit(current.requirePage("print_jobs:edit"), id, new JobService.Edited(request.jobTitle(),
+				request.dueDate(), request.handoverPlan(), request.deliveryAddress(), request.notes(),
 				request.rows() == null ? List.of() : request.rows().stream()
 						.map(row -> new JobService.Row(row.variant(), row.size(),
 								row.quantity() == null ? 0 : row.quantity(), row.name(), row.number()))
@@ -119,50 +119,56 @@ public class JobController {
 
 	@PostMapping("/{id}/stages/{stageId}/start")
 	public JobReply start(@PathVariable Long id, @PathVariable Long stageId) {
-		return JobReply.of(jobs.start(current.requirePage("print_jobs:edit"), id, stageId));
+		return reply(jobs.start(current.requirePage("print_jobs:edit"), id, stageId));
 	}
 
 	@PostMapping("/{id}/stages/{stageId}/finish")
 	public JobReply finish(@PathVariable Long id, @PathVariable Long stageId) {
-		return JobReply.of(jobs.finish(current.requirePage("print_jobs:edit"), id, stageId));
+		return reply(jobs.finish(current.requirePage("print_jobs:edit"), id, stageId));
 	}
 
 	@PostMapping("/{id}/stages/{stageId}/reopen")
 	public JobReply reopen(@PathVariable Long id, @PathVariable Long stageId) {
-		return JobReply.of(jobs.reopen(current.requirePage("print_jobs:edit"), id, stageId));
+		return reply(jobs.reopen(current.requirePage("print_jobs:edit"), id, stageId));
 	}
 
 	@PutMapping("/{id}/stages/{stageId}/target")
 	public JobReply target(@PathVariable Long id, @PathVariable Long stageId, @RequestBody Target request) {
-		return JobReply.of(jobs.target(current.requirePage("print_jobs:edit"), id, stageId, request.targetDate()));
+		return reply(jobs.target(current.requirePage("print_jobs:edit"), id, stageId, request.targetDate()));
 	}
 
 	@PostMapping("/{id}/hand-over")
 	public JobReply handOver(@PathVariable Long id, @Valid @RequestBody HandOver request) {
-		return JobReply.of(jobs.handOver(current.requirePage("print_jobs:edit"), id,
+		return reply(jobs.handOver(current.requirePage("print_jobs:edit"), id,
 				new JobService.HandOver(request.how(), request.via(), request.trackingNumber(),
 						request.deliveryAddress())));
 	}
 
 	@PostMapping("/{id}/hand-over/reopen")
 	public JobReply reopenHandOver(@PathVariable Long id) {
-		return JobReply.of(jobs.reopenHandOver(current.requirePage("print_jobs:edit"), id));
+		return reply(jobs.reopenHandOver(current.requirePage("print_jobs:edit"), id));
 	}
 
 	@PostMapping("/{id}/restart")
 	public JobReply restart(@PathVariable Long id) {
-		return JobReply.of(jobs.restart(current.requirePage("print_jobs:edit"), id));
+		return reply(jobs.restart(current.requirePage("print_jobs:edit"), id));
 	}
 
 	@PostMapping("/{id}/cancel")
 	public JobReply cancel(@PathVariable Long id) {
-		return JobReply.of(jobs.cancel(current.requirePage("print_jobs:delete"), id));
+		return reply(jobs.cancel(current.requirePage("print_jobs:delete"), id));
+	}
+
+	/** The balance on the job's invoice shows only to people who see prices. */
+	private JobReply reply(JobService.JobView view) {
+		return JobReply.of(view, current.get().seesPrices());
 	}
 
 	public record Edit(
 			@NotBlank(message = "Type the job title.") @Size(max = 200) String jobTitle,
 			@NotNull(message = "Choose the due date.") LocalDate dueDate,
 			String handoverPlan,
+			@Size(max = 500) String deliveryAddress,
 			@Size(max = 2000) String notes,
 			@Valid List<EditRow> rows,
 			@NotNull Long version) {

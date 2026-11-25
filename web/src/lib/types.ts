@@ -174,6 +174,10 @@ export interface Order {
   dateWanted: string | null
   validUntil: string | null
   sourceNote: string | null
+  /** How the order is handed over: self collect or a courier. Optional on older answers. */
+  handOver?: HandoverPlan | null
+  /** Where a courier takes it. A draft may leave it empty. */
+  deliveryAddress?: string | null
   pieces: number
   basePricePerPieceSen: number
   itemSubtotalSen: number
@@ -203,6 +207,8 @@ export interface TypedOrder {
     sizes: { catalogueOptionId: number | null; quantity: number; note: string | null }[]
   }[]
   charges: { name: string; amountSen: number; chargedPer: ChargedPer }[]
+  handOver: HandoverPlan
+  deliveryAddress: string | null
   version: number
 }
 
@@ -224,6 +230,12 @@ export interface CustomerQuotation {
   number: string
   jobTitle: string
   customerName: string | null
+  /** Under Bill to, as on the invoice. Optional on older answers. */
+  customerPhone?: string | null
+  /** The day it was sent. Optional on older answers. */
+  issuedOn?: string | null
+  /** A courier's delivery address; null for self collect. Optional on older answers. */
+  deliveryAddress?: string | null
   dateWanted: string | null
   validUntil: string | null
   validityDatePassed: boolean
@@ -307,6 +319,8 @@ export interface ToConfirm {
   method: PaymentMethod
   dueDate: string
   notes: string | null
+  /** Only when a sent courier quotation has no delivery address yet. */
+  deliveryAddress?: string | null
 }
 
 /** What Confirm order made: the job (same Q number) and the invoice. */
@@ -424,16 +438,22 @@ export interface Job {
   handedOverHow: 'sent_out' | 'collected' | null
   handedOverVia: string | null
   trackingNumber: string | null
-  /** Where a Sent out order went. Optional on older answers. */
+  /** Where a courier takes it: from the quotation, Edit job or Sent out. Optional on older answers. */
   deliveryAddress?: string | null
-  /** The customer's address, the Sent out default. Optional on older answers. */
-  customerAddress?: string | null
   handedOverAt: string | null
   handedOverBy: string | null
   confirmedAt: string
   publicToken: string
   /** The quotation's material, for the job sheet. Optional on older answers. */
   material?: string | null
+  /** The notes typed on the quotation's rows ("L: nama"), for the job sheet. Optional on older answers. */
+  rowNotes?: string[]
+  /** The job's invoice, for Record payment from the hand over (null without prices). */
+  invoiceId?: number | null
+  /** Money still due blocks the hand over. */
+  moneyDue?: boolean
+  /** How much is due; null for people who do not see prices. */
+  balanceSen?: number | null
   stages: JobStage[]
   rows: JobRow[]
   rowsTyped: boolean
@@ -445,6 +465,7 @@ export interface EditedJob {
   jobTitle: string
   dueDate: string
   handoverPlan: HandoverPlan | null
+  deliveryAddress: string | null
   notes: string | null
   rows: JobRow[]
   version: number
@@ -473,6 +494,8 @@ export interface CustomerInvoice {
   paidSen: number
   balanceSen: number
   payments: { amountSen: number; paidOn: string; deposit: boolean }[]
+  /** A courier's delivery address; null for self collect. Optional on older answers. */
+  deliveryAddress?: string | null
   quotation: CustomerQuotation
 }
 

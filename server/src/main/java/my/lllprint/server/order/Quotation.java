@@ -74,6 +74,14 @@ public class Quotation {
 	@Column(name = "source_note", length = 500)
 	private String sourceNote;
 
+	/** How the order is handed over: collect, or a courier (the same codes as Edit job). */
+	@Column(name = "hand_over", length = 20)
+	private String handOver;
+
+	/** Where a courier takes it. A draft may leave it empty; Send and Confirm order need it. */
+	@Column(name = "delivery_address", length = 500)
+	private String deliveryAddress;
+
 	@Column(name = "item_subtotal_sen", nullable = false)
 	private long itemSubtotalSen;
 
@@ -145,6 +153,22 @@ public class Quotation {
 		this.dateWanted = dateWanted;
 		this.sourceNote = sourceNote;
 		this.shippingChargeSen = shippingChargeSen;
+	}
+
+	/** Hand over and delivery address, as typed on the order form. */
+	public void handOverIs(String handOver, String deliveryAddress) {
+		this.handOver = handOver;
+		this.deliveryAddress = deliveryAddress;
+	}
+
+	/** A sent quotation with a courier but no address gets one in the Confirm order popup. */
+	public void deliveryAddressGivenAtConfirm(String deliveryAddress) {
+		this.deliveryAddress = deliveryAddress;
+	}
+
+	/** A courier was chosen, so the order needs a delivery address. */
+	public boolean needsADeliveryAddress() {
+		return handOver != null && !"collect".equals(handOver);
 	}
 
 	/** The totals the server worked out, stored as a copy of what was shown (SEC-7). */
@@ -252,6 +276,14 @@ public class Quotation {
 
 	public String sourceNote() {
 		return sourceNote;
+	}
+
+	public String handOver() {
+		return handOver;
+	}
+
+	public String deliveryAddress() {
+		return deliveryAddress;
 	}
 
 	public long itemSubtotalSen() {

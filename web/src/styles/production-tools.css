@@ -84,3 +84,6 @@ body *{visibility:hidden}
 .js .paper{width:auto;margin:0;padding:0;box-shadow:none}
 }
 .js .bx .addr{display:block;font-size:var(--fs-small);font-weight:400;color:var(--ink-600);white-space:pre-line}
+
+/* Job sheet notes: the quotation's row notes and the production notes, one per line. */
+.js .notes{margin:0;padding:8px 12px;list-style:none;border:1.5px solid #18181B;font-size:var(--fs-body);line-height:1.5}

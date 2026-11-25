@@ -24,6 +24,10 @@ public record OrderReply(
 		LocalDate dateWanted,
 		LocalDate validUntil,
 		String sourceNote,
+		/** collect, or a courier code (the same as Edit job). */
+		String handOver,
+		/** Where a courier takes it; a draft may leave it empty. */
+		String deliveryAddress,
 		long pieces,
 		long basePricePerPieceSen,
 		long itemSubtotalSen,
@@ -43,7 +47,7 @@ public record OrderReply(
 	 */
 	public OrderReply withoutPrices() {
 		return new OrderReply(id, number, state, jobTitle, contactId, customerName, dateWanted, validUntil, sourceNote,
-				pieces, 0, 0, 0, 0, List.of(), List.of(), List.of(), List.of(), null, version);
+				handOver, deliveryAddress, pieces, 0, 0, 0, 0, List.of(), List.of(), List.of(), List.of(), null, version);
 	}
 
 	/** One line of the working out: what it is, how many, the price each, the result. */
@@ -100,6 +104,8 @@ public record OrderReply(
 				quotation.dateWanted(),
 				quotation.validUntil(),
 				quotation.sourceNote(),
+				quotation.handOver(),
+				quotation.deliveryAddress(),
 				saved.workings().pieces(),
 				quotation.pricePerPieceSen(),
 				quotation.itemSubtotalSen(),
@@ -131,7 +137,8 @@ public record OrderReply(
 	public static OrderReply summaryOf(my.lllprint.server.order.Quotation quotation) {
 		return new OrderReply(quotation.id(), quotation.number(), quotation.state().code(), quotation.jobTitle(),
 				quotation.contactId(), quotation.customerName(), quotation.dateWanted(), quotation.validUntil(),
-				quotation.sourceNote(), 0, quotation.pricePerPieceSen(), quotation.itemSubtotalSen(),
+				quotation.sourceNote(), quotation.handOver(), quotation.deliveryAddress(), 0,
+				quotation.pricePerPieceSen(), quotation.itemSubtotalSen(),
 				quotation.shippingChargeSen(), quotation.grandTotalSen(), List.of(), List.of(), List.of(),
 				List.of(), quotation.publicToken(), quotation.version());
 	}

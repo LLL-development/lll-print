@@ -24,6 +24,26 @@ afterEach(() => {
 })
 
 describe('add new customer', () => {
+  it('shows an error as plain text under the box, and clears it once the box is fixed', () => {
+    show()
+
+    fireEvent.click(saveCustomer())
+    const phoneError = screen.getByText('Type a phone number or an email address.')
+    expect(phoneError).toHaveClass('ferr')
+
+    type(/Phone Number/, '019 000 0000')
+    expect(screen.queryByText('Type a phone number or an email address.')).not.toBeInTheDocument()
+    // The name is still empty, so its error stays.
+    expect(screen.getByText('Type the customer’s name.')).toBeInTheDocument()
+  })
+
+  it('has no Address box: the delivery address belongs to the order', () => {
+    show()
+
+    expect(screen.queryByLabelText(/^Address/)).not.toBeInTheDocument()
+    expect(screen.getByText('Internal Notes')).toHaveTextContent('(optional)')
+  })
+
   it('says beside each box what is wrong, and sends nothing', () => {
     const added = vi.spyOn(sampleData, 'addCustomer')
     show()

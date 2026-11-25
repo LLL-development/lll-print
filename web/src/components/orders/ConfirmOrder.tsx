@@ -4,6 +4,8 @@ import { useSubmit } from '../../lib/useSubmit'
 import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
+import { notify } from '../../lib/notice'
+import { needsDeliveryAddress } from './orderForm'
 import { balanceAfter, DAYS_TO_DUE, depositFor, DEPOSIT_PERCENT, shopDayPlus } from '../../lib/deposit'
 import { useDepositPercent } from '../../lib/useDepositPercent'
 import { ringgit, senFromTyped, typedFromSen } from '../../lib/money'
@@ -67,6 +69,10 @@ export function ConfirmOrder({
   })
   const [notes, setNotes] = useState('')
   const [refused, setRefused] = useState<string | null>(null)
+  // A sent quotation with a courier but no address is asked for it here.
+  const askAddress = needsDeliveryAddress(order.handOver) && (order.deliveryAddress ?? '').trim() === ''
+  const [address, setAddress] = useState('')
+  const [noAddress, setNoAddress] = useState(false)
 
   const deposit = senFromTyped(typed)
   // The server's own checks, shown instead of a balance that would be wrong.
@@ -87,12 +93,14 @@ export function ConfirmOrder({
         method,
         dueDate,
         notes: notes.trim() === '' ? null : notes.trim(),
+        ...(askAddress ? { deliveryAddress: address.trim() } : {}),
       }),
     onSuccess: async (made: Confirmed) => {
       await Promise.all([
         held.invalidateQueries({ queryKey: ['orders'] }),
         held.invalidateQueries({ queryKey: ['invoices'] }),
       ])
+      notify(`Order confirmed. Job and ${made.invoiceNumber} created`)
       onConfirmed(made)
     },
     onError: (notConfirmed: Error) => setRefused(notConfirmed.message),
@@ -198,6 +206,24 @@ export function ConfirmOrder({
             </div>
           </div>
 
+          {askAddress && (
+            <div className="f">
+              <label className="fl" htmlFor={`${titleId}-addr`}>Delivery address</label>
+              <textarea
+                id={`${titleId}-addr`}
+                className="fi"
+                placeholder="e.g. 12 Jalan Mawar, 43000 Kajang, Selangor"
+                value={address}
+                aria-invalid={noAddress}
+                onChange={event => {
+                  setAddress(event.target.value)
+                  setNoAddress(false)
+                }}
+              />
+              {noAddress && <p className="refused" role="alert">Type the delivery address.</p>}
+            </div>
+          )}
+
           <div className="f">
             <label className="fl" htmlFor={`${titleId}-note`}>
               Notes <span className="opt">(optional)</span>
@@ -224,6 +250,10 @@ export function ConfirmOrder({
               disabled={confirming.isPending || wrongDeposit !== null}
               onClick={() => {
                 setRefused(null)
+                if (askAddress && address.trim() === '') {
+                  setNoAddress(true)
+                  return
+                }
                 confirming.mutate()
               }}
             >

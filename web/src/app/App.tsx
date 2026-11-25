@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom
 
 import { AccessDenied } from '../components/layout/AccessDenied'
 import { Frame } from '../components/layout/Frame'
+import { Notices } from '../components/ui/Notice'
 import { mayOpen } from '../lib/access'
 import { data, runningOnSampleData } from '../lib/api/source'
 import type { Account } from '../lib/types'
@@ -57,6 +58,7 @@ export default function DeskApp() {
           <Route path="/*" element={<TheShopsOwnScreens />} />
         </Routes>
       </HashRouter>
+      <Notices />
     </QueryClientProvider>
   )
 }

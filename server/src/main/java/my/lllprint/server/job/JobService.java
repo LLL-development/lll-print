@@ -13,16 +13,16 @@ import java.util.stream.Stream;
 
 import my.lllprint.server.api.Refusal;
 import my.lllprint.server.api.Refused;
-import my.lllprint.server.contacts.Contact;
-import my.lllprint.server.contacts.ContactRepository;
 import my.lllprint.server.identity.AskingAccount;
 import my.lllprint.server.identity.StaffAccount;
 import my.lllprint.server.identity.StaffAccountRepository;
+import my.lllprint.server.invoice.Invoice;
+import my.lllprint.server.invoice.InvoiceRepository;
+import my.lllprint.server.invoice.Payment;
+import my.lllprint.server.invoice.PaymentRepository;
 import my.lllprint.server.order.OrderToPrice;
-import my.lllprint.server.order.Quotation;
 import my.lllprint.server.order.QuotationGarmentGroup;
 import my.lllprint.server.order.QuotationGarmentGroupRepository;
-import my.lllprint.server.order.QuotationRepository;
 import my.lllprint.server.order.QuotationSize;
 import my.lllprint.server.order.QuotationSizeRepository;
 import my.lllprint.server.order.QuotationSpecification;
@@ -64,16 +64,16 @@ public class JobService {
 
 	private final StaffAccountRepository accounts;
 
-	private final QuotationRepository quotations;
+	private final InvoiceRepository invoices;
 
-	private final ContactRepository contacts;
+	private final PaymentRepository payments;
 
 	private final Clock clock;
 
 	public JobService(JobRepository jobs, JobStageRepository stages, JobRowRepository rows,
 			QuotationSpecificationRepository specifications, QuotationGarmentGroupRepository garmentGroups,
-			QuotationSizeRepository sizes, StaffAccountRepository accounts, QuotationRepository quotations,
-			ContactRepository contacts, Clock clock) {
+			QuotationSizeRepository sizes, StaffAccountRepository accounts, InvoiceRepository invoices,
+			PaymentRepository payments, Clock clock) {
 		this.jobs = jobs;
 		this.stages = stages;
 		this.rows = rows;
@@ -81,8 +81,8 @@ public class JobService {
 		this.garmentGroups = garmentGroups;
 		this.sizes = sizes;
 		this.accounts = accounts;
-		this.quotations = quotations;
-		this.contacts = contacts;
+		this.invoices = invoices;
+		this.payments = payments;
 		this.clock = clock;
 	}
 
@@ -90,10 +90,15 @@ public class JobService {
 	public record Row(String variant, String size, int quantity, String name, String number) {
 	}
 
-	/** One job with everything the list, the popup and Edit job show. */
+	/**
+	 * One job with everything the list, the popup and Edit job show. The notes
+	 * typed on the quotation's rows ("L: nama") are kept for the job sheet. The
+	 * invoice's id and balance are for the hand over, which is refused while
+	 * money is due.
+	 */
 	public record JobView(Job job, List<JobStage> stages, List<Row> rows, boolean rowsTyped, long orderPieces,
 			List<String> services, JobProgress.Group group, String stageNow, Map<Long, String> names,
-			String material, String customerAddress) {
+			String material, List<String> rowNotes, Long invoiceId, long balanceSen) {
 
 		public long pieces() {
 			return rows.stream().mapToLong(Row::quantity).sum();
@@ -264,6 +269,14 @@ public class JobService {
 		if (!stagesOf(job).stream().allMatch(JobStage::isFinished)) {
 			throw new Refused(Refusal.NOT_POSSIBLE_NOW, "Finish every stage before handing the order over.");
 		}
+		// Hand over with money due is blocked (BUILD_PLAN Product rules, "Hand over").
+		// Confirm order with RM 0 stays allowed; only the hand over waits for the payment.
+		long dueSen = balanceOf(job);
+		if (dueSen > 0) {
+			throw new Refused(Refusal.NOT_POSSIBLE_NOW, account.seesPrices()
+					? ringgit(dueSen) + " still due. Record the payment first."
+					: "Money is still due on this order. Record the payment first.");
+		}
 		String how = tidy(asked.how());
 		if ("collected".equals(how)) {
 			job.handedOver("collected", null, null, null, clock.instant(), account.accountId());
@@ -299,8 +312,8 @@ public class JobService {
 	}
 
 	/** What Edit job sends. Pieces may change; the invoice does not. */
-	public record Edited(String jobTitle, LocalDate dueDate, String handoverPlan, String notes, List<Row> rows,
-			Long version) {
+	public record Edited(String jobTitle, LocalDate dueDate, String handoverPlan, String deliveryAddress,
+			String notes, List<Row> rows, Long version) {
 	}
 
 	@Transactional
@@ -334,7 +347,9 @@ public class JobService {
 			}
 		}
 
-		job.edited(title, asked.dueDate(), plan, tidy(asked.notes()));
+		// The delivery address is kept only for a courier; self collect needs none.
+		String address = plan == null || "collect".equals(plan) ? null : tidy(asked.deliveryAddress());
+		job.edited(title, asked.dueDate(), plan, address, tidy(asked.notes()));
 		jobs.saveAndFlush(job);
 
 		rows.deleteByJobId(job.id());
@@ -413,26 +428,53 @@ public class JobService {
 			names.put(person.id(), person.name());
 		}
 
+		Invoice invoice = invoices.findByJobId(job.id()).orElse(null);
 		return new JobView(job, found, shown, !saved.isEmpty(), orderPieces, services,
 				JobProgress.groupOf(facts, plain), JobProgress.stageNow(facts, plain), names, material,
-				customerAddressOf(job));
+				rowNotesOfTheQuotation(job.quotationId()), invoice == null ? null : invoice.id(), balanceOf(invoice));
+	}
+
+	/** What is still due on the job's invoice; nothing when it has none. */
+	private long balanceOf(Job job) {
+		return balanceOf(invoices.findByJobId(job.id()).orElse(null));
+	}
+
+	private long balanceOf(Invoice invoice) {
+		if (invoice == null) {
+			return 0;
+		}
+		long paidSen = payments.findByInvoiceIdOrderByPaidOnAscIdAsc(invoice.id()).stream()
+				.mapToLong(Payment::amountSen).sum();
+		return Math.max(0, invoice.grandTotalSen() - paidSen);
+	}
+
+	/** "RM 370.00", for the one refusal that names an amount. */
+	private static String ringgit(long sen) {
+		return "RM %,d.%02d".formatted(sen / 100, sen % 100);
 	}
 
 	/**
-	 * The address a Sent out box should start with: the one saved when the order
-	 * was confirmed, or, when the customer had none yet at that time, their
-	 * address now (BUILD_PLAN finish run fixes).
+	 * The notes typed on the quotation's rows, for the job sheet: "L: nama" for
+	 * a size's note, and the variant with its group note.
 	 */
-	private String customerAddressOf(Job job) {
-		if (job.customerAddress() != null) {
-			return job.customerAddress();
+	private List<String> rowNotesOfTheQuotation(Long quotationId) {
+		List<String> found = new ArrayList<>();
+		for (QuotationGarmentGroup group : garmentGroups.findByQuotationIdOrderBySortOrderAscIdAsc(quotationId)) {
+			String variant = Stream.of(group.neck(), group.sleeve())
+					.filter(Objects::nonNull)
+					.map(OrderToPrice.Chosen::name)
+					.filter(Objects::nonNull)
+					.collect(Collectors.joining(" "));
+			if (group.note() != null && !group.note().isBlank()) {
+				found.add((variant.isEmpty() ? "Standard" : variant) + ": " + group.note().strip());
+			}
+			for (QuotationSize size : sizes.findByGarmentGroupIdOrderBySortOrderAscIdAsc(group.id())) {
+				if (size.note() != null && !size.note().isBlank()) {
+					found.add(size.name() + ": " + size.note().strip());
+				}
+			}
 		}
-		Quotation quotation = quotations.findByIdAndShopId(job.quotationId(), job.shopId()).orElse(null);
-		if (quotation == null || quotation.contactId() == null) {
-			return null;
-		}
-		Contact contact = contacts.findByIdAndShopId(quotation.contactId(), job.shopId()).orElse(null);
-		return contact == null ? null : contact.address();
+		return found;
 	}
 
 	/** The quotation's sizes as rows: "Roundneck Short sleeve", M, 20. */

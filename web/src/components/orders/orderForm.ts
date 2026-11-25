@@ -1,5 +1,5 @@
 import { senFromTyped, typedFromSen } from '../../lib/money'
-import type { CatalogueOption, ChargedPer, Customer, Order, TypedOrder } from '../../lib/types'
+import type { CatalogueOption, ChargedPer, Customer, HandoverPlan, Order, TypedOrder } from '../../lib/types'
 
 /**
  * The New Quotation form: what is being typed, and how it becomes what the
@@ -57,6 +57,10 @@ export interface Form {
   basePriceTyped: string
   setupFeeTyped: string
   addOns: AddOn[]
+  /** Self collect or a courier, the same choices as Edit job. */
+  handOver: HandoverPlan
+  /** Where a courier takes it. A draft may leave it empty; Send needs it. */
+  deliveryAddress: string
 }
 
 export function formFrom(order: Order): Form {
@@ -106,7 +110,14 @@ export function formFrom(order: Order): Form {
         amountTyped: typedFromSen(charge.amountSen),
         chargedPer: charge.chargedPer,
       })),
+    handOver: order.handOver ?? 'collect',
+    deliveryAddress: order.deliveryAddress ?? '',
   }
+}
+
+/** A courier is chosen, so the order needs a delivery address before Send and Confirm order. */
+export function needsDeliveryAddress(handOver: HandoverPlan | null | undefined): boolean {
+  return handOver != null && handOver !== 'collect'
 }
 
 /**
@@ -299,6 +310,11 @@ export function whatToSave(form: Form, version: number): TypedOrder {
     specifications,
     garmentGroups: [...groups.values()],
     charges,
+    handOver: form.handOver,
+    // Self collect keeps no address; a draft may leave it empty.
+    deliveryAddress: needsDeliveryAddress(form.handOver) && form.deliveryAddress.trim() !== ''
+      ? form.deliveryAddress.trim()
+      : null,
     version,
   }
 }

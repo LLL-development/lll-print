@@ -4,6 +4,7 @@ import { useSubmit } from '../../lib/useSubmit'
 import { ChevronDown, X } from 'lucide-react'
 
 import { data } from '../../lib/api/source'
+import { notify } from '../../lib/notice'
 import { formatCalendarDate } from '../../lib/dates'
 import { balanceAfter, shopDayPlus } from '../../lib/deposit'
 import { ringgit, senFromTyped, typedFromSen } from '../../lib/money'
@@ -61,7 +62,12 @@ export function RecordPayment({
   const save = useSubmit({
     mutationFn: () => data.recordPayment(invoice.id, { amountSen: amount, method, paidOn }),
     onSuccess: async () => {
-      await held.invalidateQueries({ queryKey: ['invoices'] })
+      // The job's hand over waits for the balance, so its money due is read again too.
+      await Promise.all([
+        held.invalidateQueries({ queryKey: ['invoices'] }),
+        held.invalidateQueries({ queryKey: ['jobs'] }),
+      ])
+      notify('Payment saved')
       onClose()
     },
     onError: (notSaved: Error) => setRefused(notSaved.message),

@@ -171,6 +171,8 @@ public class OrderService {
 				customer == null ? null : customer.email(),
 				customer == null ? null : customer.address(),
 				typed.dateWanted(), tidy(typed.sourceNote()), typed.shippingChargeSen());
+		String handOver = handOverOf(typed.handOver());
+		quotation.handOverIs(handOver, "collect".equals(handOver) ? null : tidy(typed.deliveryAddress()));
 		quotation.totals(workings.lines().get(0).eachSen(), workings.itemSubtotalSen(), workings.grandTotalSen());
 
 		writeTheLevels(account, quotation, specificationsToPrice, groupsToPrice, chargesToPrice, typed);
@@ -200,6 +202,10 @@ public class OrderService {
 		if (quotation.jobTitle() == null || quotation.jobTitle().isBlank()) {
 			throw new Refused(Refusal.INVALID, "Type the job title before sending.",
 					Map.of("jobTitle", "Type what this order is called."));
+		}
+		if (quotation.needsADeliveryAddress() && quotation.deliveryAddress() == null) {
+			throw new Refused(Refusal.INVALID, "Type the delivery address before sending.",
+					Map.of("deliveryAddress", "A courier order needs a delivery address."));
 		}
 		if (validUntil == null) {
 			throw new Refused(Refusal.INVALID, "Say how long these prices are good for.",
@@ -457,6 +463,19 @@ public class OrderService {
 			throw new Refused(Refusal.INVALID, "That is not one of the order specifications.",
 					Map.of("kind", "Use material, printing_method or print_location."));
 		}
+	}
+
+	/** Self collect or one of the couriers, the same choices as Edit job. Empty is collect. */
+	private static String handOverOf(String typed) {
+		String plan = tidy(typed);
+		if (plan == null) {
+			return "collect";
+		}
+		if (!my.lllprint.server.job.JobService.HANDOVER_PLANS.contains(plan)) {
+			throw new Refused(Refusal.INVALID, "Choose how the order is handed over.",
+					Map.of("handOver", "Use collect, jt_express, lalamove, bus or other."));
+		}
+		return plan;
 	}
 
 	private static ChargedPer chargedPer(String chargedPer) {

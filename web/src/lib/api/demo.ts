@@ -272,6 +272,8 @@ const jobs: Job[] = [
     group: 'production', stageNow: 'Sewing', services: ['Sublimation'], pieces: 60, orderPieces: 60,
     handoverPlan: 'collect', handedOverHow: null, handedOverVia: null, trackingNumber: null, handedOverAt: null,
     handedOverBy: null, confirmedAt: momentFromToday(-27, '10:00'), publicToken: 'sample-track-q0007',
+    // The balance on INV-0001, as the board has it: hand over waits while money is due.
+    invoiceId: 1, moneyDue: true, balanceSen: 122500,
     material: 'Microfibre Eyelet',
     stages: [
       stage(71, 1, 'Printing', -3, [-3, '09:10'], [-3, '16:30']),
@@ -294,6 +296,8 @@ const jobs: Job[] = [
     orderPieces: 35, handoverPlan: 'collect', handedOverHow: null, handedOverVia: null, trackingNumber: null,
     handedOverAt: null, handedOverBy: null, confirmedAt: momentFromToday(-20, '11:30'),
     publicToken: 'sample-track-q0009',
+    // The balance on INV-0002, as the board has it: hand over waits while money is due.
+    invoiceId: 2, moneyDue: true, balanceSen: 189000,
     material: 'Honeycomb Dry-Fit',
     stages: [
       stage(91, 1, 'Embroidery', -4, [-5, '09:00'], [-4, '17:00']),
@@ -310,6 +314,8 @@ const jobs: Job[] = [
     handoverPlan: 'jt_express', handedOverHow: null, handedOverVia: null, trackingNumber: null,
     handedOverAt: null, handedOverBy: null, confirmedAt: momentFromToday(-7, '14:00'),
     publicToken: 'sample-track-q0016',
+    // The balance on INV-0004, as the board has it: hand over waits while money is due.
+    invoiceId: 4, moneyDue: false, balanceSen: 0,
     material: 'CVC / TC Poly-Cotton',
     stages: [
       stage(161, 1, 'Printing', -2, [-3, '09:00'], [-2, '12:40']),
@@ -326,6 +332,8 @@ const jobs: Job[] = [
     handoverPlan: 'collect', handedOverHow: 'collected', handedOverVia: null, trackingNumber: null,
     handedOverAt: momentFromToday(0, '11:00'), handedOverBy: 'Muflih', confirmedAt: momentFromToday(-20, '09:00'),
     publicToken: 'sample-track-q0012',
+    // The balance on INV-0003, as the board has it: hand over waits while money is due.
+    invoiceId: 3, moneyDue: false, balanceSen: 0,
     material: 'Interlock Microfibre',
     stages: [
       stage(121, 1, 'Printing', -16, [-17, '09:00'], [-16, '16:00']),
@@ -786,6 +794,9 @@ export const sampleData = {
       number: theRealOrder.number,
       jobTitle: theRealOrder.jobTitle,
       customerName: theRealOrder.customerName,
+      customerPhone: customers[0].phone,
+      issuedOn: '2026-10-01',
+      deliveryAddress: null,
       dateWanted: theRealOrder.dateWanted,
       validUntil: theRealOrder.validUntil,
       // The server works this out; the sample does the same test the Documents list uses.
