@@ -3,10 +3,9 @@ import { ChevronDown, Plus, Search } from 'lucide-react'
 
 import { CustomerForm } from '../customers/CustomerForm'
 
-import { HANDOVER_PLANS } from '../../lib/jobs'
 import type { CatalogueOption, Customer, HandoverPlan } from '../../lib/types'
 import OptionSelect from './OptionSelect'
-import { customersMatching, needsDeliveryAddress } from './orderForm'
+import { QUOTATION_HAND_OVER, customersMatching, needsDeliveryAddress } from './orderForm'
 import type { Form } from './orderForm'
 
 /**
@@ -146,7 +145,7 @@ export default function GeneralDetails({
         </div>
       </div>
 
-      {/* The delivery address belongs to the order: a courier needs one before Send. */}
+      {/* The delivery address belongs to the order: Delivery needs one before Send. The courier is chosen at Sent out. */}
       <div className="grid2">
         <div className="fld">
           <label className="lab" htmlFor="nq-handover">Hand over</label>
@@ -157,7 +156,7 @@ export default function GeneralDetails({
               disabled={locked}
               onChange={event => change(f => ({ ...f, handOver: event.target.value as HandoverPlan }))}
             >
-              {HANDOVER_PLANS.map(plan => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
+              {QUOTATION_HAND_OVER.map(plan => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
             </select>
             <ChevronDown size={14} strokeWidth={2.2} aria-hidden="true" />
           </span>

@@ -153,9 +153,10 @@ export function stageMoment(iso: string): string {
   return moment.format(new Date(iso)).replace(/\s?(AM|PM)$/i, match => match.toLowerCase())
 }
 
-/** The words for the Edit job hand over choice. */
+/** The words for the Edit job hand over choice. Delivery is what a quotation says. */
 export const HANDOVER_PLANS: { value: NonNullable<Job['handoverPlan']>; label: string }[] = [
   { value: 'collect', label: 'Collect at shop' },
+  { value: 'delivery', label: 'Delivery (post / courier)' },
   { value: 'jt_express', label: 'J&T Express' },
   { value: 'lalamove', label: 'Lalamove' },
   { value: 'bus', label: 'Bus' },

@@ -373,7 +373,8 @@ export interface Invoice {
 export type JobGroup = 'pending' | 'production' | 'ready' | 'completed' | 'cancelled'
 
 /** How the shop plans to hand the order over, chosen in Edit job. */
-export type HandoverPlan = 'collect' | 'jt_express' | 'lalamove' | 'bus' | 'other'
+/** delivery: going out, the courier is chosen at Sent out. The couriers come from Edit job. */
+export type HandoverPlan = 'collect' | 'delivery' | 'jt_express' | 'lalamove' | 'bus' | 'other'
 
 /** How the order is sent out, on the Hand over step. */
 export type SentWith = 'J&T Express' | 'Lalamove' | 'Bus' | 'Other'

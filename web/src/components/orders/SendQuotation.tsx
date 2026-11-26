@@ -20,6 +20,9 @@ export default function SendQuotation({
   locked,
   sending,
   change,
+  validUntil,
+  changeValidUntil,
+  notSent,
   onSend,
 }: {
   saved: Order
@@ -29,9 +32,13 @@ export default function SendQuotation({
   locked: boolean
   sending: boolean
   change: (how: (form: Form) => Form) => void
+  /** Kept by the screen, so a Save Document does not empty it. */
+  validUntil: string
+  changeValidUntil: (day: string) => void
+  /** Why the last Send was refused, shown right under the Send button. */
+  notSent: string | null
   onSend: (validUntil: string) => void
 }) {
-  const [validUntil, setValidUntil] = useState('')
   const [copied, setCopied] = useState(false)
 
   const link = saved.publicToken === null ? null : customerLink(saved.publicToken)
@@ -84,7 +91,7 @@ export default function SendQuotation({
                 className="inp"
                 type="date"
                 value={validUntil}
-                onChange={event => setValidUntil(event.target.value)}
+                onChange={event => changeValidUntil(event.target.value)}
               />
             </div>
             <button
@@ -96,6 +103,7 @@ export default function SendQuotation({
               {sending ? 'Sending…' : 'Send'}
             </button>
           </div>
+          {notSent !== null && <p className="refused" role="alert">{notSent}</p>}
         </section>
       )}
 

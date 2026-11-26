@@ -47,8 +47,12 @@ public class JobService {
 	/** How an order can be sent out (canvas-F JobJourney.html). */
 	public static final Set<String> SENT_WITH = Set.of("J&T Express", "Lalamove", "Bus", "Other");
 
-	/** The plan chosen in Edit job. */
-	public static final Set<String> HANDOVER_PLANS = Set.of("collect", "jt_express", "lalamove", "bus", "other");
+	/** The plan chosen in Edit job. Delivery comes from the quotation: a courier not chosen yet. */
+	public static final Set<String> HANDOVER_PLANS =
+			Set.of("collect", "delivery", "jt_express", "lalamove", "bus", "other");
+
+	/** The couriers a plan can name; on a quotation any of them means Delivery. */
+	public static final Set<String> COURIERS = Set.of("jt_express", "lalamove", "bus", "other");
 
 	private final JobRepository jobs;
 
@@ -333,7 +337,7 @@ public class JobService {
 		String plan = tidy(asked.handoverPlan());
 		if (plan != null && !HANDOVER_PLANS.contains(plan)) {
 			throw new Refused(Refusal.INVALID, "Choose how the order is handed over.",
-					Map.of("handoverPlan", "Use collect, jt_express, lalamove, bus or other."));
+					Map.of("handoverPlan", "Use collect, delivery, jt_express, lalamove, bus or other."));
 		}
 		List<Row> typed = asked.rows() == null ? List.of() : asked.rows();
 		if (typed.isEmpty()) {

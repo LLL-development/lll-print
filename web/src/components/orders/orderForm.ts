@@ -110,12 +110,23 @@ export function formFrom(order: Order): Form {
         amountTyped: typedFromSen(charge.amountSen),
         chargedPer: charge.chargedPer,
       })),
-    handOver: order.handOver ?? 'collect',
+    handOver: quotationHandOver(order.handOver),
     deliveryAddress: order.deliveryAddress ?? '',
   }
 }
 
-/** A courier is chosen, so the order needs a delivery address before Send and Confirm order. */
+/** The quotation's hand over choice: the courier is chosen later, at Sent out. */
+export const QUOTATION_HAND_OVER: { value: HandoverPlan; label: string }[] = [
+  { value: 'collect', label: 'Collect at shop' },
+  { value: 'delivery', label: 'Delivery (post / courier)' },
+]
+
+/** Collect, or Delivery: a courier named on an older quotation counts as Delivery. */
+export function quotationHandOver(handOver: HandoverPlan | null | undefined): HandoverPlan {
+  return handOver == null || handOver === 'collect' ? 'collect' : 'delivery'
+}
+
+/** Delivery is chosen, so the order needs a delivery address before Send and Confirm order. */
 export function needsDeliveryAddress(handOver: HandoverPlan | null | undefined): boolean {
   return handOver != null && handOver !== 'collect'
 }

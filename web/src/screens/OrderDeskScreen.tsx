@@ -63,6 +63,12 @@ export default function OrderDeskScreen({ orderId }: { orderId: number | 'new' }
   const customers = useQuery({ queryKey: ['customers'], queryFn: () => data.customers() })
   // Kept here, not in the form: the form is made again from each answer.
   const [justSaved, setJustSaved] = useState(false)
+  // "Prices Good Until" is only kept when Send is pressed, so it lives here,
+  // where it outlasts the form being made again after each save. It belongs to
+  // one order: New Quote's date moves to the draft its first save makes.
+  const [validUntil, setValidUntil] = useState<{ of: number | 'new'; day: string }>({ of: orderId, day: '' })
+  const day = validUntil.of === orderId ? validUntil.day : ''
+  const keepDay = (typed: string) => setValidUntil({ of: orderId, day: typed })
 
   if (isNew) {
     return (
@@ -72,7 +78,12 @@ export default function OrderDeskScreen({ orderId }: { orderId: number | 'new' }
         options={catalogue.data ?? NO_OPTIONS}
         customers={customers.data ?? NO_CUSTOMERS}
         justSaved={false}
-        onSaved={() => setJustSaved(true)}
+        onSaved={answer => {
+          setJustSaved(true)
+          setValidUntil(was => (was.of === 'new' ? { of: answer.id, day: was.day } : was))
+        }}
+        validUntil={day}
+        changeValidUntil={keepDay}
       />
     )
   }
@@ -98,6 +109,8 @@ export default function OrderDeskScreen({ orderId }: { orderId: number | 'new' }
       customers={customers.data ?? NO_CUSTOMERS}
       justSaved={justSaved}
       onSaved={() => setJustSaved(true)}
+      validUntil={day}
+      changeValidUntil={keepDay}
     />
   )
 }
@@ -108,12 +121,16 @@ function QuotationForm({
   customers,
   justSaved,
   onSaved,
+  validUntil,
+  changeValidUntil,
 }: {
   saved: Order
   options: CatalogueOption[]
   customers: Customer[]
   justSaved: boolean
-  onSaved: () => void
+  onSaved: (answer: Order) => void
+  validUntil: string
+  changeValidUntil: (day: string) => void
 }) {
   const held = useQueryClient()
   const goTo = useNavigate()
@@ -128,6 +145,8 @@ function QuotationForm({
     ? formFrom(saved)
     : { ...formFrom(saved), contactId: chosenHere.id }))
   const [refused, setRefused] = useState<string | null>(null)
+  // Shown next to Send, because the top of the form is out of sight from there.
+  const [notSent, setNotSent] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   const afterServer = (answer: Order) => {
@@ -150,7 +169,7 @@ function QuotationForm({
     },
     onSuccess: (answer: Order) => {
       afterServer(answer)
-      onSaved()
+      onSaved(answer)
       notify(`${answer.number} saved`)
       if (isUnsaved(saved)) {
         goTo(`/orders/${answer.id}`, { replace: true })
@@ -178,7 +197,7 @@ function QuotationForm({
       afterServer(answer)
       notify(`${answer.number} sent`)
     },
-    onError: (notSent: Error) => setRefused(notSent.message),
+    onError: (refusal: Error) => setNotSent(refusal.message),
   })
 
   const byKind = useMemo(() => {
@@ -288,25 +307,29 @@ function QuotationForm({
         locked={locked}
         sending={send.isPending}
         change={setForm}
-        onSend={validUntil => {
+        validUntil={validUntil}
+        changeValidUntil={changeValidUntil}
+        notSent={notSent}
+        onSend={lastDay => {
+          setNotSent(null)
           if (isUnsaved(saved)) {
-            setRefused('Save the document first, then send it.')
+            setNotSent('Save the document first, then send it.')
             return
           }
           if (saved.jobTitle.trim() === '') {
-            setRefused('Type the job title before sending.')
+            setNotSent('Type the job title before sending.')
             return
           }
-          // A courier needs the delivery address; the server refuses the same.
+          // Delivery needs the address; the server refuses the same.
           if (needsDeliveryAddress(form.handOver) && form.deliveryAddress.trim() === '') {
-            setRefused('Type the delivery address before sending.')
+            setNotSent('Type the delivery address before sending.')
             return
           }
           if (needsDeliveryAddress(saved.handOver) && (saved.deliveryAddress ?? '').trim() === '') {
-            setRefused('Save the document first, then send it.')
+            setNotSent('Save the document first, then send it.')
             return
           }
-          send.mutate(validUntil)
+          send.mutate(lastDay)
         }}
       />
 

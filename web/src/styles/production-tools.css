@@ -28,7 +28,7 @@
 .js .seg button[aria-pressed="true"]{background:#18181B;color:#FFFFFF}
 .js .go{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .js .go:hover{background:var(--ink-700)}
-.js .x{width:32px;height:32px;border:0;background:transparent;cursor:pointer;color:#3F3F46;display:flex;align-items:center;justify-content:center}
+.js .x{width:32px;height:32px;padding:0;border:0;background:transparent;cursor:pointer;color:#3F3F46;display:flex;align-items:center;justify-content:center}
 .js .paper{width:794px;margin:32px auto 0;background:#FFFFFF;padding:40px 48px;font-size:var(--fs-small);line-height:1.45;box-shadow:6px 6px 0 rgba(0,0,0,.25)}
 .js .ph{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #18181B;padding-bottom:12px}
 .js .ph h1{margin:0;font-family:'IBM Plex Mono',monospace;font-size:var(--fs-page);font-weight:600}

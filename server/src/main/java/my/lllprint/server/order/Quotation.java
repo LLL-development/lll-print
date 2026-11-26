@@ -74,7 +74,7 @@ public class Quotation {
 	@Column(name = "source_note", length = 500)
 	private String sourceNote;
 
-	/** How the order is handed over: collect, or a courier (the same codes as Edit job). */
+	/** How the order is handed over: collect or delivery. The courier is chosen at Sent out. */
 	@Column(name = "hand_over", length = 20)
 	private String handOver;
 
@@ -166,7 +166,7 @@ public class Quotation {
 		this.deliveryAddress = deliveryAddress;
 	}
 
-	/** A courier was chosen, so the order needs a delivery address. */
+	/** Delivery was chosen, so the order needs a delivery address. */
 	public boolean needsADeliveryAddress() {
 		return handOver != null && !"collect".equals(handOver);
 	}

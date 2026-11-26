@@ -6,6 +6,7 @@ import { data } from '../lib/api/source'
 import { formatCalendarDate } from '../lib/dates'
 import { whatsAppLink } from '../lib/jobs'
 import { ringgit } from '../lib/money'
+import { formatPhone } from '../lib/phone'
 import type { Line, PaymentState } from '../lib/types'
 
 import { invoiceTermsOf } from '../lib/terms'
@@ -123,7 +124,7 @@ export default function InvoiceScreen({ token }: { token: string }) {
             <div className="blk">
               <div className="k">Bill to</div>
               <p><b>{quotation.customerName ?? 'Customer'}</b></p>
-              {seen.customerPhone !== null && <p>{seen.customerPhone}</p>}
+              {seen.customerPhone !== null && <p>{formatPhone(seen.customerPhone)}</p>}
               {seen.deliveryAddress != null && (
                 <>
                   <div className="k dk">Delivery address</div>

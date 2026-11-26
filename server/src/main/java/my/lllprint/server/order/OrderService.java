@@ -465,15 +465,21 @@ public class OrderService {
 		}
 	}
 
-	/** Self collect or one of the couriers, the same choices as Edit job. Empty is collect. */
+	/**
+	 * Collect at shop or Delivery. The courier is chosen at Sent out, so a
+	 * courier sent here (an older form) is kept as Delivery. Empty is collect.
+	 */
 	private static String handOverOf(String typed) {
 		String plan = tidy(typed);
 		if (plan == null) {
 			return "collect";
 		}
-		if (!my.lllprint.server.job.JobService.HANDOVER_PLANS.contains(plan)) {
+		if (my.lllprint.server.job.JobService.COURIERS.contains(plan)) {
+			return "delivery";
+		}
+		if (!"collect".equals(plan) && !"delivery".equals(plan)) {
 			throw new Refused(Refusal.INVALID, "Choose how the order is handed over.",
-					Map.of("handOver", "Use collect, jt_express, lalamove, bus or other."));
+					Map.of("handOver", "Use collect or delivery."));
 		}
 		return plan;
 	}

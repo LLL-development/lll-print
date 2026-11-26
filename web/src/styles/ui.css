@@ -878,6 +878,8 @@ label.sel:focus-within {
 .dh .x {
   width: 32px;
   height: 32px;
+  /* The shared button padding (16px each side) left no room for the icon. */
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink-700);
@@ -887,6 +889,10 @@ label.sel:focus-within {
   cursor: pointer;
   margin: -8px -12px 0 0;
   flex: none;
+}
+
+.dh .x svg {
+  flex-shrink: 0;
 }
 
 .db {

@@ -220,6 +220,32 @@ describe('saving, new quote and delete draft', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
+  it('keeps Prices Good Until after Save Document, so Send stays ready', async () => {
+    serverSaves()
+    showAt('/orders/2')
+    await screen.findByRole('dialog')
+
+    fireEvent.change(screen.getByLabelText('Prices Good Until'), { target: { value: '2099-12-31' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Document' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved')
+
+    expect(screen.getByLabelText('Prices Good Until')).toHaveValue('2099-12-31')
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  })
+
+  it('keeps Prices Good Until when New Quote is saved and moves to its draft', async () => {
+    serverSaves()
+    showAt('/orders/new')
+    await screen.findByRole('dialog', { name: 'New Quotation' })
+
+    fireEvent.change(screen.getByLabelText('Job Title / Description'), { target: { value: 'JERSI BARU' } })
+    fireEvent.change(screen.getByLabelText('Prices Good Until'), { target: { value: '2099-12-31' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Document' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete draft' })).toBeInTheDocument())
+
+    expect(screen.getByLabelText('Prices Good Until')).toHaveValue('2099-12-31')
+  })
+
   it('deletes a draft only after asking', async () => {
     const deleted = vi.spyOn(sampleData, 'deleteOrder').mockResolvedValue(undefined)
     showAt('/orders/2')

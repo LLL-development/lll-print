@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { EditJob } from '../components/jobs/EditJob'
 import { ConfirmOrder } from '../components/orders/ConfirmOrder'
 import { RecordPayment } from '../components/orders/RecordPayment'
 import { Notices } from '../components/ui/Notice'
@@ -35,7 +36,31 @@ afterEach(() => {
 })
 
 describe('the delivery address belongs to the order', () => {
-  it('shows the Delivery address box only with a courier, and refuses Send without it', async () => {
+  it('offers only Collect at shop or Delivery; the courier is chosen at Sent out', async () => {
+    show(<OrderDeskScreen orderId={2} />)
+    await screen.findByRole('dialog')
+
+    const choice = screen.getByLabelText('Hand over')
+    expect(within(choice).getAllByRole('option').map(option => option.textContent))
+      .toEqual(['Collect at shop', 'Delivery (post / courier)'])
+  })
+
+  it('reads a courier on an older quotation as Delivery, and saves it as delivery', async () => {
+    const draft = await sampleData.order(2)
+    vi.spyOn(sampleData, 'order').mockResolvedValue({ ...draft, handOver: 'jt_express', deliveryAddress: '12 Jalan Mawar' })
+    const saved = vi.spyOn(sampleData, 'saveOrder').mockResolvedValue(draft)
+    show(<OrderDeskScreen orderId={2} />)
+    await screen.findByRole('dialog')
+
+    expect(screen.getByLabelText('Hand over')).toHaveValue('delivery')
+    expect(screen.getByLabelText('Delivery address')).toHaveValue('12 Jalan Mawar')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Document' }))
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(2, expect.objectContaining({
+      handOver: 'delivery', deliveryAddress: '12 Jalan Mawar' })))
+  })
+
+  it('shows the Delivery address box only for Delivery, and refuses Send without it next to Send', async () => {
     const sent = vi.spyOn(sampleData, 'sendOrder')
     show(<OrderDeskScreen orderId={2} />)
     await screen.findByRole('dialog')
@@ -44,14 +69,28 @@ describe('the delivery address belongs to the order', () => {
     expect(screen.getByLabelText('Hand over')).toHaveValue('collect')
     expect(screen.queryByLabelText('Delivery address')).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Hand over'), { target: { value: 'jt_express' } })
+    fireEvent.change(screen.getByLabelText('Hand over'), { target: { value: 'delivery' } })
     expect(screen.getByLabelText('Delivery address')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Prices Good Until'), { target: { value: '2099-12-31' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Type the delivery address before sending.')
+    // The refusal sits in Send to Customer, under the Send button, not at the top of the form.
+    const sendPart = screen.getByRole('region', { name: 'Send to Customer' })
+    expect(within(sendPart).getByRole('alert')).toHaveTextContent('Type the delivery address before sending.')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('says Save the document first next to Send on a New Quotation', async () => {
+    show(<OrderDeskScreen orderId="new" />)
+    await screen.findByRole('dialog', { name: 'New Quotation' })
+
+    fireEvent.change(screen.getByLabelText('Prices Good Until'), { target: { value: '2099-12-31' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    const sendPart = screen.getByRole('region', { name: 'Send to Customer' })
+    expect(within(sendPart).getByRole('alert')).toHaveTextContent('Save the document first, then send it.')
   })
 
   it('asks for the address in Confirm order when a sent courier quotation has none', async () => {
@@ -74,6 +113,19 @@ describe('the delivery address belongs to the order', () => {
     show(<ConfirmOrder order={order} onClose={vi.fn()} onConfirmed={vi.fn()} />)
 
     expect(screen.queryByLabelText('Delivery address')).not.toBeInTheDocument()
+  })
+})
+
+describe('a Delivery order made into a job', () => {
+  it('opens in Edit job as Delivery with its address, and the couriers are still there', async () => {
+    const job = { ...(await sampleData.job(7)), handoverPlan: 'delivery' as const, deliveryAddress: '12 Jalan Mawar' }
+    show(<EditJob job={job} onClose={vi.fn()} />)
+
+    const choice = screen.getByLabelText('Hand over')
+    expect(choice).toHaveValue('delivery')
+    expect(within(choice).getAllByRole('option').map(option => option.textContent)).toEqual(
+      ['Collect at shop', 'Delivery (post / courier)', 'J&T Express', 'Lalamove', 'Bus', 'Other'])
+    expect(screen.getByLabelText('Delivery address')).toHaveValue('12 Jalan Mawar')
   })
 })
 

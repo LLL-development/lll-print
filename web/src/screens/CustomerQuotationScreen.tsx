@@ -4,6 +4,7 @@ import { Download, MessageCircle } from 'lucide-react'
 import SizeGrid from '../components/orders/SizeGrid'
 import { formatCalendarDate } from '../lib/dates'
 import { ringgit } from '../lib/money'
+import { formatPhone } from '../lib/phone'
 import { data } from '../lib/api/source'
 import type { Line } from '../lib/types'
 
@@ -141,7 +142,7 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
             <div className="blk">
               <div className="k">Bill to</div>
               <p><b>{seen.customerName ?? 'Customer'}</b></p>
-              {seen.customerPhone != null && <p>{seen.customerPhone}</p>}
+              {seen.customerPhone != null && <p>{formatPhone(seen.customerPhone)}</p>}
               {seen.deliveryAddress != null && (
                 <>
                   <div className="k dk">Delivery address</div>

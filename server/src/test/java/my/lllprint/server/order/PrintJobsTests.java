@@ -312,9 +312,9 @@ class PrintJobsTests extends ApiTest {
 	}
 
 	@Test
-	void a_courier_order_needs_its_address_to_send_and_confirm_copies_it_to_the_job() throws Exception {
+	void a_delivery_order_needs_its_address_to_send_and_confirm_copies_it_to_the_job() throws Exception {
 		// A draft may leave the address empty.
-		Long orderId = aSavedOrder("jt_express", null);
+		Long orderId = aSavedOrder("delivery", null);
 
 		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
 				.andExpect(status().isBadRequest())
@@ -323,9 +323,9 @@ class PrintJobsTests extends ApiTest {
 		Long version = numberIn(server.perform(get("/api/v1/quotations/" + orderId)
 				.header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString(),
 				"\"version\":");
-		saveOrder(orderId, "jt_express", "12 Jalan Mawar, 43000 Kajang", version)
+		saveOrder(orderId, "delivery", "12 Jalan Mawar, 43000 Kajang", version)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.handOver").value("jt_express"))
+				.andExpect(jsonPath("$.handOver").value("delivery"))
 				.andExpect(jsonPath("$.deliveryAddress").value("12 Jalan Mawar, 43000 Kajang"));
 		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
 				.andExpect(status().isOk());
@@ -336,9 +336,23 @@ class PrintJobsTests extends ApiTest {
 
 		server.perform(get("/api/v1/jobs/" + numberIn(confirmed, "\"jobId\":"))
 				.header("Authorization", "Bearer " + token))
-				.andExpect(jsonPath("$.handoverPlan").value("jt_express"))
+				.andExpect(jsonPath("$.handoverPlan").value("delivery"))
 				.andExpect(jsonPath("$.deliveryAddress").value("12 Jalan Mawar, 43000 Kajang"))
 				.andExpect(jsonPath("$.moneyDue").value(true));
+	}
+
+	@Test
+	void the_quotation_says_collect_or_delivery_and_a_courier_counts_as_delivery() throws Exception {
+		// The courier is chosen at Sent out; an older form naming one is kept as Delivery.
+		Long orderId = aSavedOrder("lalamove", "88 Jalan Melur");
+		Long version = numberIn(server.perform(get("/api/v1/quotations/" + orderId)
+				.header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.handOver").value("delivery"))
+				.andReturn().getResponse().getContentAsString(), "\"version\":");
+
+		saveOrder(orderId, "by_boat", null, version)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fields.handOver").exists());
 	}
 
 	@Test
