@@ -99,4 +99,4 @@ future phases.
 
 ## License
 
-Private. All rights reserved.
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
