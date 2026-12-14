@@ -100,6 +100,8 @@ describe('print jobs', () => {
     const sheet = screen.getByRole('dialog', { name: 'Job sheet Q-0007' })
     expect(within(sheet).getByText('Microfibre Eyelet')).toBeInTheDocument()
     expect(within(sheet).getByText('CIKGU ROSLI')).toBeInTheDocument()
+    // The customer phone reads like the Customers list, not as raw digits.
+    expect(within(sheet).getByText('012-300 0007')).toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: '1 page' }))
     expect(within(sheet).queryByText('CIKGU ROSLI')).not.toBeInTheDocument()
   })

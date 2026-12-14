@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import OrdersScreen from './OrdersScreen'
@@ -187,6 +187,33 @@ describe('documents', () => {
 
     expect(screen.getByRole('button', { name: 'Q-0001' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Q-0002' })).toBeInTheDocument()
+  })
+
+  it('opens the quotation from a click anywhere on its row, but not from the row icons', async () => {
+    const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queries}>
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<OrdersScreen today={new Date(2026, 10, 4)} />} />
+            <Route path="/orders/:id" element={<p>Popup opened</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByText('Q-0001')
+    const row = screen.getAllByRole('row')[1]
+
+    // The row icons do only their own job.
+    fireEvent.click(within(row).getByRole('link', { name: 'Send via WhatsApp' }))
+    fireEvent.click(within(row).getByRole('link', { name: 'View / Print' }))
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    expect(screen.queryByText('Popup opened')).not.toBeInTheDocument()
+
+    // The empty part of the row, here the amount cell, opens the popup.
+    fireEvent.click(within(row).getByText('RM 1,734.00'))
+    expect(await screen.findByText('Popup opened')).toBeInTheDocument()
   })
 
   it('does not stop to ask what the order is called', async () => {

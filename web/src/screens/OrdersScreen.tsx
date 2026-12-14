@@ -412,7 +412,18 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                   const badge = badgeOf[order.state] ?? { word: order.state }
                   const phone = phoneOf(order)
                   return (
-                    <tr key={order.id}>
+                    <tr
+                      key={order.id}
+                      className="go"
+                      // A click anywhere on the row opens the popup. The Q number and
+                      // title buttons stay for the keyboard; links, buttons and the
+                      // Actions cell keep doing only their own job.
+                      onClick={event => {
+                        if (!(event.target as Element).closest('a, button, .acts')) {
+                          open(order)
+                        }
+                      }}
+                    >
                       <td>
                         <button type="button" className="docid" onClick={() => open(order)}>
                           {order.number}

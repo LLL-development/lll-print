@@ -60,6 +60,11 @@ table.docs {
   background: #fafaf8;
 }
 
+/* A quotation row opens its popup from anywhere on the row. */
+.docs tbody tr.go {
+  cursor: pointer;
+}
+
 .docs .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

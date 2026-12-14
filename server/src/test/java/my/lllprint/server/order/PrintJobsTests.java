@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -379,6 +380,78 @@ class PrintJobsTests extends ApiTest {
 				.header("Authorization", "Bearer " + token))
 				.andExpect(jsonPath("$.handoverPlan").value("lalamove"))
 				.andExpect(jsonPath("$.deliveryAddress").value("88 Jalan Melur, Kuala Terengganu"));
+	}
+
+	@Test
+	void an_old_quotation_whose_job_went_by_courier_says_delivery() throws Exception {
+		// Made before Hand over existed (like Q-0024): the quotation never chose,
+		// the job was sent out by J&T to an address.
+		Long orderId = database.sql("SELECT quotation_id FROM job WHERE id = ?").param(jobId)
+				.query(Long.class).single();
+		database.sql("UPDATE quotation SET hand_over = NULL, delivery_address = NULL WHERE id = ?")
+				.param(orderId).update();
+		database.sql("UPDATE job SET handover_plan = NULL, handed_over_how = 'sent_out', "
+				+ "handed_over_via = 'J&T Express', delivery_address = '9 Jalan Ujian' WHERE id = ?")
+				.param(jobId).update();
+
+		theOldHandOverFix();
+
+		server.perform(get("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.handOver").value("delivery"))
+				.andExpect(jsonPath("$.deliveryAddress").value("9 Jalan Ujian"));
+		// The job row is not changed.
+		assertThat(database.sql("SELECT handover_plan FROM job WHERE id = ?").param(jobId)
+				.query(String.class).list()).containsExactly((String) null);
+	}
+
+	@Test
+	void the_old_hand_over_fix_keeps_a_chosen_hand_over_an_own_address_and_a_collected_job() throws Exception {
+		Long orderId = database.sql("SELECT quotation_id FROM job WHERE id = ?").param(jobId)
+				.query(Long.class).single();
+
+		// Chosen Collect at shop stays, even though the job went by courier.
+		database.sql("UPDATE quotation SET hand_over = 'collect', delivery_address = NULL WHERE id = ?")
+				.param(orderId).update();
+		database.sql("UPDATE job SET handover_plan = 'jt_express', delivery_address = 'Job address' WHERE id = ?")
+				.param(jobId).update();
+		theOldHandOverFix();
+		assertThat(handOverAndAddress(orderId)).containsExactly("collect", null);
+
+		// Never chosen, but the quotation has its own address: Delivery, own address kept.
+		database.sql("UPDATE quotation SET hand_over = NULL, delivery_address = 'Own address' WHERE id = ?")
+				.param(orderId).update();
+		database.sql("UPDATE job SET handover_plan = 'lalamove' WHERE id = ?").param(jobId).update();
+		theOldHandOverFix();
+		assertThat(handOverAndAddress(orderId)).containsExactly("delivery", "Own address");
+
+		// Never chosen and the job was collected: left as it is.
+		database.sql("UPDATE quotation SET hand_over = NULL, delivery_address = NULL WHERE id = ?")
+				.param(orderId).update();
+		database.sql("UPDATE job SET handover_plan = 'collect', handed_over_how = 'collected' WHERE id = ?")
+				.param(jobId).update();
+		theOldHandOverFix();
+		assertThat(handOverAndAddress(orderId)).containsExactly(null, null);
+	}
+
+	/** Runs V15 again on the rows this test set up (Flyway ran it once at start). */
+	private void theOldHandOverFix() throws Exception {
+		String script = new String(new org.springframework.core.io.ClassPathResource(
+				"db/migration/V15__old_quotations_hand_over.sql").getInputStream().readAllBytes(),
+				java.nio.charset.StandardCharsets.UTF_8);
+		String withoutComments = script.lines().filter(line -> !line.startsWith("--"))
+				.collect(java.util.stream.Collectors.joining("\n"));
+		for (String statement : withoutComments.split(";")) {
+			if (!statement.isBlank()) {
+				database.sql(statement).update();
+			}
+		}
+		// The rows were changed behind Hibernate's back; read them again from the database.
+		entityManager.clear();
+	}
+
+	private java.util.List<String> handOverAndAddress(Long orderId) {
+		return database.sql("SELECT hand_over, delivery_address FROM quotation WHERE id = ?").param(orderId)
+				.query((row, at) -> java.util.Arrays.asList(row.getString(1), row.getString(2))).single();
 	}
 
 	@Test

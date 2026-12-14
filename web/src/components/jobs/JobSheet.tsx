@@ -5,6 +5,7 @@ import { Printer, X } from 'lucide-react'
 import { data } from '../../lib/api/source'
 import { formatCalendarDate, formatMalaysiaDay } from '../../lib/dates'
 import { HANDOVER_PLANS } from '../../lib/jobs'
+import { formatPhone } from '../../lib/phone'
 import type { Job } from '../../lib/types'
 import '../../styles/production-tools.css'
 
@@ -112,7 +113,7 @@ export function JobSheet({ job, today = new Date(), onClose }: { job: Job; today
             <span>Customer</span>
             <b>{job.customerName ?? 'No customer'}</b>
             {job.customerPhone !== null && (
-              <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{job.customerPhone}</span>
+              <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{formatPhone(job.customerPhone)}</span>
             )}
           </div>
           <div className="bx">

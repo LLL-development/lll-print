@@ -193,6 +193,11 @@
   color: inherit;
 }
 
+/* The pressed button is dark: keep its label white on hover. */
+.seg button[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--white);
+}
+
 /* Sample mode only: a plain strip under the top bar. */
 .body > .notice-sample {
   display: flex;

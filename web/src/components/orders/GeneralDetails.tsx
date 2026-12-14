@@ -3,6 +3,7 @@ import { ChevronDown, Plus, Search } from 'lucide-react'
 
 import { CustomerForm } from '../customers/CustomerForm'
 
+import { formatPhone } from '../../lib/phone'
 import type { CatalogueOption, Customer, HandoverPlan } from '../../lib/types'
 import OptionSelect from './OptionSelect'
 import { QUOTATION_HAND_OVER, customersMatching, needsDeliveryAddress } from './orderForm'
@@ -90,7 +91,7 @@ export default function GeneralDetails({
                     onClick={() => pick(customer)}
                   >
                     <b>{customer.name}</b>
-                    {customer.phone !== null && <span className="mono">{customer.phone}</span>}
+                    {customer.phone !== null && <span className="mono">{formatPhone(customer.phone)}</span>}
                   </button>
                 </li>
               ))}

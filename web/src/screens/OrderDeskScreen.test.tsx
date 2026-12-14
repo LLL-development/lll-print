@@ -143,6 +143,8 @@ describe('new quotation', () => {
     fireEvent.focus(box)
     fireEvent.change(box, { target: { value: 'seri' } })
     expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1)
+    // The phone in the list reads like the Customers list, not as raw digits.
+    expect(within(screen.getByRole('listbox')).getByText('012-345 6789')).toBeInTheDocument()
 
     fireEvent.change(box, { target: { value: '0987' } })
     fireEvent.mouseDown(within(screen.getByRole('listbox')).getByRole('button', { name: /Losong/ }))
