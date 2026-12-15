@@ -46,7 +46,7 @@ describe('job dates', () => {
       job('2026-11-24', { pieces: 80 }),
       job('2026-11-10', { group: 'completed', pieces: 18 }),
     ], today)
-    expect(counts).toEqual({ overdue: 1, today: 1, week: 1, onTrack: 2, units: 125 })
+    expect(counts).toEqual({ overdue: 1, today: 1, week: 1, onTrack: 2 })
   })
 
   it('reminds about jobs late, due today or due tomorrow', () => {

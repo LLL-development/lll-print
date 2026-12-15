@@ -8,7 +8,7 @@ import { formatPhone } from '../lib/phone'
 import { data } from '../lib/api/source'
 import type { Line } from '../lib/types'
 
-import { termsOf } from '../lib/terms'
+import { quotationTermsOf } from '../lib/terms'
 import { agreeMessage, whatsAppWith } from '../lib/whatsApp'
 import '../styles/customer-quote.css'
 
@@ -211,7 +211,7 @@ export default function CustomerQuotationScreen({ token }: { token: string }) {
               <p>To confirm, reply to us on WhatsApp.</p>
               <div className="k">Terms &amp; conditions</div>
               <ul>
-                {termsOf(shop.terms).map(term => <li key={term}>{term}</li>)}
+                {quotationTermsOf(shop.terms, seen.validUntil).map(term => <li key={term}>{term}</li>)}
                 {shop.colourDisclaimer !== null && <li>{shop.colourDisclaimer}</li>}
               </ul>
             </div>

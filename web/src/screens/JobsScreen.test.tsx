@@ -45,8 +45,23 @@ describe('print jobs', () => {
     expect(value('Due today')).toBe('1')
     expect(value('This week')).toBe('1')
     expect(value('On track')).toBe('2')
-    // 60 + 35 + 80 pieces still in the shop.
-    expect(screen.getByText('175 Units')).toBeInTheDocument()
+    // Units are the pieces of every job listed: 60 + 35 + 80 + 18 (collected).
+    expect(screen.getByText('193 Units')).toBeInTheDocument()
+  })
+
+  it('counts Units from the jobs the search and filters leave on the list', async () => {
+    show()
+    await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
+
+    fireEvent.click(screen.getByRole('button', { name: /^Ready/ }))
+    expect(screen.getByText('115 Units')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'KORPORAT' } })
+    expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
+    expect(screen.getByText('35 Units')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing like this' } })
+    expect(screen.getByText('0 Units')).toBeInTheDocument()
   })
 
   it('marks the late job and names its stage', async () => {

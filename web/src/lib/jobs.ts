@@ -67,7 +67,6 @@ export function jobCounts(jobs: Job[], today: Date) {
     today: open.filter(job => daysToDue(job, today) === 0).length,
     week: open.filter(job => daysToDue(job, today) > 0 && daysToDue(job, today) <= 7).length,
     onTrack: open.filter(job => daysToDue(job, today) >= 0).length,
-    units: open.reduce((sum, job) => sum + job.pieces, 0),
   }
 }
 

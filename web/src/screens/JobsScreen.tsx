@@ -46,8 +46,8 @@ const chips: { value: Chip; label: string }[] = [
 type Sort = 'newest' | 'due'
 
 /**
- * My jobs or All jobs, kept while this tab is open. Opening a job changes the
- * address, which makes this screen anew; the view chosen stays.
+ * My jobs or All jobs, kept while this tab is open, so the view chosen stays
+ * even when this screen is made anew (a reload, or coming back from another page).
  */
 const WHOSE_KEY = 'lll-print.desk.jobs-whose'
 
@@ -139,6 +139,8 @@ export default function JobsScreen({
 
   // The numbers follow the view: on My jobs they count only the jobs given to me.
   const counts = jobCounts(all, today)
+  // Units are the pieces of the jobs listed now, after the search, filters and stage chip.
+  const units = showing.reduce((sum, job) => sum + job.pieces, 0)
   // A linked job (#/jobs/52, Reminders "Open job") always opens, whichever view is chosen.
   const opened = openId === null ? undefined : every.find(job => job.id === openId)
   const edited = editing === null ? undefined : every.find(job => job.id === editing)
@@ -210,7 +212,7 @@ export default function JobsScreen({
         <div className="chips" role="group" aria-label="Narrow by stage">
           <span className="units">
             <Package size={14} strokeWidth={2} aria-hidden="true" />
-            {counts.units} Units
+            {units} Units
           </span>
           {chips.map(one => (
             <button

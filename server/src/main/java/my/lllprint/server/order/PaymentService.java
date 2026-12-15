@@ -119,7 +119,7 @@ public class PaymentService {
 		if (payments.existsByInvoiceIdAndAmountSenAndMethodAndPaidOnAndRecordedAtAfter(invoiceId, asked.amountSen(),
 				method, paidOn, clock.instant().minus(SAME_PAYMENT_WINDOW))) {
 			throw new Refused(Refusal.ALREADY_DONE,
-					"This payment was recorded a moment ago. Look at the payments before adding it again.");
+					"The same amount and method was saved a few seconds ago. If this is a separate payment, wait a moment and save again.");
 		}
 
 		payments.saveAndFlush(new Payment(account.shopId(), invoiceId, asked.amountSen(), method, paidOn,

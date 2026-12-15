@@ -55,7 +55,7 @@ describe('the staff view', () => {
     show(<OverviewScreen />)
     await screen.findByText('Store Overview')
 
-    for (const label of ['Overdue jobs', 'In production', 'Completed']) {
+    for (const label of ['Overdue jobs', 'Unfinished jobs', 'Completed']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
     expect(screen.queryByText('Waiting on customer')).not.toBeInTheDocument()

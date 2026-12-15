@@ -30,7 +30,7 @@ describe('the dashboard', () => {
 
     await screen.findByText('Store Overview')
 
-    for (const label of ['Overdue jobs', 'Waiting on customer', 'In production', 'Completed', 'Today’s production']) {
+    for (const label of ['Overdue jobs', 'Waiting on customer', 'Unfinished jobs', 'Completed', 'Today’s production']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
     expect(screen.getByRole('link', { name: 'All print jobs' })).toHaveAttribute('href', '/jobs')
@@ -74,7 +74,7 @@ describe('the dashboard', () => {
     await waitFor(() => {
       expect(overdue.closest('li')?.textContent).toContain('1')
     })
-    expect(screen.getByText('In production').closest('li')?.textContent).toContain('3')
+    expect(screen.getByText('Unfinished jobs').closest('li')?.textContent).toContain('3')
     expect(screen.getByText('Completed').closest('li')?.textContent).toContain('1')
   })
 

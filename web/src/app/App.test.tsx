@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import DeskApp from './App'
@@ -44,4 +44,29 @@ describe('customer links', () => {
       expect(screen.queryByText('Store Overview')).not.toBeInTheDocument()
     })
   }
+})
+
+describe('print jobs', () => {
+  it('keeps the search and filters when a job is opened and closed', async () => {
+    signedIn()
+    openAt('#/jobs')
+
+    await screen.findByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })
+    const jobCards = () => screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue only' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'JERSI' } })
+    expect(jobCards()).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' }))
+    const popup = await screen.findByRole('dialog')
+    expect(window.location.hash).toMatch(/^#\/jobs\/\d+$/)
+    expect(screen.getByRole('searchbox')).toHaveValue('JERSI')
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Close' }))
+    expect(window.location.hash).toBe('#/jobs')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('JERSI')
+    expect(screen.getByRole('button', { name: 'Overdue only' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jobCards()).toHaveLength(1)
+  })
 })

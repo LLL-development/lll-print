@@ -63,6 +63,15 @@ describe('the customer\'s page', () => {
     }
   })
 
+  it('leaves out the general validity line from the shop terms when the quotation has its own Valid until date', async () => {
+    const { container } = show(sampleLink)
+
+    await screen.findByText('Q-0001')
+    expect(container.textContent).toContain('Valid until')
+    expect(container.textContent).not.toContain('Quotations are valid for 30 days')
+    expect(container.textContent).toContain('Custom printed items cannot be returned once production starts.')
+  })
+
   it('shows the issue date and the customer phone under Bill to', async () => {
     const { container } = show(sampleLink)
 

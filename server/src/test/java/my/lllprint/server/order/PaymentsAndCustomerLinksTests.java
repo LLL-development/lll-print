@@ -180,6 +180,21 @@ class PaymentsAndCustomerLinksTests extends ApiTest {
 	}
 
 	@Test
+	void the_same_as_the_deposit_straight_after_confirm_says_a_separate_payment_is_allowed() throws Exception {
+		// The deposit (RM 150.00 by bank transfer) was saved by Confirm order a moment ago.
+		pay("{\"amountSen\":15000,\"method\":\"bank_transfer\"}")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.refusal").value("already_done"))
+				.andExpect(jsonPath("$.message").value("The same amount and method was saved a few seconds ago. "
+						+ "If this is a separate payment, wait a moment and save again."));
+
+		clock.moveOn(PaymentService.SAME_PAYMENT_WINDOW.plusSeconds(1));
+		pay("{\"amountSen\":15000,\"method\":\"bank_transfer\"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.paymentState").value("paid"));
+	}
+
+	@Test
 	void a_paid_invoice_takes_no_more() throws Exception {
 		pay("{\"amountSen\":15000,\"method\":\"cash\"}").andExpect(status().isCreated());
 

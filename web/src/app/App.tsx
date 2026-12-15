@@ -121,12 +121,13 @@ function TheShopsOwnScreens() {
           path="/orders/:id"
           element={mayOpen(account, 'documents') ? <><OrdersScreen /><OrderPage /></> : <AccessDenied page="documents" />}
         />
-        <Route path="/jobs" element={mayOpen(account, 'print_jobs') ? <JobsScreen /> : <AccessDenied page="print_jobs" />} />
         <Route path="/customers" element={mayOpen(account, 'customers') ? <CustomersScreen /> : <AccessDenied page="customers" />} />
         {/* Settings is the owner's alone; the server refuses anybody else too. */}
         <Route path="/settings" element={account.admin ? <SettingsScreen /> : <AccessDenied page="settings" />} />
-        {/* The job opens as a popup over the list, like an order does. */}
-        <Route path="/jobs/:id" element={mayOpen(account, 'print_jobs') ? <JobPage /> : <AccessDenied page="print_jobs" />} />
+        {/* The job opens as a popup over the list, like an order does. The list
+            and the popup are one route, so opening and closing a job keeps the
+            same Print Jobs screen, with its search and filters. */}
+        <Route path="/jobs/:id?" element={mayOpen(account, 'print_jobs') ? <JobPage /> : <AccessDenied page="print_jobs" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Frame>
@@ -148,6 +149,9 @@ function OrderPage() {
 
 function JobPage() {
   const { id } = useParams()
+  if (id === undefined) {
+    return <JobsScreen />
+  }
   const jobId = Number(id)
   if (!Number.isFinite(jobId)) {
     return <Navigate to="/jobs" replace />

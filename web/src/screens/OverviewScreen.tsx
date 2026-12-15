@@ -100,7 +100,7 @@ export default function OverviewScreen({ today = new Date() }: { today?: Date })
           count('Overdue jobs', overdueJobs, 'Past the due date', true),
           // Staff see the three production cards (StaffDashboard.html).
           ...(canReadQuotes ? [count('Waiting on customer', waitingOnCustomer, 'Quotes sent, no answer')] : []),
-          count('In production', inProduction, 'Jobs not finished'),
+          count('Unfinished jobs', inProduction, 'Jobs not finished'),
           count('Completed', completed, inPeriod[period]),
         ]}
       />

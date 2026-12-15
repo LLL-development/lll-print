@@ -188,16 +188,26 @@ export default function InvoiceScreen({ token }: { token: string }) {
 
           <div className="bottom">
             <div className="terms">
-              <div className="k">How to pay</div>
-              {shop.bankName != null && (
-                <dl className="bank">
-                  <dt>Bank</dt><dd>{shop.bankName}</dd>
-                  <dt>Account name</dt><dd>{shop.bankAccountName ?? ''}</dd>
-                  <dt>Account no.</dt><dd>{shop.bankAccountNumber ?? ''}</dd>
-                  <dt>Reference</dt><dd className="mono">{seen.number}</dd>
-                </dl>
+              {seen.balanceSen === 0 ? (
+                // Nothing left to pay, so no bank details and no slip to send.
+                <>
+                  <div className="k">Payment</div>
+                  <p>Paid in full. Thank you.</p>
+                </>
+              ) : (
+                <>
+                  <div className="k">How to pay</div>
+                  {shop.bankName != null && (
+                    <dl className="bank">
+                      <dt>Bank</dt><dd>{shop.bankName}</dd>
+                      <dt>Account name</dt><dd>{shop.bankAccountName ?? ''}</dd>
+                      <dt>Account no.</dt><dd>{shop.bankAccountNumber ?? ''}</dd>
+                      <dt>Reference</dt><dd className="mono">{seen.number}</dd>
+                    </dl>
+                  )}
+                  <p>Send the payment slip to us on WhatsApp after you pay.</p>
+                </>
               )}
-              <p>Send the payment slip to us on WhatsApp after you pay.</p>
               <div className="k">Terms &amp; conditions</div>
               <ul>
                 {invoiceTermsOf(shop.terms).map(term => <li key={term}>{term}</li>)}

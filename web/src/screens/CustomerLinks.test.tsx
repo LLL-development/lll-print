@@ -33,6 +33,24 @@ describe('the customer invoice', () => {
     expect(screen.queryByText('Account no.')).not.toBeInTheDocument()
   })
 
+  it('asks for the payment slip while money is still due', async () => {
+    show(<InvoiceScreen token="sample-invoice-inv0001" />)
+
+    expect(await screen.findByText('How to pay')).toBeInTheDocument()
+    expect(screen.getByText('Send the payment slip to us on WhatsApp after you pay.')).toBeInTheDocument()
+    expect(screen.queryByText('Paid in full. Thank you.')).not.toBeInTheDocument()
+  })
+
+  it('says paid in full instead of How to pay once the balance is RM 0.00', async () => {
+    show(<InvoiceScreen token="sample-invoice-inv0004" />)
+
+    expect(await screen.findByText('Paid in full. Thank you.')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Price summary' })).getByText('Balance due').nextSibling)
+      .toHaveTextContent('RM 0.00')
+    expect(screen.queryByText('How to pay')).not.toBeInTheDocument()
+    expect(screen.queryByText(/payment slip/)).not.toBeInTheDocument()
+  })
+
   it('opens nothing for a link that does not exist', async () => {
     show(<InvoiceScreen token="not-a-link" />)
 
