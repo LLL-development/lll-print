@@ -40,6 +40,8 @@
 .tr .now .swhen{color:#18181B;font-weight:600}
 .tr .next{margin-top:16px;padding:12px 16px;border:1.5px solid var(--alert);font-size:var(--fs-body)}
 .tr .next b{display:block;color:var(--alert);font-size:var(--fs-body);margin-bottom:4px}
+/* Not on the board: a cancelled order shows this note in place of the steps. */
+.tr .gone{margin:12px 0 0;padding:12px 16px;border:1.5px solid #18181B;font-size:var(--fs-body);font-weight:600}
 .tr .pay{display:flex;flex-direction:column}
 .tr .pay div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-variant-numeric:tabular-nums}
 .tr .pay div+div{border-top:1px solid #E4E2DB}

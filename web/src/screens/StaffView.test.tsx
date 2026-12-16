@@ -14,7 +14,7 @@ import RemindersScreen from './RemindersScreen'
  * Print Jobs (view, edit), no prices (canvas-F StaffJobs.html, AccessDenied.html).
  */
 beforeEach(() => {
-  window.sessionStorage.setItem('lll-print.desk.account', JSON.stringify({
+  window.localStorage.setItem('lll-print.desk.account', JSON.stringify({
     id: 3, name: 'Hakim', username: 'hakim', role: 'staff', admin: false, grants: [],
     permissions: ['reminders:view', 'print_jobs:view', 'print_jobs:edit'], canSeePrices: false, preset: 'staff',
   }))
@@ -67,7 +67,7 @@ describe('the staff view', () => {
 
     // Hakim has no stage given to him on the sample jobs.
     expect(await screen.findByText('No jobs assigned to you yet.')).toBeInTheDocument()
-    expect(screen.getByText('0 Units')).toBeInTheDocument()
+    expect(screen.getByText('0 pcs to make')).toBeInTheDocument()
     const value = (label: string) => [...document.querySelectorAll('.stat')]
       .find(card => card.querySelector('.slab')?.textContent === label)?.querySelector('.sval')?.textContent
     expect(value('On track')).toBe('0')

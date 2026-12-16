@@ -100,6 +100,15 @@ export default function TrackOrderScreen({ token }: { token: string }) {
           )}
         </section>
 
+        {seen.cancelled === true ? (
+          // A cancelled order has no steps left to follow; the payment box below stays.
+          <section className="card" aria-labelledby="tr-steps">
+            <div className="chead">
+              <span className="k" id="tr-steps">Where your order is</span>
+            </div>
+            <p className="gone">This order was cancelled. Contact us on WhatsApp if you have questions.</p>
+          </section>
+        ) : (
         <section className="card" aria-labelledby="tr-steps">
           <div className="chead">
             <span className="k" id="tr-steps">Where your order is</span>
@@ -123,6 +132,7 @@ export default function TrackOrderScreen({ token }: { token: string }) {
             </div>
           )}
         </section>
+        )}
 
         {seen.payment !== null && (
           <section className="card" aria-labelledby="tr-pay">
@@ -135,7 +145,7 @@ export default function TrackOrderScreen({ token }: { token: string }) {
               </div>
               <div className="bal"><span>Balance</span><span>{ringgit(seen.payment.balanceSen)}</span></div>
             </div>
-            {seen.payment.balanceSen > 0 && (
+            {seen.payment.balanceSen > 0 && seen.cancelled !== true && (
               <p className="hint">Please pay the balance before your order is sent out or collected.</p>
             )}
           </section>

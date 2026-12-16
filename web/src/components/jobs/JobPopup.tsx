@@ -10,6 +10,7 @@ import {
   canHandOver,
   daysToDue,
   dueFlag,
+  historyWords,
   stageDuration,
   stageMoment,
   stateOf,
@@ -78,8 +79,9 @@ export function JobPopup({
   const [address, setAddress] = useState(job.deliveryAddress ?? '')
   const [noAddress, setNoAddress] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
-  // Re-open asks first, in the app's own confirm popup.
+  // Re-open, Restart and Cancel job ask first, in the app's own confirm popup.
   const [reopening, setReopening] = useState<{ stage: JobStage } | 'hand-over' | null>(null)
+  const [asking, setAsking] = useState<'restart' | 'cancel' | null>(null)
   const [paying, setPaying] = useState<Invoice | null>(null)
 
   useEffect(() => {
@@ -169,11 +171,7 @@ export function JobPopup({
                 type="button"
                 className="ib"
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm('Put every stage back to waiting?')) {
-                    restart.mutate()
-                  }
-                }}
+                onClick={() => setAsking('restart')}
               >
                 <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
                 Restart
@@ -184,11 +182,7 @@ export function JobPopup({
                 type="button"
                 className="ib warn"
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm(`Cancel job ${job.number}? It cannot be moved after this.`)) {
-                    cancel.mutate()
-                  }
-                }}
+                onClick={() => setAsking('cancel')}
               >
                 <XCircle size={15} strokeWidth={2} aria-hidden="true" />
                 Cancel job
@@ -393,6 +387,23 @@ export function JobPopup({
           </div>
 
           {refused !== null && <p className="refused" role="alert">{refused}</p>}
+
+          {(job.history ?? []).length > 0 && (
+            <section className="hist" aria-label="Job history">
+              <b>Job history</b>
+              <ol>
+                {(job.history ?? []).map((event, at) => (
+                  <li key={at}>
+                    <span className="hw">{historyWords(event)}</span>
+                    <span className="hm">
+                      {stageMoment(event.at)}
+                      {event.by !== null && <> &middot; {event.by}</>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
       </div>
       {reopening !== null && (
@@ -409,6 +420,26 @@ export function JobPopup({
               reopenHandOver.mutate()
             } else {
               move.mutate({ stage: which.stage, to: 'reopen' })
+            }
+          }}
+        />
+      )}
+      {asking !== null && (
+        <Confirm
+          title={asking === 'restart'
+            ? 'Restart the job? Every stage goes back to waiting.'
+            : `Cancel job ${job.number}? It cannot be moved after this.`}
+          danger={asking === 'cancel'}
+          confirmLabel={asking === 'restart' ? 'Restart' : 'Cancel job'}
+          cancelLabel={asking === 'cancel' ? 'Keep job' : 'Cancel'}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            const which = asking
+            setAsking(null)
+            if (which === 'restart') {
+              restart.mutate()
+            } else {
+              cancel.mutate()
             }
           }}
         />

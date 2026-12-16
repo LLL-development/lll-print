@@ -275,6 +275,140 @@ class PrintJobsTests extends ApiTest {
 	}
 
 	@Test
+	void finish_reopen_hand_over_and_restart_each_leave_a_line_in_the_job_history() throws Exception {
+		press("/stages/" + stageId(0) + "/start");
+		press("/stages/" + stageId(0) + "/finish");
+		clock.moveOn(java.time.Duration.ofMinutes(1));
+		press("/stages/" + stageId(0) + "/reopen")
+				// The stage's own done time is still cleared, as before.
+				.andExpect(jsonPath("$.stages[0].finishedAt").doesNotExist());
+		for (int i = 0; i < 3; i++) {
+			press("/stages/" + stageId(i) + "/start");
+			press("/stages/" + stageId(i) + "/finish");
+		}
+		send(post("/api/v1/invoices/" + invoiceId + "/payments"),
+				"{\"amountSen\":30000,\"method\":\"cash\",\"paidOn\":\"2026-10-30\"}")
+				.andExpect(status().isCreated());
+		send(post("/api/v1/jobs/" + jobId + "/hand-over"), "{\"how\":\"collected\"}").andExpect(status().isOk());
+		press("/hand-over/reopen").andExpect(status().isOk());
+		send(post("/api/v1/jobs/" + jobId + "/hand-over"),
+				"{\"how\":\"sent_out\",\"via\":\"Lalamove\",\"deliveryAddress\":\"1 Jalan Ujian\"}")
+				.andExpect(status().isOk());
+		press("/hand-over/reopen").andExpect(status().isOk());
+
+		press("/restart")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.history.length()").value(10))
+				.andExpect(jsonPath("$.history[0].kind").value("stage_finished"))
+				.andExpect(jsonPath("$.history[0].stage").value("Design"))
+				.andExpect(jsonPath("$.history[0].by").value("Test admin-jobs"))
+				.andExpect(jsonPath("$.history[0].at").value("2026-10-30T01:00:00Z"))
+				.andExpect(jsonPath("$.history[1].kind").value("stage_reopened"))
+				.andExpect(jsonPath("$.history[1].stage").value("Design"))
+				.andExpect(jsonPath("$.history[1].at").value("2026-10-30T01:01:00Z"))
+				.andExpect(jsonPath("$.history[4].kind").value("stage_finished"))
+				.andExpect(jsonPath("$.history[4].stage").value("Sew"))
+				.andExpect(jsonPath("$.history[5].kind").value("collected"))
+				.andExpect(jsonPath("$.history[5].stage").doesNotExist())
+				.andExpect(jsonPath("$.history[6].kind").value("hand_over_reopened"))
+				.andExpect(jsonPath("$.history[7].kind").value("sent_out"))
+				.andExpect(jsonPath("$.history[8].kind").value("hand_over_reopened"))
+				.andExpect(jsonPath("$.history[9].kind").value("restarted"))
+				.andExpect(jsonPath("$.history[9].by").value("Test admin-jobs"));
+	}
+
+	@Test
+	void cancelling_the_job_cancels_its_quotation_and_keeps_the_invoice_and_payments() throws Exception {
+		send(post("/api/v1/invoices/" + invoiceId + "/payments"),
+				"{\"amountSen\":10000,\"method\":\"cash\",\"paidOn\":\"2026-10-30\"}")
+				.andExpect(status().isCreated());
+		Long orderId = database.sql("SELECT quotation_id FROM job WHERE id = ?").param(jobId)
+				.query(Long.class).single();
+
+		press("/cancel")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.history[0].kind").value("cancelled"))
+				.andExpect(jsonPath("$.history[0].by").value("Test admin-jobs"));
+
+		server.perform(get("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.state").value("cancelled"));
+		assertThat(database.sql("SELECT cancelled_at IS NOT NULL FROM quotation WHERE id = ?").param(orderId)
+				.query(Boolean.class).single()).isTrue();
+		assertThat(database.sql("SELECT cancel_reason FROM quotation WHERE id = ?").param(orderId)
+				.query(String.class).single()).isEqualTo("Job cancelled");
+		String invoice = server.perform(get("/api/v1/invoices/" + invoiceId)
+						.header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.jobCancelled").value(true))
+				.andExpect(jsonPath("$.grandTotalSen").value(30000))
+				.andExpect(jsonPath("$.paidSen").value(10000))
+				.andExpect(jsonPath("$.payments.length()").value(1))
+				.andReturn().getResponse().getContentAsString();
+
+		server.perform(get("/api/v1/public/invoices/" + textIn(invoice, "\"publicToken\":\"")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.jobCancelled").value(true))
+				.andExpect(jsonPath("$.paidSen").value(10000));
+		server.perform(get("/api/v1/public/track/" + textIn(invoice, "\"trackingToken\":\"")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.cancelled").value(true))
+				.andExpect(jsonPath("$.stageNow").value("Cancelled"))
+				.andExpect(jsonPath("$.payment.paidSen").value(10000));
+	}
+
+	@Test
+	void an_open_job_is_not_cancelled_on_the_invoice_or_the_tracking_page() throws Exception {
+		String invoice = server.perform(get("/api/v1/invoices/" + invoiceId)
+						.header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.jobCancelled").value(false))
+				.andReturn().getResponse().getContentAsString();
+		server.perform(get("/api/v1/public/track/" + textIn(invoice, "\"trackingToken\":\"")))
+				.andExpect(jsonPath("$.cancelled").value(false));
+		press("/stages/" + stageId(0) + "/start")
+				// Starting a stage is not in the history; only the six steps are.
+				.andExpect(jsonPath("$.history.length()").value(0));
+	}
+
+	@Test
+	void v16_marks_the_quotation_of_a_job_cancelled_before_it_as_cancelled() throws Exception {
+		Long orderId = database.sql("SELECT quotation_id FROM job WHERE id = ?").param(jobId)
+				.query(Long.class).single();
+		// Cancelled the old way: the job only, the quotation left on Order confirmed.
+		database.sql("UPDATE job SET state = 'cancelled', cancelled_at = '2026-10-29 10:20:04' WHERE id = ?")
+				.param(jobId).update();
+		assertThat(stateAndCancelledAt(orderId)).containsExactly("converted", null);
+
+		runTheUpdatesOf("V16__job_history.sql");
+		assertThat(stateAndCancelledAt(orderId)).containsExactly("cancelled", "2026-10-29 10:20:04");
+		assertThat(database.sql("SELECT cancel_reason FROM quotation WHERE id = ?").param(orderId)
+				.query(String.class).single()).isEqualTo("Job cancelled");
+
+		// Run again: nothing left to change.
+		runTheUpdatesOf("V16__job_history.sql");
+		assertThat(stateAndCancelledAt(orderId)).containsExactly("cancelled", "2026-10-29 10:20:04");
+	}
+
+	@Test
+	void v16_leaves_the_quotation_of_an_open_job_alone() throws Exception {
+		Long orderId = database.sql("SELECT quotation_id FROM job WHERE id = ?").param(jobId)
+				.query(Long.class).single();
+
+		runTheUpdatesOf("V16__job_history.sql");
+
+		assertThat(stateAndCancelledAt(orderId)).containsExactly("converted", null);
+	}
+
+	private java.util.List<String> stateAndCancelledAt(Long orderId) {
+		return database.sql("SELECT state, DATE_FORMAT(cancelled_at, '%Y-%m-%d %H:%i:%s') FROM quotation WHERE id = ?")
+				.param(orderId)
+				.query((row, at) -> java.util.Arrays.asList(row.getString(1), row.getString(2))).single();
+	}
+
+	private static String textIn(String reply, String key) {
+		int at = reply.indexOf(key) + key.length();
+		return reply.substring(at, reply.indexOf('"', at));
+	}
+
+	@Test
 	void each_stage_has_its_own_target_date() throws Exception {
 		send(put("/api/v1/jobs/" + jobId + "/stages/" + stageId(1) + "/target"), "{\"targetDate\":\"2026-11-03\"}")
 				.andExpect(status().isOk())
@@ -435,13 +569,21 @@ class PrintJobsTests extends ApiTest {
 
 	/** Runs V15 again on the rows this test set up (Flyway ran it once at start). */
 	private void theOldHandOverFix() throws Exception {
+		runTheUpdatesOf("V15__old_quotations_hand_over.sql");
+	}
+
+	/**
+	 * Runs a migration's UPDATE statements again on the rows this test set up.
+	 * Flyway ran the whole file once at start; a CREATE TABLE cannot run twice.
+	 */
+	private void runTheUpdatesOf(String file) throws Exception {
 		String script = new String(new org.springframework.core.io.ClassPathResource(
-				"db/migration/V15__old_quotations_hand_over.sql").getInputStream().readAllBytes(),
+				"db/migration/" + file).getInputStream().readAllBytes(),
 				java.nio.charset.StandardCharsets.UTF_8);
-		String withoutComments = script.lines().filter(line -> !line.startsWith("--"))
+		String withoutComments = script.lines().filter(line -> !line.strip().startsWith("--"))
 				.collect(java.util.stream.Collectors.joining("\n"));
 		for (String statement : withoutComments.split(";")) {
-			if (!statement.isBlank()) {
+			if (statement.strip().startsWith("UPDATE")) {
 				database.sql(statement).update();
 			}
 		}

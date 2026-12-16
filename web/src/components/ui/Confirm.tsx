@@ -9,12 +9,15 @@ export function Confirm({
   title,
   danger = false,
   confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
 }: {
   title: string
   danger?: boolean
   confirmLabel?: string
+  /** The button that closes without doing it. "Keep job" reads better than "Cancel" next to "Cancel job". */
+  cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -41,7 +44,7 @@ export function Confirm({
       >
         <p className="ctitle">{title}</p>
         <div className="cbtns">
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button variant="outline" onClick={onCancel}>{cancelLabel}</Button>
           <Button className={danger ? 'cdanger' : undefined} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>

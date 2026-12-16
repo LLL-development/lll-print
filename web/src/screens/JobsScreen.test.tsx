@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { data } from '../lib/api/source'
+import type { Job } from '../lib/types'
 import JobsScreen from './JobsScreen'
 
 /**
@@ -34,6 +36,10 @@ function jobRow(number: string): HTMLElement {
   return found
 }
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe('print jobs', () => {
   it('shows the four counts the board shows', async () => {
     show()
@@ -45,23 +51,67 @@ describe('print jobs', () => {
     expect(value('Due today')).toBe('1')
     expect(value('This week')).toBe('1')
     expect(value('On track')).toBe('2')
-    // Units are the pieces of every job listed: 60 + 35 + 80 + 18 (collected).
-    expect(screen.getByText('193 Units')).toBeInTheDocument()
+    // The pieces still to make: 60 + 35 + 80. Q-0012 (18 pcs) was collected, so it does not count.
+    expect(screen.getByText('175 pcs to make')).toBeInTheDocument()
   })
 
-  it('counts Units from the jobs the search and filters leave on the list', async () => {
+  it('counts the pieces to make from the jobs the search and filters leave on the list', async () => {
     show()
     await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
 
     fireEvent.click(screen.getByRole('button', { name: /^Ready/ }))
-    expect(screen.getByText('115 Units')).toBeInTheDocument()
+    expect(screen.getByText('115 pcs to make')).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'KORPORAT' } })
     expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
-    expect(screen.getByText('35 Units')).toBeInTheDocument()
+    expect(screen.getByText('35 pcs to make')).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing like this' } })
-    expect(screen.getByText('0 Units')).toBeInTheDocument()
+    expect(screen.getByText('0 pcs to make')).toBeInTheDocument()
+  })
+
+  it('shows 0 pcs to make on Completed, where every job is handed over', async () => {
+    show()
+    await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
+
+    fireEvent.click(screen.getByRole('button', { name: /^Completed/ }))
+    expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
+    expect(screen.getByText('0 pcs to make')).toBeInTheDocument()
+  })
+
+  it('does not count a cancelled job in the pieces to make, and Cancelled shows 0', async () => {
+    const sample = await data.jobs()
+    vi.spyOn(data, 'jobs').mockResolvedValue(sample.map(job => job.id === 9
+      ? { ...job, state: 'cancelled', group: 'cancelled', stageNow: 'Cancelled' } as Job
+      : job))
+    show()
+    await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
+
+    // 60 + 80: Q-0009 (35 pcs) is cancelled and Q-0012 (18 pcs) collected.
+    expect(screen.getByText('140 pcs to make')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Cancelled/ }))
+    expect(screen.getAllByRole('listitem').filter(item => item.classList.contains('job'))).toHaveLength(1)
+    expect(screen.getByText('0 pcs to make')).toBeInTheDocument()
+  })
+
+  it('asks in the app popup before Cancel job from the card, and Keep job does nothing', async () => {
+    const confirm = vi.spyOn(window, 'confirm')
+    const cancel = vi.spyOn(data, 'cancelJob').mockImplementation(async id => data.job(id))
+    show()
+    await screen.findByText('JERSI HARI SUKAN SK BUKIT TUNGGAL')
+
+    fireEvent.click(within(cardOf('JERSI HARI SUKAN SK BUKIT TUNGGAL')).getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel job' }))
+    const asked = screen.getByRole('alertdialog', { name: 'Cancel job Q-0007? It cannot be moved after this.' })
+    fireEvent.click(within(asked).getByRole('button', { name: 'Keep job' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(cancel).not.toHaveBeenCalled()
+
+    fireEvent.click(within(cardOf('JERSI HARI SUKAN SK BUKIT TUNGGAL')).getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel job' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel job' }))
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith(7))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('marks the late job and names its stage', async () => {
@@ -133,6 +183,59 @@ describe('print jobs', () => {
       expect(start).toBeDisabled()
     }
     expect(within(popup).getByText('Sent out / Collected')).toBeInTheDocument()
+  })
+
+  it('asks in the app popup before Restart and Cancel job, never the browser box', async () => {
+    const confirm = vi.spyOn(window, 'confirm')
+    const restart = vi.spyOn(data, 'restartJob').mockImplementation(async id => data.job(id))
+    const cancel = vi.spyOn(data, 'cancelJob').mockImplementation(async id => data.job(id))
+    show(7)
+
+    const popup = await screen.findByRole('dialog')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Restart' }))
+    const askedRestart = screen.getByRole('alertdialog', { name: 'Restart the job? Every stage goes back to waiting.' })
+    fireEvent.click(within(askedRestart).getByRole('button', { name: 'Cancel' }))
+    expect(restart).not.toHaveBeenCalled()
+    fireEvent.click(within(popup).getByRole('button', { name: 'Restart' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Restart' }))
+    await waitFor(() => expect(restart).toHaveBeenCalledWith(7))
+
+    fireEvent.click(await within(popup).findByRole('button', { name: 'Cancel job' }))
+    const askedCancel = screen.getByRole('alertdialog', { name: 'Cancel job Q-0007? It cannot be moved after this.' })
+    fireEvent.click(within(askedCancel).getByRole('button', { name: 'Keep job' }))
+    expect(cancel).not.toHaveBeenCalled()
+    fireEvent.click(within(popup).getByRole('button', { name: 'Cancel job' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel job' }))
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith(7))
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('shows the job history in the popup, oldest first, with when and who', async () => {
+    const sample = await data.job(7)
+    vi.spyOn(data, 'jobs').mockResolvedValue([{
+      ...sample,
+      history: [
+        { kind: 'collected', stage: null, at: '2026-12-15T01:18:00Z', by: 'Muflih' },
+        { kind: 'hand_over_reopened', stage: null, at: '2026-12-15T01:19:00Z', by: 'Muflih' },
+        { kind: 'stage_reopened', stage: 'Printing', at: '2026-12-15T01:20:00Z', by: null },
+      ],
+    }])
+    show(7)
+
+    const popup = await screen.findByRole('dialog')
+    const lines = within(within(popup).getByRole('region', { name: 'Job history' })).getAllByRole('listitem')
+    expect(lines.map(line => line.textContent)).toEqual([
+      'Collected15 Dec, 9:18 am · Muflih',
+      'Hand over re-opened15 Dec, 9:19 am · Muflih',
+      'Printing re-opened15 Dec, 9:20 am',
+    ])
+  })
+
+  it('shows no job history section when there is none', async () => {
+    show(9)
+
+    const popup = await screen.findByRole('dialog')
+    expect(within(popup).queryByRole('region', { name: 'Job history' })).not.toBeInTheDocument()
   })
 
   it('offers Hand over once every stage is finished, and refuses on the sample site', async () => {

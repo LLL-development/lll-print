@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 
@@ -80,6 +80,14 @@ function TrackingPage() {
 
 function TheShopsOwnScreens() {
   const [account, setAccount] = useState<Account | null>(() => session.account())
+
+  // Every tab of this browser shares one sign in. When another tab signs out
+  // (or someone else signs in there), this tab follows: the cached data is
+  // dropped so nothing from the last person is left on screen.
+  useEffect(() => session.onChange(() => {
+    queries.clear()
+    setAccount(session.token() === null ? null : session.account())
+  }), [])
 
   if (account === null) {
     return <SignInScreen onSignedIn={setAccount} />

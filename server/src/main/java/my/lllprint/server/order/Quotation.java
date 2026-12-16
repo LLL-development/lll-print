@@ -204,6 +204,20 @@ public class Quotation {
 		this.agreedAt = at;
 	}
 
+	/**
+	 * Its job was cancelled, so the order is off. The invoice and its payments
+	 * are left as they are; a refund is handled outside the system.
+	 */
+	public void jobCancelled(Instant at) {
+		this.state = QuotationState.CANCELLED;
+		this.cancelledAt = at;
+		// A cancelled quotation must have a reason (ck_quotation_cancel_reason, V5).
+		this.cancelReason = JOB_CANCELLED;
+	}
+
+	/** The reason a quotation gets when its job is cancelled; V16 uses the same words. */
+	public static final String JOB_CANCELLED = "Job cancelled";
+
 	public boolean isDraft() {
 		return state == QuotationState.DRAFT;
 	}

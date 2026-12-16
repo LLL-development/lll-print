@@ -366,7 +366,17 @@ export interface Invoice {
   publicToken: string
   /** The customer's tracking link, which is the job's. */
   trackingToken: string
+  /** The job was cancelled. Amounts and payments stay as they are. Optional on older answers. */
+  jobCancelled?: boolean
   payments: PaymentLine[]
+}
+
+/** One line of the job history. The stage is named only for a stage finish or re-open. */
+export interface JobEvent {
+  kind: 'stage_finished' | 'stage_reopened' | 'sent_out' | 'collected' | 'hand_over_reopened' | 'restarted' | 'cancelled'
+  stage: string | null
+  at: string
+  by: string | null
 }
 
 /** Where a job is: the chips on Print Jobs. */
@@ -458,6 +468,8 @@ export interface Job {
   stages: JobStage[]
   rows: JobRow[]
   rowsTyped: boolean
+  /** Finish, Re-open, the hand over, Restart and Cancel, oldest first. Optional on older answers. */
+  history?: JobEvent[]
   version: number
 }
 
@@ -497,6 +509,8 @@ export interface CustomerInvoice {
   payments: { amountSen: number; paidOn: string; deposit: boolean }[]
   /** A courier's delivery address; null for self collect. Optional on older answers. */
   deliveryAddress?: string | null
+  /** The job was cancelled. Amounts and payments stay as they are. Optional on older answers. */
+  jobCancelled?: boolean
   quotation: CustomerQuotation
 }
 
@@ -519,4 +533,6 @@ export interface Tracking {
   deliveryAddress?: string | null
   /** The courier's tracking number. Optional on older answers. */
   trackingNumber?: string | null
+  /** The job was cancelled: the page shows a short note in place of the steps. Optional on older answers. */
+  cancelled?: boolean
 }

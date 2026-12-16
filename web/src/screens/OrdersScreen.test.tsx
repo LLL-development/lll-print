@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { data } from '../lib/api/source'
+import type { Order } from '../lib/types'
 import OrdersScreen from './OrdersScreen'
 
 /**
@@ -23,6 +25,10 @@ function show(today = new Date(2026, 10, 4)) {
 }
 
 const statusBox = () => screen.getByRole('combobox', { name: 'Quote status' })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('documents', () => {
   it('is one table, with a row for each quotation', async () => {
@@ -272,6 +278,19 @@ describe('the invoices side', () => {
     expect(within(rows[4]).getByText('Part paid · Due RM 1,225.00')).toBeInTheDocument()
   })
 
+  it('labels the invoice of a cancelled job, and keeps its amounts and payment state', async () => {
+    const sample = await data.invoices()
+    vi.spyOn(data, 'invoices').mockResolvedValue(sample.map(invoice => invoice.number === 'INV-0001'
+      ? { ...invoice, jobCancelled: true }
+      : invoice))
+    await showInvoices()
+
+    const row = screen.getByText('INV-0001').closest('tr') as HTMLElement
+    expect(within(row).getByText('Job cancelled')).toBeInTheDocument()
+    expect(within(row).getByText('Part paid · Due RM 1,225.00')).toBeInTheDocument()
+    expect(screen.getAllByText('Job cancelled')).toHaveLength(1)
+  })
+
   it('adds up invoiced, paid and unpaid like the board', async () => {
     await showInvoices()
 
@@ -341,6 +360,50 @@ describe('confirm order from the list', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Confirm order' }))
 
     expect(await screen.findByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
+  })
+
+  it('shows the button busy and disabled while the full order loads', async () => {
+    let arrive: (order: Order) => void = () => {}
+    const full = await data.order(1)
+    vi.spyOn(data, 'order').mockImplementation(() => new Promise(resolve => { arrive = resolve }))
+    show()
+
+    await screen.findByText('Q-0001')
+    const button = within(screen.getByText('Q-0001').closest('tr') as HTMLElement)
+      .getByRole('button', { name: 'Confirm order' })
+    fireEvent.click(button)
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(button).toHaveAttribute('title', 'Opening Confirm order')
+    // A second click while it loads does not ask again.
+    fireEvent.click(button)
+    expect(data.order).toHaveBeenCalledTimes(1)
+
+    arrive(full)
+    expect(await screen.findByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('says so when the full order cannot be loaded, and lets you try again', async () => {
+    const full = await data.order(1)
+    vi.spyOn(data, 'order')
+      .mockRejectedValueOnce(new Error('The server did not answer. Check that it is running.'))
+      .mockResolvedValueOnce(full)
+    show()
+
+    await screen.findByText('Q-0001')
+    const button = within(screen.getByText('Q-0001').closest('tr') as HTMLElement)
+      .getByRole('button', { name: 'Confirm order' })
+    fireEvent.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Confirm order could not open. The server did not answer. Check that it is running. Try again.')
+    expect(screen.queryByRole('dialog', { name: 'Confirm order' })).not.toBeInTheDocument()
+    expect(button).not.toBeDisabled()
+
+    fireEvent.click(button)
+    expect(await screen.findByRole('dialog', { name: 'Confirm order' })).toBeInTheDocument()
+    expect(screen.queryByText(/Confirm order could not open/)).not.toBeInTheDocument()
   })
 
   it('also opens on an expired quote', async () => {

@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { data } from '../lib/api/source'
 import InvoiceScreen from './InvoiceScreen'
 import TrackOrderScreen from './TrackOrderScreen'
 
@@ -15,7 +16,30 @@ function show(page: ReactNode) {
   return render(<QueryClientProvider client={queries}>{page}</QueryClientProvider>)
 }
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe('the customer invoice', () => {
+  it('says Job cancelled beside the payment stamp, and keeps the amounts', async () => {
+    const sample = await data.customerInvoice('sample-invoice-inv0001')
+    vi.spyOn(data, 'customerInvoice').mockResolvedValue({ ...sample, jobCancelled: true })
+    show(<InvoiceScreen token="sample-invoice-inv0001" />)
+
+    await screen.findByRole('heading', { name: 'Invoice' })
+    expect(screen.getByText('Job cancelled')).toBeInTheDocument()
+    expect(screen.getByText('Part paid')).toBeInTheDocument()
+    const summary = screen.getByRole('group', { name: 'Price summary' })
+    expect(within(summary).getByText('Balance due').nextSibling).toHaveTextContent('RM 1,225.00')
+  })
+
+  it('has no Job cancelled while the job is open', async () => {
+    show(<InvoiceScreen token="sample-invoice-inv0001" />)
+
+    await screen.findByRole('heading', { name: 'Invoice' })
+    expect(screen.queryByText('Job cancelled')).not.toBeInTheDocument()
+  })
+
   it('shows the stamp, the numbers, the deposit and the balance', async () => {
     show(<InvoiceScreen token="sample-invoice-inv0001" />)
 
@@ -66,6 +90,29 @@ describe('the customer invoice', () => {
 })
 
 describe('track order', () => {
+  it('says the order was cancelled in place of the steps, and keeps the payment box', async () => {
+    const sample = await data.tracking('sample-track-q0007')
+    vi.spyOn(data, 'tracking').mockResolvedValue({ ...sample, cancelled: true, stageNow: 'Cancelled', delayed: false })
+    show(<TrackOrderScreen token="sample-track-q0007" />)
+
+    expect(await screen.findByText('This order was cancelled. Contact us on WhatsApp if you have questions.'))
+      .toBeInTheDocument()
+    expect(document.querySelector('ol.steps')).toBeNull()
+    expect(screen.queryByText(/of \d+ done/)).not.toBeInTheDocument()
+    expect(screen.getByText('Payment')).toBeInTheDocument()
+    expect(screen.getByText('Order total')).toBeInTheDocument()
+    // A cancelled order is not asked to pay its balance before it goes out.
+    expect(screen.queryByText(/Please pay the balance/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the steps for an order that is not cancelled', async () => {
+    show(<TrackOrderScreen token="sample-track-q0007" />)
+
+    await screen.findByText('Where your order is')
+    expect(document.querySelector('ol.steps')).not.toBeNull()
+    expect(screen.queryByText(/This order was cancelled/)).not.toBeInTheDocument()
+  })
+
   it('shows where the order is, and Delayed when it is late', async () => {
     show(<TrackOrderScreen token="sample-track-q0007" />)
 

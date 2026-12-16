@@ -1,5 +1,5 @@
 import { shopDayPlus } from './deposit'
-import type { Invoice, Job, JobStage } from './types'
+import type { Invoice, Job, JobEvent, JobStage } from './types'
 
 /**
  * What Print Jobs, the Dashboard and Reminders say about a job's dates and
@@ -150,6 +150,27 @@ const moment = new Intl.DateTimeFormat('en-MY', {
 /** "20 Nov, 9:10 am", as the job popup writes a start or a finish. */
 export function stageMoment(iso: string): string {
   return moment.format(new Date(iso)).replace(/\s?(AM|PM)$/i, match => match.toLowerCase())
+}
+
+/** "Print finished", "Hand over re-opened": what one line of the job history says. */
+export function historyWords(event: JobEvent): string {
+  const stage = event.stage ?? 'Stage'
+  switch (event.kind) {
+    case 'stage_finished':
+      return `${stage} finished`
+    case 'stage_reopened':
+      return `${stage} re-opened`
+    case 'sent_out':
+      return 'Sent out'
+    case 'collected':
+      return 'Collected'
+    case 'hand_over_reopened':
+      return 'Hand over re-opened'
+    case 'restarted':
+      return 'Restarted'
+    case 'cancelled':
+      return 'Job cancelled'
+  }
 }
 
 /** The words for the Edit job hand over choice. Delivery is what a quotation says. */

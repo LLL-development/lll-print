@@ -21,6 +21,7 @@ import my.lllprint.server.invoice.InvoiceRepository;
 import my.lllprint.server.invoice.Payment;
 import my.lllprint.server.invoice.PaymentRepository;
 import my.lllprint.server.order.OrderToPrice;
+import my.lllprint.server.order.QuotationRepository;
 import my.lllprint.server.order.QuotationGarmentGroup;
 import my.lllprint.server.order.QuotationGarmentGroupRepository;
 import my.lllprint.server.order.QuotationSize;
@@ -40,6 +41,10 @@ import org.springframework.transaction.annotation.Transactional;
  * re-opened, which puts every later stage back to waiting. Each start and
  * finish records the time and who did it. The last step is the hand over, sent
  * out or collected, which needs every stage finished first.
+ *
+ * <p>Finish, Re-open, the hand over, Restart and Cancel each add a line to the
+ * job history ({@link JobEvent}), so a re-open does not wipe out the record of
+ * what was done before it.
  */
 @Service
 public class JobService {
@@ -72,12 +77,16 @@ public class JobService {
 
 	private final PaymentRepository payments;
 
+	private final JobEventRepository events;
+
+	private final QuotationRepository quotations;
+
 	private final Clock clock;
 
 	public JobService(JobRepository jobs, JobStageRepository stages, JobRowRepository rows,
 			QuotationSpecificationRepository specifications, QuotationGarmentGroupRepository garmentGroups,
 			QuotationSizeRepository sizes, StaffAccountRepository accounts, InvoiceRepository invoices,
-			PaymentRepository payments, Clock clock) {
+			PaymentRepository payments, JobEventRepository events, QuotationRepository quotations, Clock clock) {
 		this.jobs = jobs;
 		this.stages = stages;
 		this.rows = rows;
@@ -87,6 +96,8 @@ public class JobService {
 		this.accounts = accounts;
 		this.invoices = invoices;
 		this.payments = payments;
+		this.events = events;
+		this.quotations = quotations;
 		this.clock = clock;
 	}
 
@@ -102,7 +113,7 @@ public class JobService {
 	 */
 	public record JobView(Job job, List<JobStage> stages, List<Row> rows, boolean rowsTyped, long orderPieces,
 			List<String> services, JobProgress.Group group, String stageNow, Map<Long, String> names,
-			String material, List<String> rowNotes, Long invoiceId, long balanceSen) {
+			String material, List<String> rowNotes, Long invoiceId, long balanceSen, List<JobEvent> history) {
 
 		public long pieces() {
 			return rows.stream().mapToLong(Row::quantity).sum();
@@ -206,6 +217,7 @@ public class JobService {
 		}
 		stage.finished(clock.instant(), account.accountId());
 		stages.saveAndFlush(stage);
+		record(account, job, JobEvent.STAGE_FINISHED, stage.label());
 		return view(job);
 	}
 
@@ -227,6 +239,7 @@ public class JobService {
 		stages.saveAllAndFlush(all);
 		job.notHandedOver();
 		jobs.saveAndFlush(job);
+		record(account, job, JobEvent.STAGE_REOPENED, stage.label());
 		return view(job);
 	}
 
@@ -239,6 +252,7 @@ public class JobService {
 		}
 		job.notHandedOver();
 		jobs.saveAndFlush(job);
+		record(account, job, JobEvent.HAND_OVER_REOPENED, null);
 		return view(job);
 	}
 
@@ -251,6 +265,7 @@ public class JobService {
 		stages.saveAllAndFlush(all);
 		job.notHandedOver();
 		jobs.saveAndFlush(job);
+		record(account, job, JobEvent.RESTARTED, null);
 		return view(job);
 	}
 
@@ -304,6 +319,7 @@ public class JobService {
 					Map.of("how", "Use sent_out or collected."));
 		}
 		jobs.saveAndFlush(job);
+		record(account, job, "collected".equals(how) ? JobEvent.COLLECTED : JobEvent.SENT_OUT, null);
 		return view(job);
 	}
 
@@ -312,7 +328,20 @@ public class JobService {
 		Job job = findMovable(account, jobId);
 		job.cancelled(clock.instant());
 		jobs.saveAndFlush(job);
+		// The order is off, so its quotation says Cancelled too. The invoice and
+		// its payments stay as they are; a refund is handled outside the system.
+		quotations.findByIdAndShopId(job.quotationId(), account.shopId()).ifPresent(quotation -> {
+			quotation.jobCancelled(job.cancelledAt());
+			quotations.saveAndFlush(quotation);
+		});
+		record(account, job, JobEvent.CANCELLED, null);
 		return view(job);
+	}
+
+	/** One line of the job history, now, by whoever asked. */
+	private void record(AskingAccount account, Job job, String kind, String stageLabel) {
+		events.saveAndFlush(new JobEvent(job.shopId(), job.id(), kind, stageLabel, clock.instant(),
+				account.accountId()));
 	}
 
 	/** What Edit job sends. Pieces may change; the invoice does not. */
@@ -424,8 +453,11 @@ public class JobService {
 				.map(stage -> new JobProgress.Stage(stage.label(), stage.isStarted(), stage.isFinished()))
 				.toList();
 
-		List<Long> who = Stream.concat(Stream.of(job.handedOverBy()),
-				found.stream().flatMap(stage -> Stream.of(stage.startedBy(), stage.finishedBy(), stage.assignedTo())))
+		List<JobEvent> history = events.findByJobIdOrderByHappenedAtAscIdAsc(job.id());
+		List<Long> who = Stream.of(Stream.of(job.handedOverBy()),
+				found.stream().flatMap(stage -> Stream.of(stage.startedBy(), stage.finishedBy(), stage.assignedTo())),
+				history.stream().map(JobEvent::doneBy))
+				.flatMap(each -> each)
 				.filter(Objects::nonNull).distinct().toList();
 		Map<Long, String> names = new HashMap<>();
 		for (StaffAccount person : accounts.findAllById(who)) {
@@ -435,7 +467,8 @@ public class JobService {
 		Invoice invoice = invoices.findByJobId(job.id()).orElse(null);
 		return new JobView(job, found, shown, !saved.isEmpty(), orderPieces, services,
 				JobProgress.groupOf(facts, plain), JobProgress.stageNow(facts, plain), names, material,
-				rowNotesOfTheQuotation(job.quotationId()), invoice == null ? null : invoice.id(), balanceOf(invoice));
+				rowNotesOfTheQuotation(job.quotationId()), invoice == null ? null : invoice.id(), balanceOf(invoice),
+				history);
 	}
 
 	/** What is still due on the job's invoice; nothing when it has none. */

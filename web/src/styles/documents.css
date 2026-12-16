@@ -156,6 +156,38 @@ table.docs {
   color: var(--ink-900);
 }
 
+/* Not on the board: Confirm order while the full order loads. */
+.root .ibtn:disabled {
+  cursor: wait;
+  color: var(--ink-400);
+}
+
+.root .ibtn[aria-busy='true'] {
+  color: var(--ink-900);
+}
+
+.root .ibtn .spin {
+  animation: docs-spin 1s linear infinite;
+}
+
+@keyframes docs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root .ibtn .spin {
+    animation: none;
+  }
+}
+
+/* Not on the board: "Job cancelled" beside the payment state; amounts stay as they are. */
+.root .jobx {
+  display: inline-flex;
+  margin-left: 4px;
+}
+
 .acts .gap {
   width: 28px;
   height: 40px;

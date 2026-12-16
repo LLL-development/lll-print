@@ -5,6 +5,8 @@
  */
 
 .iv .stamp{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1.5px solid #18181B;font-size:var(--fs-small);font-weight:600;letter-spacing: 0.04em;text-transform:uppercase;margin-bottom:8px}
+/* Not on the board: the job was cancelled; shown beside the payment stamp. */
+.iv .stamp.jobx{margin-left:8px;background:#18181B;color:#FFFFFF}
 .iv .bank{margin:0 0 16px;padding:12px 12px;border:1px solid #CFCDC5;background:#FAFAF7;font-size:var(--fs-body);display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
 .iv .bank dt{color:#55555C}
 .iv .bank dd{margin:0;font-weight:600}

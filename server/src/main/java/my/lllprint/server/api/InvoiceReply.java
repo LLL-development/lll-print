@@ -28,6 +28,8 @@ public record InvoiceReply(
 		String publicToken,
 		/** The customer's tracking link, which is the job's. */
 		String trackingToken,
+		/** The job was cancelled. Amounts and payments stay as they are; a refund is outside the system. */
+		boolean jobCancelled,
 		List<PaymentLine> payments) {
 
 	public record PaymentLine(Long id, long amountSen, String method, LocalDate paidOn, boolean deposit) {
@@ -38,7 +40,7 @@ public record InvoiceReply(
 				row.job().dueDate(), row.job().id(), row.quotationNumber(), row.job().customerName(),
 				row.job().customerPhone(), row.job().jobTitle(), row.services(), row.invoice().grandTotalSen(),
 				row.paid().paidSen(), row.paid().balanceSen(), row.paid().state().code(),
-				row.invoice().publicToken(), row.job().publicToken(),
+				row.invoice().publicToken(), row.job().publicToken(), row.job().isCancelled(),
 				row.payments().stream().map(payment -> new PaymentLine(payment.id(), payment.amountSen(),
 						payment.method().code(), payment.paidOn(), row.isDeposit(payment))).toList());
 	}

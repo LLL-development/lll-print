@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { session } from '../lib/session'
 import DeskApp from './App'
 
 /**
@@ -9,8 +10,8 @@ import DeskApp from './App'
  */
 
 function signedIn() {
-  window.sessionStorage.setItem('lll-print.desk.token', 'sample')
-  window.sessionStorage.setItem('lll-print.desk.account', JSON.stringify(
+  window.localStorage.setItem('lll-print.desk.token', 'sample')
+  window.localStorage.setItem('lll-print.desk.account', JSON.stringify(
     { id: 1, name: 'Muflih', username: 'admin', role: 'admin', admin: true, grants: [] }))
 }
 
@@ -21,6 +22,7 @@ function openAt(hash: string) {
 
 afterEach(() => {
   window.sessionStorage.clear()
+  window.localStorage.clear()
   window.location.hash = ''
 })
 
@@ -68,5 +70,67 @@ describe('print jobs', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('JERSI')
     expect(screen.getByRole('button', { name: 'Overdue only' })).toHaveAttribute('aria-pressed', 'true')
     expect(jobCards()).toHaveLength(1)
+  })
+})
+
+describe('one sign in for every tab of this browser', () => {
+  function anotherTab(key: string | null) {
+    // The browser tells the other tabs, never the one that made the change.
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key }))
+    })
+  }
+
+  it('keeps the sign in where every tab can read it, not in this tab alone', () => {
+    session.began('sample', { id: 1, name: 'Muflih', username: 'admin', role: 'admin', admin: true, grants: [] })
+
+    expect(window.localStorage.getItem('lll-print.desk.token')).toBe('sample')
+    expect(window.sessionStorage.getItem('lll-print.desk.token')).toBeNull()
+    session.ended()
+    expect(window.localStorage.getItem('lll-print.desk.token')).toBeNull()
+    expect(window.localStorage.getItem('lll-print.desk.account')).toBeNull()
+  })
+
+  it('opens a new tab already signed in', async () => {
+    signedIn()
+    openAt('#/jobs')
+
+    expect(await screen.findByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Sign In' })).not.toBeInTheDocument()
+  })
+
+  it('signs this tab out when another tab signs out', async () => {
+    signedIn()
+    openAt('#/jobs')
+    await screen.findByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })
+
+    window.localStorage.removeItem('lll-print.desk.token')
+    window.localStorage.removeItem('lll-print.desk.account')
+    anotherTab('lll-print.desk.token')
+
+    expect(await screen.findByRole('heading', { name: 'Sign In' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })).not.toBeInTheDocument()
+  })
+
+  it('signs this tab in when another tab signs in', async () => {
+    // The test setup signs the owner in; this tab starts signed out.
+    session.ended()
+    openAt('#/jobs')
+    expect(await screen.findByRole('heading', { name: 'Sign In' })).toBeInTheDocument()
+
+    signedIn()
+    anotherTab('lll-print.desk.account')
+
+    expect(await screen.findByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })).toBeInTheDocument()
+  })
+
+  it('does not react to other things kept in storage', async () => {
+    signedIn()
+    openAt('#/jobs')
+    await screen.findByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })
+
+    anotherTab('something-else')
+
+    expect(screen.getByRole('button', { name: 'JERSI HARI SUKAN SK BUKIT TUNGGAL' })).toBeInTheDocument()
   })
 })

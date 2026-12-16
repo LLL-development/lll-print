@@ -42,6 +42,8 @@ public final class CustomerLinkReplies {
 			List<Paid> payments,
 			/** The job's delivery address when a courier takes it; null for self collect. */
 			String deliveryAddress,
+			/** The job was cancelled. Amounts and payments stay as they are. */
+			boolean jobCancelled,
 			/** The quotation the invoice was made from, as the customer already saw it. */
 			CustomerQuotationReply quotation) {
 
@@ -54,7 +56,7 @@ public final class CustomerLinkReplies {
 					row.invoice().grandTotalSen(), row.paid().paidSen(), row.paid().balanceSen(),
 					row.payments().stream().map(payment -> new Paid(payment.amountSen(), payment.paidOn(),
 							row.isDeposit(payment))).toList(),
-					courier ? row.job().deliveryAddress() : null,
+					courier ? row.job().deliveryAddress() : null, row.job().isCancelled(),
 					CustomerQuotationReply.of(found.quotation()));
 		}
 
@@ -88,7 +90,9 @@ public final class CustomerLinkReplies {
 			/** Where a Sent out order went; null until then and for Collected. */
 			String deliveryAddress,
 			/** The courier's tracking number; null until Sent out, and optional even then. */
-			String trackingNumber) {
+			String trackingNumber,
+			/** The job was cancelled: the page shows a short note in place of the steps. */
+			boolean cancelled) {
 
 		public static Tracking of(PaymentService.Tracking found) {
 			var view = found.job();
@@ -131,7 +135,8 @@ public final class CustomerLinkReplies {
 					view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity())).toList(),
 					// The job keeps the planned address before it goes out; the customer
 					// sees "Sent to" only once it was really sent out.
-					"sent_out".equals(job.handedOverHow()) ? job.deliveryAddress() : null, job.trackingNumber());
+					"sent_out".equals(job.handedOverHow()) ? job.deliveryAddress() : null, job.trackingNumber(),
+					job.isCancelled());
 		}
 
 		private static LocalDate dayOf(Instant at) {

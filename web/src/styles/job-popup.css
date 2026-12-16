@@ -59,12 +59,19 @@
 
 /* Not on the board: a refusal from the server shows under the stages. */
 .jj .refused{margin:0 32px 16px}
+/* Not on the board: the job history (finish, re-open, hand over, restart, cancel), oldest first. */
+.jj .hist{padding:0 32px 24px}
+.jj .hist b{display:block;font-size:var(--fs-small);font-weight:600;color:#3F3F46;padding-bottom:8px}
+.jj .hist ol{list-style:none;margin:0;padding:0;border-top:1px solid #E4E2DA}
+.jj .hist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 0;border-bottom:1px solid #E4E2DA;font-size:var(--fs-body)}
+.jj .hist .hw{color:#18181B;font-weight:600}
+.jj .hist .hm{color:#55555C}
 
 /* Phone: the board has no phone rules for this popup; the header buttons wrap under the title. */
 @media (max-width:820px){
 .jj .jh{flex-wrap:wrap;padding:16px 16px 16px}
 .jj .jact{margin:0;flex-wrap:wrap}
-.jj .jbar,.jj .stages{padding-left:16px;padding-right:16px}
+.jj .jbar,.jj .stages,.jj .hist{padding-left:16px;padding-right:16px}
 .jj .smeta,.jj .tgt{padding-left:16px}
 .jj .hand{margin-left:16px}
 .jj .hrow{grid-template-columns:1fr}

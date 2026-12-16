@@ -49,6 +49,8 @@ public record JobReply(
 		boolean moneyDue,
 		/** How much is due; null for people who do not see prices. */
 		Long balanceSen,
+		/** Finish, Re-open, the hand over, Restart and Cancel, oldest first, with who and when. */
+		List<Event> history,
 		Long version) {
 
 	public record Stage(Long id, int position, String label, LocalDate targetDate, Instant startedAt,
@@ -56,6 +58,10 @@ public record JobReply(
 	}
 
 	public record Row(String variant, String size, int quantity, String name, String number) {
+	}
+
+	/** One line of the job history. The stage is named only for a stage finish or re-open. */
+	public record Event(String kind, String stage, Instant at, String by) {
 	}
 
 	public static JobReply of(JobService.JobView view, boolean seesPrices) {
@@ -71,7 +77,10 @@ public record JobReply(
 				view.rows().stream().map(row -> new Row(row.variant(), row.size(), row.quantity(), row.name(),
 						row.number())).toList(),
 				view.rowsTyped(), view.material(), view.rowNotes(), seesPrices ? view.invoiceId() : null,
-				view.balanceSen() > 0, seesPrices ? view.balanceSen() : null, job.version());
+				view.balanceSen() > 0, seesPrices ? view.balanceSen() : null,
+				view.history().stream().map(event -> new Event(event.kind(), event.stageLabel(), event.happenedAt(),
+						view.nameOf(event.doneBy()))).toList(),
+				job.version());
 	}
 
 }

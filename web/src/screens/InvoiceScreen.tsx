@@ -106,6 +106,8 @@ export default function InvoiceScreen({ token }: { token: string }) {
             </div>
             <div className="ttl">
               <span className="stamp">{STAMP[seen.paymentState]}</span>
+              {/* Amounts and payments stay as they are; a refund is handled outside the system. */}
+              {seen.jobCancelled === true && <span className="stamp jobx">Job cancelled</span>}
               <h1 id="iv-title">Invoice</h1>
               <dl className="meta">
                 <dt>Invoice no.</dt>

@@ -9,6 +9,7 @@ import { AssignStaff } from '../components/jobs/AssignStaff'
 import { EditJob } from '../components/jobs/EditJob'
 import { JobSheet } from '../components/jobs/JobSheet'
 import { JobPopup } from '../components/jobs/JobPopup'
+import { Confirm } from '../components/ui/Confirm'
 import { PageHead } from '../components/ui/PageHead'
 import { Sheet } from '../components/ui/Sheet'
 import { StatCards } from '../components/ui/StatCards'
@@ -87,6 +88,8 @@ export default function JobsScreen({
   const [tool, setTool] = useState<{ what: 'sheet' | 'art' | 'assign'; id: number } | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  // Cancel job asks first, in the app's own confirm popup (like the job popup).
+  const [cancelling, setCancelling] = useState<Job | null>(null)
 
   const jobs = useQuery({ queryKey: ['jobs'], queryFn: () => data.jobs() })
   const every = useMemo(() => jobs.data ?? [], [jobs.data])
@@ -139,8 +142,11 @@ export default function JobsScreen({
 
   // The numbers follow the view: on My jobs they count only the jobs given to me.
   const counts = jobCounts(all, today)
-  // Units are the pieces of the jobs listed now, after the search, filters and stage chip.
-  const units = showing.reduce((sum, job) => sum + job.pieces, 0)
+  // The pieces still to make: jobs listed now (search, filters and stage chip)
+  // that are not handed over and not cancelled. Completed and Cancelled show 0.
+  const toMake = showing
+    .filter(job => job.group !== 'completed' && job.group !== 'cancelled')
+    .reduce((sum, job) => sum + job.pieces, 0)
   // A linked job (#/jobs/52, Reminders "Open job") always opens, whichever view is chosen.
   const opened = openId === null ? undefined : every.find(job => job.id === openId)
   const edited = editing === null ? undefined : every.find(job => job.id === editing)
@@ -212,7 +218,7 @@ export default function JobsScreen({
         <div className="chips" role="group" aria-label="Narrow by stage">
           <span className="units">
             <Package size={14} strokeWidth={2} aria-hidden="true" />
-            {units} Units
+            {toMake} pcs to make
           </span>
           {chips.map(one => (
             <button
@@ -267,9 +273,7 @@ export default function JobsScreen({
               }}
               onCancel={() => {
                 setMenuFor(null)
-                if (window.confirm(`Cancel job ${job.number}? It cannot be moved after this.`)) {
-                  cancel.mutate(job.id)
-                }
+                setCancelling(job)
               }}
               onCopyLink={() => {
                 setMenuFor(null)
@@ -296,6 +300,20 @@ export default function JobsScreen({
       {tooled !== undefined && tool?.what === 'sheet' && <JobSheet job={tooled} today={today} onClose={() => setTool(null)} />}
       {tooled !== undefined && tool?.what === 'art' && <Artwork job={tooled} onClose={() => setTool(null)} />}
       {tooled !== undefined && tool?.what === 'assign' && <AssignStaff job={tooled} onClose={() => setTool(null)} />}
+      {cancelling !== null && (
+        <Confirm
+          title={`Cancel job ${cancelling.number}? It cannot be moved after this.`}
+          danger
+          confirmLabel="Cancel job"
+          cancelLabel="Keep job"
+          onCancel={() => setCancelling(null)}
+          onConfirm={() => {
+            const id = cancelling.id
+            setCancelling(null)
+            cancel.mutate(id)
+          }}
+        />
+      )}
     </div>
   )
 }

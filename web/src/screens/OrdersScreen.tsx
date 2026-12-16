@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
-import { Banknote, Check, CheckCircle2, ChevronDown, FileText, MessageCircle, MoreVertical, Plus } from 'lucide-react'
+import { Banknote, Check, CheckCircle2, ChevronDown, FileText, Loader2, MessageCircle, MoreVertical, Plus, XCircle } from 'lucide-react'
 
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -189,8 +189,24 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
 
   // The row's own Order has no pieces/specifications (the list does not carry
   // them); Confirm order needs the full one to show the service and quantity.
+  // While it loads, that row's button shows busy and every Confirm order waits;
+  // a failed load says so above the list.
+  const [loadingConfirm, setLoadingConfirm] = useState<number | null>(null)
+  const [notOpened, setNotOpened] = useState<string | null>(null)
   async function openConfirm(id: number) {
-    setConfirming(await data.order(id))
+    if (loadingConfirm !== null) {
+      return
+    }
+    setLoadingConfirm(id)
+    setNotOpened(null)
+    try {
+      setConfirming(await data.order(id))
+    } catch (failed) {
+      const why = failed instanceof Error && failed.message !== '' ? ` ${failed.message}` : ''
+      setNotOpened(`Confirm order could not open.${why} Try again.`)
+    } finally {
+      setLoadingConfirm(null)
+    }
   }
   const [payingFor, setPayingFor] = useState<number | null>(null)
   const [deletingDraft, setDeletingDraft] = useState<Order | null>(null)
@@ -303,6 +319,7 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
 
       {orders.isError && <p className="refused" role="alert">{(orders.error as Error).message}</p>}
       {refused !== null && <p className="refused" role="alert">{refused}</p>}
+      {notOpened !== null && <p className="refused" role="alert">{notOpened}</p>}
 
       {!isQuotes && (
         <StatCards
@@ -481,11 +498,15 @@ export default function OrdersScreen({ today = new Date() }: { today?: Date }) {
                             <button
                               type="button"
                               className="ibtn"
-                              title="Confirm order"
+                              title={loadingConfirm === order.id ? 'Opening Confirm order' : 'Confirm order'}
                               aria-label="Confirm order"
+                              aria-busy={loadingConfirm === order.id}
+                              disabled={loadingConfirm !== null}
                               onClick={() => openConfirm(order.id)}
                             >
-                              <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" />
+                              {loadingConfirm === order.id
+                                ? <Loader2 className="spin" size={18} strokeWidth={2} aria-hidden="true" />
+                                : <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" />}
                             </button>
                           ) : gap}
                           <RowMenu
@@ -616,6 +637,15 @@ function InvoiceList({
                       <Badge>
                         {invoice.paymentState === 'part_paid' ? 'Part paid' : 'Unpaid'} &middot; Due {ringgit(invoice.balanceSen)}
                       </Badge>
+                    )}
+                    {/* Amounts and payments stay as they are; a refund is handled outside the system. */}
+                    {invoice.jobCancelled === true && (
+                      <span className="jobx">
+                        <Badge>
+                          <XCircle size={11} strokeWidth={3} aria-hidden="true" />
+                          Job cancelled
+                        </Badge>
+                      </span>
                     )}
                   </td>
                   <td>

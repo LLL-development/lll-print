@@ -287,6 +287,9 @@ const jobs: Job[] = [
       row('Roundneck Short Sleeve', 'XL', 1, 'CIKGU ROSLI', '1'),
       row('Roundneck Short Sleeve', 'M', 56),
     ],
+    history: [
+      { kind: 'stage_finished', stage: 'Printing', at: momentFromToday(-3, '16:30'), by: 'Muflih' },
+    ],
     rowsTyped: true, version: 3,
   },
   {
