@@ -183,6 +183,9 @@ export const HANDOVER_PLANS: { value: NonNullable<Job['handoverPlan']>; label: s
   { value: 'other', label: 'Other' },
 ]
 
+/** What the customer's tracking page and invoice say once the job is cancelled. */
+export const CANCELLED_ORDER_NOTE = 'This order was cancelled. Contact us on WhatsApp if you have questions.'
+
 /** A Malaysian number as WhatsApp wants it: country code, no spaces, no leading nought. */
 export function whatsAppLink(phone: string): string {
   const digits = phone.replace(/\D/g, '')

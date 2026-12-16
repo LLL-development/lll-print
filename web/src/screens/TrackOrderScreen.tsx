@@ -3,7 +3,7 @@ import { MessageCircle } from 'lucide-react'
 
 import { data } from '../lib/api/source'
 import { formatCalendarDate } from '../lib/dates'
-import { whatsAppLink } from '../lib/jobs'
+import { CANCELLED_ORDER_NOTE, whatsAppLink } from '../lib/jobs'
 import { ringgit } from '../lib/money'
 import type { Tracking } from '../lib/types'
 
@@ -106,7 +106,7 @@ export default function TrackOrderScreen({ token }: { token: string }) {
             <div className="chead">
               <span className="k" id="tr-steps">Where your order is</span>
             </div>
-            <p className="gone">This order was cancelled. Contact us on WhatsApp if you have questions.</p>
+            <p className="gone">{CANCELLED_ORDER_NOTE}</p>
           </section>
         ) : (
         <section className="card" aria-labelledby="tr-steps">

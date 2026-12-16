@@ -73,6 +73,23 @@ describe('the customer invoice', () => {
       .toHaveTextContent('RM 0.00')
     expect(screen.queryByText('How to pay')).not.toBeInTheDocument()
     expect(screen.queryByText(/payment slip/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/This order was cancelled/)).not.toBeInTheDocument()
+  })
+
+  it('says the order was cancelled instead of paid in full when the job is cancelled', async () => {
+    const sample = await data.customerInvoice('sample-invoice-inv0004')
+    vi.spyOn(data, 'customerInvoice').mockResolvedValue({ ...sample, jobCancelled: true })
+    show(<InvoiceScreen token="sample-invoice-inv0004" />)
+
+    expect(await screen.findByText('This order was cancelled. Contact us on WhatsApp if you have questions.'))
+      .toBeInTheDocument()
+    expect(screen.queryByText('Paid in full. Thank you.')).not.toBeInTheDocument()
+    expect(screen.queryByText('How to pay')).not.toBeInTheDocument()
+    // The stamps, the payments and the amounts stay as they are.
+    expect(screen.getByText('Job cancelled')).toBeInTheDocument()
+    expect(screen.getByText('Paid')).toBeInTheDocument()
+    const summary = screen.getByRole('group', { name: 'Price summary' })
+    expect(within(summary).getByText('Balance due').nextSibling).toHaveTextContent('RM 0.00')
   })
 
   it('opens nothing for a link that does not exist', async () => {

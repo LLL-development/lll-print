@@ -4,7 +4,7 @@ import { Download, MessageCircle } from 'lucide-react'
 import SizeGrid from '../components/orders/SizeGrid'
 import { data } from '../lib/api/source'
 import { formatCalendarDate } from '../lib/dates'
-import { whatsAppLink } from '../lib/jobs'
+import { CANCELLED_ORDER_NOTE, whatsAppLink } from '../lib/jobs'
 import { ringgit } from '../lib/money'
 import { formatPhone } from '../lib/phone'
 import type { Line, PaymentState } from '../lib/types'
@@ -191,10 +191,11 @@ export default function InvoiceScreen({ token }: { token: string }) {
           <div className="bottom">
             <div className="terms">
               {seen.balanceSen === 0 ? (
-                // Nothing left to pay, so no bank details and no slip to send.
+                // Nothing left to pay, so no bank details and no slip to send. A cancelled
+                // job says so instead of thanking for a finished order.
                 <>
                   <div className="k">Payment</div>
-                  <p>Paid in full. Thank you.</p>
+                  <p>{seen.jobCancelled === true ? CANCELLED_ORDER_NOTE : 'Paid in full. Thank you.'}</p>
                 </>
               ) : (
                 <>
