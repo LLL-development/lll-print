@@ -190,9 +190,10 @@ export default function InvoiceScreen({ token }: { token: string }) {
 
           <div className="bottom">
             <div className="terms">
-              {seen.balanceSen === 0 ? (
-                // Nothing left to pay, so no bank details and no slip to send. A cancelled
-                // job says so instead of thanking for a finished order.
+              {seen.jobCancelled === true || seen.balanceSen === 0 ? (
+                // Nothing left to pay, or the job is cancelled: no bank details and no slip
+                // to send. A cancelled job says so, whatever its balance, instead of How to
+                // pay or thanking for a finished order.
                 <>
                   <div className="k">Payment</div>
                   <p>{seen.jobCancelled === true ? CANCELLED_ORDER_NOTE : 'Paid in full. Thank you.'}</p>

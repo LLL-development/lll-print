@@ -92,6 +92,41 @@ describe('the customer invoice', () => {
     expect(within(summary).getByText('Balance due').nextSibling).toHaveTextContent('RM 0.00')
   })
 
+  it('says the order was cancelled in place of How to pay when a cancelled job still has a balance', async () => {
+    const sample = await data.customerInvoice('sample-invoice-inv0001')
+    const shop = { ...sample.quotation.shop, bankName: 'Maybank', bankAccountName: 'LLL Print', bankAccountNumber: '5123 4567 8901' }
+    vi.spyOn(data, 'customerInvoice')
+      .mockResolvedValue({ ...sample, jobCancelled: true, quotation: { ...sample.quotation, shop } })
+    show(<InvoiceScreen token="sample-invoice-inv0001" />)
+
+    expect(await screen.findByText('This order was cancelled. Contact us on WhatsApp if you have questions.'))
+      .toBeInTheDocument()
+    expect(screen.queryByText('How to pay')).not.toBeInTheDocument()
+    expect(screen.queryByText('Maybank')).not.toBeInTheDocument()
+    expect(screen.queryByText('Account no.')).not.toBeInTheDocument()
+    expect(screen.queryByText(/payment slip/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Paid in full. Thank you.')).not.toBeInTheDocument()
+    // The stamps, the payments and the balance stay as they are.
+    expect(screen.getByText('Job cancelled')).toBeInTheDocument()
+    expect(screen.getByText('Part paid')).toBeInTheDocument()
+    const summary = screen.getByRole('group', { name: 'Price summary' })
+    expect(within(summary).getByText('Paid 27 Oct (deposit)')).toBeInTheDocument()
+    expect(within(summary).getByText('Balance due').nextSibling).toHaveTextContent('RM 1,225.00')
+  })
+
+  it('keeps How to pay, the bank and the slip line for an open job with a balance', async () => {
+    const sample = await data.customerInvoice('sample-invoice-inv0001')
+    const shop = { ...sample.quotation.shop, bankName: 'Maybank', bankAccountName: 'LLL Print', bankAccountNumber: '5123 4567 8901' }
+    vi.spyOn(data, 'customerInvoice')
+      .mockResolvedValue({ ...sample, jobCancelled: false, quotation: { ...sample.quotation, shop } })
+    show(<InvoiceScreen token="sample-invoice-inv0001" />)
+
+    expect(await screen.findByText('How to pay')).toBeInTheDocument()
+    expect(screen.getByText('Maybank')).toBeInTheDocument()
+    expect(screen.getByText('Send the payment slip to us on WhatsApp after you pay.')).toBeInTheDocument()
+    expect(screen.queryByText(/This order was cancelled/)).not.toBeInTheDocument()
+  })
+
   it('opens nothing for a link that does not exist', async () => {
     show(<InvoiceScreen token="not-a-link" />)
 
