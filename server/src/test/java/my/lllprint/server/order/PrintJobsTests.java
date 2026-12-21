@@ -605,6 +605,44 @@ class PrintJobsTests extends ApiTest {
 	}
 
 	@Test
+	void with_no_collar_and_no_sleeve_the_rows_and_the_notes_say_garment_until_staff_type_their_own()
+			throws Exception {
+		Long cloth = option(OptionKind.MATERIAL, "Cotton 180gsm", 2800);
+		Long sizeS = option(OptionKind.SIZE, "S", 0);
+		String started = send(post("/api/v1/quotations"), "{\"jobTitle\":\"Plain tee\"}")
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		Long orderId = idIn(started);
+		send(put("/api/v1/quotations/" + orderId), """
+				{"jobTitle":"Plain tee","contactId":null,"dateWanted":null,
+				"sourceNote":null,"shippingChargeSen":0,"onePriceOverrideSen":null,
+				"specifications":[{"kind":"material","catalogueOptionId":%d}],
+				"garmentGroups":[{"neckOptionId":null,"sleeveOptionId":null,"note":"Logo on the left chest",
+				  "sizes":[{"catalogueOptionId":%d,"quantity":5}]}],
+				"charges":[],"version":0}""".formatted(cloth, sizeS))
+				.andExpect(status().isOk());
+		send(post("/api/v1/quotations/" + orderId + "/send"), "{\"validUntil\":\"2026-11-15\"}")
+				.andExpect(status().isOk());
+		Long plainJob = numberIn(send(post("/api/v1/quotations/" + orderId + "/confirm"),
+				"{\"depositSen\":0,\"method\":\"cash\",\"dueDate\":\"2026-11-06\"}")
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "\"jobId\":");
+
+		server.perform(get("/api/v1/jobs/" + plainJob).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.rowsTyped").value(false))
+				.andExpect(jsonPath("$.rows[0].variant").value("Garment"))
+				.andExpect(jsonPath("$.rows[0].size").value("S"))
+				.andExpect(jsonPath("$.rowNotes[0]").value("Garment: Logo on the left chest"));
+
+		// A variant staff typed in Edit job is kept exactly as typed.
+		send(put("/api/v1/jobs/" + plainJob), """
+				{"jobTitle":"Plain tee","dueDate":"2026-11-06","handoverPlan":"collect","version":0,"rows":[
+				  {"variant":"Standard","size":"S","quantity":5}]}""")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.rowsTyped").value(true))
+				.andExpect(jsonPath("$.rows[0].variant").value("Standard"));
+	}
+
+	@Test
 	void staff_with_no_boxes_ticked_read_jobs_for_the_dashboard_but_cannot_change_one() throws Exception {
 		account("staff-jobs", StaffRole.STAFF);
 		String staff = signIn("staff-jobs");

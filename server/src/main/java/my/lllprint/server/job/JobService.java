@@ -503,7 +503,7 @@ public class JobService {
 					.filter(Objects::nonNull)
 					.collect(Collectors.joining(" "));
 			if (group.note() != null && !group.note().isBlank()) {
-				found.add((variant.isEmpty() ? "Standard" : variant) + ": " + group.note().strip());
+				found.add((variant.isEmpty() ? "Garment" : variant) + ": " + group.note().strip());
 			}
 			for (QuotationSize size : sizes.findByGarmentGroupIdOrderBySortOrderAscIdAsc(group.id())) {
 				if (size.note() != null && !size.note().isBlank()) {
@@ -525,7 +525,7 @@ public class JobService {
 					.collect(Collectors.joining(" "));
 			for (QuotationSize size : sizes.findByGarmentGroupIdOrderBySortOrderAscIdAsc(group.id())) {
 				if (size.quantity() > 0) {
-					found.add(new Row(variant.isEmpty() ? "Standard" : variant, size.name(), size.quantity(), null,
+					found.add(new Row(variant.isEmpty() ? "Garment" : variant, size.name(), size.quantity(), null,
 							null));
 				}
 			}
