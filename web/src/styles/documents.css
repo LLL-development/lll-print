@@ -206,6 +206,29 @@ table.docs {
   .filters .sel select {
     width: 100%;
   }
+
+  /* Phone tap targets: at least 44px. The box grows around the control, so
+     the control itself measures 44px; its 1.5px border sits outside it. */
+  .filters .search,
+  .filters .sel {
+    height: auto;
+  }
+
+  .filters .search input,
+  .filters .sel select {
+    height: 44px;
+  }
+
+  /* Every icon button (Documents, Print Jobs, Customers) gets a 44px tap
+     area; the 18px icon stays the same. Empty slots keep the row aligned. */
+  .root .ibtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .acts .gap {
+    width: 44px;
+  }
 }
 
 /* On a phone each row is a card: Q number and status on top, customer and

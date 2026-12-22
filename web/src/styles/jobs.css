@@ -69,7 +69,10 @@
 .pj .job{flex-direction:column;padding:16px 16px}
 .pj .jmain{align-self:stretch}
 .pj .acts{align-self:stretch;justify-content:space-between;border-top:1px solid #EFEDE7;padding-top:8px}
-.pj .ibtn{width:32px;height:32px}
+.pj .ibtn{min-width:44px;min-height:44px}
+/* Phone tap targets: search, Type, Customer and Sort controls are 44px high; the box's border sits outside. */
+.pj .filters .search,.pj .filters .sel,.pj .chipbar .sel{height:auto}
+.pj .filters .search input,.pj .filters .sel select,.pj .chipbar .sel select{height:44px}
 }
 
 /* The job's title opens the job popup, so it is a button that reads as the board's heading. */
