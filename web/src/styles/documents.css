@@ -278,6 +278,17 @@ table.docs {
   .docs td:nth-child(4) { grid-area: am; text-align: left; }
   .docs td:nth-child(5) { grid-area: st; justify-self: end; }
   .docs td:nth-child(6) { grid-area: ac; }
+
+  /* The number never breaks at its hyphen. The status takes the room left:
+     its badges go one under the other, and a badge too long for a very
+     narrow phone wraps its own text. */
+  .docs .docid {
+    white-space: nowrap;
+  }
+
+  .docs .badge {
+    white-space: normal;
+  }
 }
 
 /* ---- Invoices (canvas-F Orders.html, Invoices toggle) ---- */

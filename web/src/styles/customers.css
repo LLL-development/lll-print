@@ -95,7 +95,8 @@
 .cus .kpis{grid-template-columns:1fr}
 .cus .ctop{padding:12px 16px}
 }
-@media (max-width:640px){
+/* Phones and tablet portrait: each row is a card, so the table never scrolls sideways. */
+@media (max-width:820px){
 .cus table{min-width:0}
 .cus thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .cus tbody,.cus tr,.cus td{display:block}
