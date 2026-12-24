@@ -113,5 +113,15 @@
 .cus .mlab{display:inline}
 }
 
+/* As a table, the Actions column stays at the right edge and the other columns
+   scroll under it. Its edge uses the keyframes in documents.css. */
+@media (min-width:821px){
+.cus .tbl{scroll-padding-right:224px}
+.cus :is(th,td):last-child{position:sticky;right:0;background:#FFFFFF}
+.cus th:last-child{border-top-right-radius:var(--radius-sheet)}
+.cus tbody tr:last-child td:last-child{border-bottom-right-radius:var(--radius-sheet)}
+.cus :is(th,td):last-child::before{content:'';position:absolute;inset:0 auto 0 -1px;width:1px;background:var(--ink-400);opacity:0;animation:under-actions linear both;animation-timeline:scroll(nearest inline)}
+}
+
 /* A field's error: plain red text under the box, not a box of its own. */
 .cus .ferr{margin:0;padding:0;border:0;background:none;color:var(--alert);font-size:var(--fs-small);font-weight:400}

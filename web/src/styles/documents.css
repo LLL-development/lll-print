@@ -316,6 +316,83 @@ table.docs {
   }
 }
 
+/* As a table, the Actions column stays at the right edge and the other columns
+   scroll under it. Its cells are solid and follow the row's hover colour. */
+@media (min-width: 721px) {
+  /* Tabbing to a number or title scrolls it clear of the Actions column. */
+  .tbl:has(> .docs) {
+    scroll-padding-right: 240px;
+  }
+
+  .docs :is(th, td):last-child {
+    position: sticky;
+    right: 0;
+    background: var(--white);
+  }
+
+  /* Solid cells keep the sheet's rounded corners. */
+  .docs th:last-child {
+    border-top-right-radius: var(--radius-sheet);
+  }
+
+  .docs tbody tr:last-child td:last-child {
+    border-bottom-right-radius: var(--radius-sheet);
+  }
+
+  .docs tbody tr:hover td:last-child {
+    background: #fafaf8;
+  }
+
+  .docs :is(th, td):last-child::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -1px;
+    width: 1px;
+    background: var(--ink-400);
+    opacity: 0;
+    animation: under-actions linear both;
+    animation-timeline: scroll(nearest inline);
+  }
+
+  /* The open menu lies over the Actions cells of the other rows. */
+  .docs td:last-child:has(.umenu) {
+    z-index: 1;
+  }
+
+  /* The scrolling box would cut off a menu below the last two rows, so theirs
+     opens upwards. A first row has no room above: the box grows instead. */
+  .docs tbody tr:nth-last-child(-n + 2):not(:first-child) .umenu {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+
+  .tbl:has(tbody tr:first-child:nth-last-child(-n + 2) .umenu) {
+    padding-bottom: 88px;
+  }
+}
+
+/* The edge of the Actions column (Documents and Customers) shows only while
+   columns are under it: not when the table fits or is scrolled to the end. */
+@keyframes under-actions {
+  0%,
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A browser that cannot follow the scroll shows it at the widths that scroll. */
+@supports not (animation-timeline: scroll()) {
+  @media (min-width: 721px) and (max-width: 1240px) {
+    .tbl :is(th, td):last-child::before {
+      opacity: 1;
+    }
+  }
+}
+
 /* On a phone an invoice is a card too. Cells by column: 1 Doc ID, 2 Date,
    3 Customer, 4 Service, 5 Amount, 6 Status, 7 Actions. */
 @media (max-width: 720px) {
