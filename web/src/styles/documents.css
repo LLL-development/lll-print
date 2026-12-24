@@ -83,6 +83,11 @@ table.docs {
   color: var(--ink-600);
 }
 
+/* A document number never breaks at its hyphen, at any width. */
+.docs .docid {
+  white-space: nowrap;
+}
+
 /* The number is the link into the quote. The old app.css styles every
    button, so this one is put back to plain underlined text. */
 .root button.docid {
@@ -279,13 +284,9 @@ table.docs {
   .docs td:nth-child(5) { grid-area: st; justify-self: end; }
   .docs td:nth-child(6) { grid-area: ac; }
 
-  /* The number never breaks at its hyphen. The status takes the room left:
-     its badges go one under the other, and a badge too long for a very
-     narrow phone wraps its own text. */
-  .docs .docid {
-    white-space: nowrap;
-  }
-
+  /* The status takes the room left beside the number: its badges go one
+     under the other, and a badge too long for a very narrow phone wraps its
+     own text. */
   .docs .badge {
     white-space: normal;
   }
@@ -302,6 +303,18 @@ table.docs {
 /* The row's more menu opens under its button, using the account menu's look. */
 .acts .more{position:relative;display:inline-flex}
 .acts .more .umenu{min-width:180px}
+
+/* Seven columns: 12px between them instead of 16px, so the unbroken number
+   does not take room from the date or push the buttons out. */
+@media (min-width: 721px) {
+  .docs.inv :is(th, td):not(:first-child) {
+    padding-left: 12px;
+  }
+
+  .docs.inv :is(th, td):not(:last-child) {
+    padding-right: 12px;
+  }
+}
 
 /* On a phone an invoice is a card too. Cells by column: 1 Doc ID, 2 Date,
    3 Customer, 4 Service, 5 Amount, 6 Status, 7 Actions. */
