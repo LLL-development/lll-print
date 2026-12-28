@@ -24,4 +24,6 @@ public interface StaffAccountRepository extends JpaRepository<StaffAccount, Long
 	 */
 	List<StaffAccount> findByUsername(String username);
 
+	List<StaffAccount> findByShopIdOrderByNameAsc(Long shopId);
+
 }

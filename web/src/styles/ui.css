@@ -1,0 +1,1108 @@
+/*
+ * Design E: the frame and the shared pieces, copied from the canvas-F boards.
+ * Phone rules sit at the bottom under the boards' own 820px breakpoint.
+ */
+
+/* ---- base ---- */
+
+.root {
+  font-family: var(--font-text);
+  color: var(--ink-900);
+  background: var(--paper);
+  min-height: 100vh;
+  display: flex;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+/* :where keeps these as weak as the boards' bare `a` rule, so older screen
+   styles still win until each screen is restyled. */
+:where(.root) a {
+  text-decoration: none;
+  color: inherit;
+}
+
+:where(.root, .nq) :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ---- the frame: sidebar ---- */
+
+.side {
+  flex: 0 0 240px;
+  background: var(--ink-900);
+  color: var(--side-text);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.brand {
+  display: block;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid var(--side-line);
+}
+
+.word {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--white);
+}
+
+.bsub {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  margin-top: 8px;
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.cmyk {
+  display: flex;
+  height: 6px;
+  margin-top: 16px;
+  width: 96px;
+}
+
+.cmyk i,
+.reg i {
+  flex: 1;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  gap: 4px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sheet);
+  font-size: var(--fs-item);
+  font-weight: 500;
+  color: var(--side-item);
+}
+
+.item:hover {
+  background: var(--side-hover);
+}
+
+.item.on {
+  background: var(--white);
+  color: var(--ink-900);
+  font-weight: 600;
+}
+
+.item .num {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--white);
+  background: var(--alert);
+  min-width: 22px;
+  height: 20px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+}
+
+/* ---- the frame: top bar ---- */
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.reg {
+  display: flex;
+  height: 4px;
+}
+
+.top {
+  height: 60px;
+  background: var(--white);
+  border-bottom: 1px solid var(--shade);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 0 32px;
+}
+
+.burger {
+  display: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink-900);
+}
+
+.burger svg {
+  flex: none;
+}
+
+/* The old app.css styles every button (padding, border, violet hover). The
+   frame's own buttons keep the board's look instead. */
+:is(.burger, .user > button, .umenu button) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.umenu button {
+  padding: 0 12px;
+  border-radius: var(--radius);
+}
+
+:is(.burger, .user > button):hover:not(:disabled),
+:is(.burger, .user > button)[aria-expanded='true'],
+.umenu button:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+.seg button:hover:not(:disabled) {
+  color: inherit;
+}
+
+/* The pressed button is dark: keep its label white on hover. */
+.seg button[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--white);
+}
+
+/* Sample mode only: a plain strip under the top bar. */
+.body > .notice-sample {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 32px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink-900);
+  font-size: var(--fs-body);
+}
+
+.body > .notice-sample strong {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-600);
+}
+
+.mword {
+  display: none;
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-right: auto;
+}
+
+.user {
+  position: relative;
+}
+
+.user > button {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ava {
+  width: 34px;
+  height: 34px;
+  background: var(--ink-900);
+  color: var(--white);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+}
+
+.uname {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.uname b {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.uname span {
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+}
+
+.umenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  min-width: 160px;
+  padding: 8px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+}
+
+.umenu button {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.umenu button:hover {
+  background: var(--rule-faint);
+}
+
+.page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ---- page head: plain words, no icon ---- */
+
+.phead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: var(--fs-stat);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.title p {
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.hact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---- sheet ---- */
+
+.sheet {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.shead .t {
+  flex: 1;
+  min-width: 0;
+}
+
+.shead h2 {
+  margin: 0;
+  font-size: var(--fs-item);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.shead p {
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+/* ---- buttons ---- */
+
+.primary {
+  font: inherit;
+  font-size: var(--fs-item);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ink-900);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primary:hover {
+  background: var(--ink-700);
+}
+
+.obtn {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink-900);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+
+.obtn:hover {
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.sbtn {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  background: var(--white);
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.sbtn:hover {
+  border-color: var(--ink-900);
+}
+
+.tbtn {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  /* The old global button rule in app.css gives 8px; design E is sharp. */
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-600);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tbtn:hover {
+  color: var(--ink-900);
+}
+
+:is(.primary, .obtn, .sbtn, .tbtn):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The old app.css paints `button.primary` violet and gives every button a
+   violet hover. Inside the frame the board's look wins. */
+.root button.primary {
+  border: 0;
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.root button.primary:hover:not(:disabled) {
+  background: var(--ink-700);
+  color: var(--white);
+}
+
+.root button.sbtn:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  color: var(--ink-900);
+}
+
+.root button.obtn:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  color: var(--white);
+}
+
+.root button.tbtn:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+/* A short line saying something was refused. Plain ink, never magenta. */
+.refused {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--white);
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+/* ---- segmented ---- */
+
+.seg {
+  display: flex;
+  border: 1px solid var(--ink-900);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.seg button {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-900);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--rule);
+}
+
+.seg button[aria-pressed='true'] {
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.seg .cnt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seg.small button {
+  height: 32px;
+  font-size: var(--fs-body);
+  padding: 0 16px;
+}
+
+/* ---- search ---- */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink-600);
+}
+
+.search:focus-within {
+  border-color: var(--ink-900);
+}
+
+/* The old app.css gives every label a margin and bold text, and every input
+   a border, padding and a violet focus ring. */
+label.search {
+  margin: 0;
+  font-weight: 400;
+}
+
+.search input {
+  font: inherit;
+  font-size: var(--fs-body);
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-900);
+}
+
+.search input:focus {
+  box-shadow: none;
+}
+
+.search input::placeholder {
+  color: var(--ink-500);
+}
+
+/* ---- drop-down ---- */
+
+label.sel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  margin: 0;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-weight: 400;
+}
+
+label.sel:focus-within {
+  border-color: var(--ink-900);
+}
+
+.sel select {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  width: auto;
+  height: 100%;
+  padding: 0 32px 0 12px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-900);
+  appearance: none;
+  cursor: pointer;
+}
+
+.sel select:focus {
+  box-shadow: none;
+}
+
+.sel svg {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+}
+
+/* ---- stat cards ---- */
+
+.stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stats.c3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stats.c2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stat {
+  padding: 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+}
+
+.slab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.slab em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-600);
+}
+
+.mk {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--alert);
+}
+
+.sval {
+  font-size: var(--fs-stat);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sval.due {
+  color: var(--alert);
+}
+
+.ssub {
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+/* ---- badge and status mark ---- */
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-900);
+  background: var(--white);
+}
+
+.badge.due {
+  background: var(--alert);
+  border-color: var(--alert);
+  color: var(--white);
+}
+
+.badge.quiet {
+  border-style: dashed;
+  border-color: var(--ink-400);
+  color: var(--ink-600);
+}
+
+.badge.solid {
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--ink-600);
+  font-weight: 500;
+}
+
+.st::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: 1.5px solid currentColor;
+}
+
+.st.due {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.st.due::before {
+  background: currentColor;
+}
+
+.st.plain::before {
+  display: none;
+}
+
+/* ---- empty state: one line of plain grey text ---- */
+
+.empty {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--ink-600);
+  font-size: var(--fs-body);
+}
+
+/* ---- modal ---- */
+
+.nq {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  font-family: var(--font-text);
+  color: var(--ink-900);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  background: rgb(85 85 90 / 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 16px;
+}
+
+.dlg {
+  width: min(760px, 100%);
+  height: 100%;
+  background: var(--white);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dialog);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dlg:focus {
+  outline: none;
+}
+
+.dh {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 32px 16px;
+  border-bottom: 1.5px solid var(--ink-900);
+}
+
+/* A long title wraps instead of pushing the Close button out of the box. */
+.dh > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dh h1 {
+  margin: 0;
+  font-size: var(--fs-page);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.dh p {
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.dh .x {
+  width: 32px;
+  height: 32px;
+  /* The shared button padding (16px each side) left no room for the icon. */
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin: -8px -12px 0 0;
+  flex: none;
+}
+
+.dh .x svg {
+  flex-shrink: 0;
+}
+
+.db {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.df {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 32px;
+  border-top: 1.5px solid var(--ink-900);
+  background: var(--white);
+}
+
+/* ---- the app's own confirm popup, instead of the browser's own ---- */
+
+.confirm .cbox {
+  width: min(360px, 100%);
+  height: auto;
+  padding: 24px;
+  gap: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.confirm .cbox:focus {
+  outline: none;
+}
+
+.ctitle {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-900);
+}
+
+.cbtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.cdanger {
+  background: var(--alert);
+  border-color: var(--alert);
+}
+
+/* ---- narrower screens ---- */
+
+@media (max-width: 820px) {
+  .root {
+    flex-direction: column;
+  }
+
+  .side {
+    display: none;
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    min-height: 0;
+  }
+
+  .side.open {
+    display: flex;
+  }
+
+  .side .brand {
+    display: none;
+  }
+
+  .top {
+    padding: 0 12px 0 4px;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .burger {
+    display: flex;
+  }
+
+  .mword {
+    display: block;
+  }
+
+  .body > .notice-sample {
+    padding: 12px 16px;
+  }
+
+  .uname {
+    display: none;
+  }
+
+  .page {
+    padding: 16px;
+  }
+
+  .hact,
+  .hact .primary,
+  .hact .seg,
+  .hact .search {
+    width: 100%;
+  }
+
+  .seg button {
+    flex: 1;
+    padding: 0;
+  }
+
+  .shead {
+    flex-wrap: wrap;
+  }
+
+  .shead .obtn {
+    width: 100%;
+    justify-content: center;
+    height: 32px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Three cards do not split into two columns, so they stack (Orders.html). */
+  .stats.c3,
+  .stats.c2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The boards show no phone dialog, so on a phone it fills the screen. */
+  .nq {
+    padding: 0;
+  }
+
+  .dlg {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .dh {
+    padding: 16px 16px 16px;
+  }
+
+  .df {
+    padding: 12px 16px;
+  }
+}
+
+/* Row menus: items start at the left; a warning item is red with a line above. */
+.umenu button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.umenu button.warn,
+.umenu button.warn:hover:not(:disabled) {
+  color: var(--alert);
+}
+
+.umenu button.warn {
+  border-top: 1px solid var(--rule-soft);
+  border-radius: 0;
+}
+
+/* Rule B: the only icons with their own colour. */
+a[title='Send via WhatsApp'] svg,
+a[href^='https://wa.me'] svg {
+  color: var(--whatsapp);
+}
+
+button[title='Record payment'] svg {
+  color: var(--money);
+}
+
+/* ---- notice after a save: ink box at the bottom, closes by itself (components/ui/Notice.tsx) ---- */
+
+.toast-at {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--sp-6);
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--sp-4);
+  pointer-events: none;
+}
+
+.toast {
+  margin: 0;
+  max-width: 480px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--ink-900);
+  color: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-dialog);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-medium);
+  line-height: 1.5;
+}

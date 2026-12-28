@@ -74,6 +74,14 @@ public class Quotation {
 	@Column(name = "source_note", length = 500)
 	private String sourceNote;
 
+	/** How the order is handed over: collect or delivery. The courier is chosen at Sent out. */
+	@Column(name = "hand_over", length = 20)
+	private String handOver;
+
+	/** Where a courier takes it. A draft may leave it empty; Send and Confirm order need it. */
+	@Column(name = "delivery_address", length = 500)
+	private String deliveryAddress;
+
 	@Column(name = "item_subtotal_sen", nullable = false)
 	private long itemSubtotalSen;
 
@@ -82,6 +90,35 @@ public class Quotation {
 
 	@Column(name = "grand_total_sen", nullable = false)
 	private long grandTotalSen;
+
+	/**
+	 * The customer's link, set when the quotation is sent (FR-2.4, SEC-5).
+	 *
+	 * <p>A long random value with no relation to {@code Q-0001}, so counting up
+	 * from one order to the next reaches nothing. Clearing it kills the link and
+	 * leaves the quotation itself untouched.
+	 */
+	@Column(name = "public_token", length = 64)
+	private String publicToken;
+
+	@Column(name = "sent_at")
+	private Instant sentAt;
+
+	/** The only thing that marks agreement (FR-2.5). */
+	@Column(name = "agreed_at")
+	private Instant agreedAt;
+
+	@Column(name = "cancelled_at")
+	private Instant cancelledAt;
+
+	@Column(name = "cancel_reason", length = 500)
+	private String cancelReason;
+
+	@Column(name = "revision_of")
+	private Long revisionOf;
+
+	@Column(name = "replaced_by")
+	private Long replacedBy;
 
 	@Column(name = "created_at", nullable = false, insertable = false, updatable = false)
 	private Instant createdAt;
@@ -118,6 +155,22 @@ public class Quotation {
 		this.shippingChargeSen = shippingChargeSen;
 	}
 
+	/** Hand over and delivery address, as typed on the order form. */
+	public void handOverIs(String handOver, String deliveryAddress) {
+		this.handOver = handOver;
+		this.deliveryAddress = deliveryAddress;
+	}
+
+	/** A sent quotation with a courier but no address gets one in the Confirm order popup. */
+	public void deliveryAddressGivenAtConfirm(String deliveryAddress) {
+		this.deliveryAddress = deliveryAddress;
+	}
+
+	/** Delivery was chosen, so the order needs a delivery address. */
+	public boolean needsADeliveryAddress() {
+		return handOver != null && !"collect".equals(handOver);
+	}
+
 	/** The totals the server worked out, stored as a copy of what was shown (SEC-7). */
 	public void totals(long pricePerPieceSen, long itemSubtotalSen, long grandTotalSen) {
 		this.pricePerPieceSen = pricePerPieceSen;
@@ -125,8 +178,62 @@ public class Quotation {
 		this.grandTotalSen = grandTotalSen;
 	}
 
+	/**
+	 * Sends it: the validity date is set, the customer's link is made, and from
+	 * here the priced columns are frozen (FR-2.3, FR-2.4, SEC-9a).
+	 *
+	 * <p>Whether this is allowed at all is decided before this is called. This
+	 * only writes it.
+	 */
+	public void sent(LocalDate validUntil, String publicToken, Instant at) {
+		this.state = QuotationState.SENT;
+		this.validUntil = validUntil;
+		this.publicToken = publicToken;
+		this.sentAt = at;
+	}
+
+	/**
+	 * The customer agreed on WhatsApp and the shop pressed Confirm order: the
+	 * job and the invoice are made, and this quotation is done (FR-2.5).
+	 *
+	 * <p>Whether this is allowed at all is decided before this is called. This
+	 * only writes it.
+	 */
+	public void confirmed(Instant at) {
+		this.state = QuotationState.CONVERTED;
+		this.agreedAt = at;
+	}
+
+	/**
+	 * Its job was cancelled, so the order is off. The invoice and its payments
+	 * are left as they are; a refund is handled outside the system.
+	 */
+	public void jobCancelled(Instant at) {
+		this.state = QuotationState.CANCELLED;
+		this.cancelledAt = at;
+		// A cancelled quotation must have a reason (ck_quotation_cancel_reason, V5).
+		this.cancelReason = JOB_CANCELLED;
+	}
+
+	/** The reason a quotation gets when its job is cancelled; V16 uses the same words. */
+	public static final String JOB_CANCELLED = "Job cancelled";
+
 	public boolean isDraft() {
 		return state == QuotationState.DRAFT;
+	}
+
+	public boolean isSent() {
+		return state == QuotationState.SENT;
+	}
+
+	/**
+	 * Whether its prices are no longer offered (FR-2.3).
+	 *
+	 * <p>Passing the date never deletes or changes anything. The customer's copy
+	 * still answers and says plainly that it has passed.
+	 */
+	public boolean hasPassedItsValidityDate(LocalDate today) {
+		return validUntil != null && today.isAfter(validUntil);
 	}
 
 	public Long id() {
@@ -185,6 +292,14 @@ public class Quotation {
 		return sourceNote;
 	}
 
+	public String handOver() {
+		return handOver;
+	}
+
+	public String deliveryAddress() {
+		return deliveryAddress;
+	}
+
 	public long itemSubtotalSen() {
 		return itemSubtotalSen;
 	}
@@ -195,6 +310,34 @@ public class Quotation {
 
 	public long grandTotalSen() {
 		return grandTotalSen;
+	}
+
+	public String publicToken() {
+		return publicToken;
+	}
+
+	public Instant sentAt() {
+		return sentAt;
+	}
+
+	public Instant agreedAt() {
+		return agreedAt;
+	}
+
+	public Instant cancelledAt() {
+		return cancelledAt;
+	}
+
+	public String cancelReason() {
+		return cancelReason;
+	}
+
+	public Long revisionOf() {
+		return revisionOf;
+	}
+
+	public Long replacedBy() {
+		return replacedBy;
 	}
 
 	public Instant createdAt() {

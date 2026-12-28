@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -303,6 +304,30 @@ class OrderFormTests extends ApiTest {
 	}
 
 	@Test
+	void a_draft_needs_no_job_title_until_it_is_sent() throws Exception {
+		Long orderId = startOrder("");
+
+		String typed = """
+				{"jobTitle":"","shippingChargeSen":0,
+				"specifications":[{"kind":"material","catalogueOptionId":%d}],
+				"garmentGroups":[{"sizes":[{"catalogueOptionId":%d,"quantity":1}]}],
+				"charges":[],"version":0}""".formatted(cloth, sizeM);
+
+		save(orderId, typed);
+
+		server.perform(get("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(jsonPath("$.jobTitle").value(""));
+
+		server.perform(post("/api/v1/quotations/" + orderId + "/send")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"validUntil\":\"2099-12-31\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.refusal").value("invalid"))
+				.andExpect(jsonPath("$.fields.jobTitle").exists());
+	}
+
+	@Test
 	void a_staff_account_cannot_type_an_order_because_that_is_admins_work() throws Exception {
 		account("staff-order", StaffRole.STAFF);
 		String staffToken = signIn("staff-order");
@@ -333,6 +358,42 @@ class OrderFormTests extends ApiTest {
 				.andExpect(jsonPath("$.garmentGroups.length()").value(5))
 				.andExpect(jsonPath("$.specifications.length()").value(2))
 				.andExpect(jsonPath("$.grandTotalSen").value(173400));
+	}
+
+	@Test
+	void a_draft_can_be_deleted_with_everything_typed_on_it() throws Exception {
+		Long orderId = startOrder("KEM PENGAKAP");
+		save(orderId, theRealOrder(null, 0));
+
+		server.perform(delete("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isNoContent());
+		server.perform(get("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isNotFound());
+		assertThat(database.sql("SELECT COUNT(*) FROM quotation_garment_group WHERE quotation_id = ?")
+				.param(orderId).query(Long.class).single()).isZero();
+	}
+
+	@Test
+	void a_sent_quotation_is_never_deleted() throws Exception {
+		Long orderId = startOrder("KEM PENGAKAP");
+		save(orderId, theRealOrder(null, 0));
+		server.perform(post("/api/v1/quotations/" + orderId + "/send").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"validUntil\":\"2099-12-31\"}"))
+				.andExpect(status().isOk());
+
+		server.perform(delete("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.refusal").value("not_possible_now"));
+	}
+
+	@Test
+	void staff_without_delete_cannot_delete_a_draft() throws Exception {
+		Long orderId = startOrder("KEM PENGAKAP");
+		account("staff-delete", StaffRole.STAFF);
+		String staffToken = signIn("staff-delete");
+
+		server.perform(delete("/api/v1/quotations/" + orderId).header("Authorization", "Bearer " + staffToken))
+				.andExpect(status().isForbidden());
 	}
 
 }

@@ -1,0 +1,78 @@
+/*
+ * Edit job, copied as it is from canvas-F EditJob.html, under .ej so it
+ * reaches only this popup. The overlay and the dialog box are the shared .nq
+ * and .dlg; the board's own .nq is a 1440 x 900 canvas frame, not the app's.
+ */
+
+.ej .dlg.lg{width:820px;height:100%}
+/* Not on the board: never wider than the screen. */
+.ej .dlg.lg{max-width:100%}
+.ej .ch{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 32px 16px;border-bottom:1.5px solid #18181B}
+.ej .ch h1{margin:0;font-size:var(--fs-page);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.ej .ch p{margin:4px 0 0;font-size:var(--fs-body);color:#55555C}
+.ej .cx{width:32px;height:32px;padding:0;border:0;background:transparent;color:#3F3F46;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:-8px -12px 0 0}
+.ej .cb2{padding:24px 32px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;flex:1}
+/* Not on the board: nothing in the scrolling body shrinks, so "+ Add row" is never clipped. */
+.ej .cb2>*{flex-shrink:0}
+.ej .f{display:flex;flex-direction:column;gap:8px}
+.ej .fl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-small);color:var(--ink-600);font-weight:400}
+.ej .fl span{font-size:var(--fs-small);font-weight:600;letter-spacing:0;text-transform:none;color:#55555C;font-variant-numeric:tabular-nums}
+.ej .fl .opt{font-weight:500}
+.ej .fi{font:inherit;font-size:var(--fs-item);height:32px;padding:0 16px;border:1.5px solid #CFCDC5;border-radius:2px;outline:0;background:#FFFFFF;color:#18181B;width:100%}
+.ej .fi:focus{border-color:#18181B}
+.ej textarea.fi{height:84px;padding:12px 16px;resize:vertical}
+.ej .sl{position:relative}
+.ej .sl select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer}
+.ej .sl svg{position:absolute;right:12px;top:17px;pointer-events:none}
+.ej .cf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 32px;border-top:1.5px solid #18181B}
+.ej .cf .ref{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);color:#55555C}
+.ej .cf .acts{display:flex;gap:12px}
+.ej .ghost{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:1.5px solid #18181B;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer}
+.ej .ghost:hover{background:#F4F3EF}
+.ej .go{font:inherit;font-size:var(--fs-item);font-weight:600;height:32px;padding:0 24px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;cursor:pointer}
+.ej .go:hover{background:var(--ink-700)}
+.ej .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.ej .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ej .sect{font-size:var(--fs-body);font-weight:600;border-top:1px solid #CFCDC5;padding-top:16px}
+.ej .rtab{border:1px solid #CFCDC5}
+.ej .rh2,.ej .rr2{display:grid;grid-template-columns:1.4fr 90px 70px 1.4fr 70px 40px;gap:8px;align-items:center;padding:8px 12px}
+.ej .rh2{background:#F4F3EF;font-size:var(--fs-small);font-weight:600;letter-spacing: 0.04em;text-transform:uppercase;color:#3F3F46}
+.ej .rr2+.rr2{border-top:1px solid #EFEDE7}
+.ej .rr2 input,.ej .rr2 select{font:inherit;font-size:var(--fs-body);height:32px;padding:0 8px;border:1.5px solid #CFCDC5;border-radius:2px;width:100%;background:#FFFFFF}
+.ej .rr2 input:focus,.ej .rr2 select:focus{border-color:#18181B;outline:0}
+.ej .rx{width:28px;height:28px;padding:0;flex:none;border:1px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ej .rx:hover{border-color:#CFCDC5;color:var(--alert)}
+.ej .addr{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:1.5px solid #18181B;border-radius:2px;background:#FFFFFF;cursor:pointer;align-self:flex-start}
+.ej .tot{font-size:var(--fs-body);color:#3F3F46}
+.ej .tot b{font-variant-numeric:tabular-nums}
+.ej .warnb{font-size:var(--fs-body);padding:12px 12px;border:1.5px solid var(--alert);color:#18181B}
+.ej .warnb b{color:var(--alert)}
+
+/* Not on the board: a refusal from the server shows above the footer. */
+.ej .refused{margin:0}
+
+/* Phone: the board has no phone rules for this popup. The three boxes stack,
+   and each row puts variant and name on their own lines. */
+@media (max-width:820px){
+.ej .ch,.ej .cb2,.ej .cf{padding-left:16px;padding-right:16px}
+.ej .cf{flex-wrap:wrap}
+.ej .cf .acts{margin-left:auto}
+.ej .three{grid-template-columns:1fr}
+.ej .rh2{display:none}
+.ej .rr2{grid-template-columns:1fr 1fr 40px}
+.ej .rr2 input[aria-label="Variant"],.ej .rr2 input[aria-label="Name"]{grid-column:1 / 3}
+}
+
+/* The board's focus ring: magenta, 2px, 2px away. */
+.ej :is(button, input, select, textarea):focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}
+
+/* ---- put the old global app.css rules back to the board's values ---- */
+
+.ej label.fl{margin:0}
+.ej .fi:focus,.ej .rr2 input:focus,.ej .rr2 select:focus{box-shadow:none}
+.ej .cx:hover:not(:disabled){color:#18181B;border:0}
+.ej .rx:hover:not(:disabled){border-color:#CFCDC5;color:var(--alert)}
+.ej .addr:hover:not(:disabled){border-color:#18181B;color:#18181B}
+.ej .ghost:hover:not(:disabled){border-color:#18181B;color:#18181B}
+.ej .go:hover:not(:disabled){color:#FFFFFF}
+.ej .go:disabled{opacity:.5;cursor:not-allowed}

@@ -1,0 +1,110 @@
+/*
+ * The job popup (stages and hand over), copied as it is from canvas-F
+ * JobJourney.html, under .jj so it reaches only this popup. The overlay and
+ * the dialog box are the shared .nq and .dlg; the board's own .nq is a
+ * 1440 x 900 canvas frame, not the app's.
+ */
+
+.jj .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.jj .db{flex:1;overflow-y:auto}
+.jj .jh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 32px 16px;border-bottom:1.5px solid #18181B}
+.jj .jh h1{margin:0;font-size:var(--fs-page);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.jj .jh .sub{margin:4px 0 0;font-size:var(--fs-body);color:#55555C}
+.jj .jh .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jj .pill{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1.5px solid #18181B;font-size:var(--fs-small);font-weight:600;border-radius:2px}
+.jj .pill.late{border-color:var(--alert);background:var(--alert);color:#FFFFFF}
+.jj .jact{display:flex;align-items:center;gap:4px;margin:-8px -12px 0 0}
+.jj .ib{font:inherit;font-size:var(--fs-body);font-weight:600;height:28px;padding:0 12px;border:0;background:transparent;color:#18181B;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border-radius:2px}
+.jj .ib:hover{background:#F4F3EF}
+.jj .ib.warn{color:var(--alert)}
+.jj .ib.sq{width:32px;height:32px;justify-content:center;padding:0}
+.jj .jbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 32px 0}
+.jj .jbar b{font-size:var(--fs-small);font-weight:600;color:#3F3F46}
+.jj .jbar span{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);font-weight:600;color:#55555C}
+.jj .stages{display:flex;flex-direction:column;gap:12px;padding:16px 32px 24px}
+.jj .stg{border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF}
+.jj .stg.doing{border-color:#18181B;box-shadow:4px 4px 0 #D9D7D0}
+.jj .stg.done{background:#FAFAF7}
+.jj .stg.wait{background:#FAFAF7}
+.jj .stg.wait .sn{color:#6B6B72}
+.jj .stop{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.jj .num{width:28px;height:28px;flex:none;border:1.5px solid #18181B;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);font-weight:600}
+.jj .stg.doing .num{background:#18181B;color:#FFFFFF}
+.jj .stg.done .num{background:#18181B;color:#FFFFFF}
+.jj .stg.wait .num{border-color:#B8B5AC;color:#6B6B72}
+.jj .sn{flex:1;min-width:0;font-size:var(--fs-item);font-weight:600}
+.jj .sbt{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border-radius:2px;cursor:pointer;white-space:nowrap}
+.jj .sbt.go{border:0;background:#18181B;color:#FFFFFF}
+.jj .sbt.go:hover{background:var(--ink-700)}
+.jj .sbt.redo{border:0;background:transparent;color:#55555C;text-decoration:underline;text-underline-offset:3px}
+.jj .sbt.redo:hover{color:var(--alert)}
+.jj .sbt:disabled{border:1.5px solid #CFCDC5;background:#FFFFFF;color:#8A8780;cursor:not-allowed}
+.jj .smeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:0 16px 12px 56px;font-size:var(--fs-body);color:#55555C}
+.jj .smeta b{color:#18181B;font-weight:600}
+.jj .smeta .by{font-size:var(--fs-small);font-weight:600;border:1px solid #CFCDC5;padding:0 4px;margin-left:4px;color:#3F3F46}
+.jj .smeta .dur{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-weight:600;color:#18181B}
+.jj .tgt{display:flex;align-items:center;gap:12px;padding:0 16px 12px 56px;font-size:var(--fs-small);color:var(--ink-600);font-weight:400}
+.jj .tgt input{font:inherit;font-size:var(--fs-body);font-weight:500;letter-spacing:0;text-transform:none;height:32px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;color:#18181B;background:#FFFFFF}
+.jj .tgt input:focus{border-color:#18181B;outline:0}
+.jj .tgt .late{font-size:var(--fs-small);letter-spacing:0;text-transform:none;color:var(--alert);font-weight:600}
+.jj .hand{margin:0 16px 12px 56px;padding:12px;border:1.5px solid #18181B;display:flex;flex-direction:column;gap:12px}
+.jj .hopts{display:flex;gap:8px;flex-wrap:wrap}
+.jj .hopts button{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;cursor:pointer}
+.jj .hopts button[aria-checked="true"]{background:#18181B;border-color:#18181B;color:#FFFFFF}
+.jj .hrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.jj .hf{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-small);color:var(--ink-600);font-weight:400}
+.jj .hf small{font-weight:500;letter-spacing:0;text-transform:none;color:#55555C}
+.jj .hf select,.jj .hf input{font:inherit;font-size:var(--fs-body);font-weight:500;letter-spacing:0;text-transform:none;height:32px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B}
+.jj .hbtns{display:flex;justify-content:flex-end;gap:8px}
+
+/* Not on the board: a refusal from the server shows under the stages. */
+.jj .refused{margin:0 32px 16px}
+/* Not on the board: the job history (finish, re-open, hand over, restart, cancel), oldest first. */
+.jj .hist{padding:0 32px 24px}
+.jj .hist b{display:block;font-size:var(--fs-small);font-weight:600;color:#3F3F46;padding-bottom:8px}
+.jj .hist ol{list-style:none;margin:0;padding:0;border-top:1px solid #E4E2DA}
+.jj .hist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 0;border-bottom:1px solid #E4E2DA;font-size:var(--fs-body)}
+.jj .hist .hw{color:#18181B;font-weight:600}
+.jj .hist .hm{color:#55555C}
+
+/* Phone: the board has no phone rules for this popup; the header buttons wrap under the title. */
+@media (max-width:820px){
+.jj .jh{flex-wrap:wrap;padding:16px 16px 16px}
+.jj .jact{margin:0;flex-wrap:wrap}
+.jj .jbar,.jj .stages,.jj .hist{padding-left:16px;padding-right:16px}
+.jj .smeta,.jj .tgt{padding-left:16px}
+.jj .hand{margin-left:16px}
+.jj .hrow{grid-template-columns:1fr}
+}
+
+/* The board's focus ring: magenta, 2px, 2px away. */
+.jj :is(button, input, select):focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}
+
+/* ---- put the old global app.css rules back to the board's values ---- */
+
+.jj label{margin:0}
+.jj .tgt input:focus,.jj .hf input:focus,.jj .hf select:focus{box-shadow:none;border-color:#18181B}
+.jj .tgt input,.jj .hf input,.jj .hf select{width:auto}
+.jj .hf input,.jj .hf select{width:100%}
+.jj .ib:hover:not(:disabled){border:0;color:#18181B}
+.jj .ib.warn:hover:not(:disabled){color:var(--alert)}
+.jj .sbt.go:hover:not(:disabled){color:#FFFFFF}
+.jj .sbt.redo:hover:not(:disabled){border:0;color:var(--alert)}
+.jj .hopts button:hover:not(:disabled){border-color:#18181B;color:#18181B}
+.jj .hopts button[aria-checked="true"]:hover:not(:disabled){color:#FFFFFF}
+.jj .sbt:disabled{opacity:1}
+.jj .hf textarea{font:inherit;font-size:var(--fs-body);text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink-900);padding:8px 12px;border:1.5px solid var(--rule);border-radius:2px;resize:vertical;width:100%}
+.jj .hf textarea[aria-invalid="true"]{border-color:var(--alert)}
+.jj .hf .late{color:var(--alert);font-size:var(--fs-small);font-weight:400}
+
+/* A Start that cannot be pressed yet looks switched off, not like the next step's
+   button; a button busy with the server keeps its own look, faded. */
+.jj .sbt.off:disabled{background:#EFEDE7;border:1.5px dashed #B8B5AC;color:#8A8780}
+.jj .sbt.go:disabled{border:0;background:#18181B;color:#FFFFFF;opacity:.5}
+.jj .sbt.redo:disabled{border:0;background:transparent;color:#55555C;opacity:.5}
+
+/* Who a stage is given to (Assign staff), beside the stage name. */
+.jj .asg{font-size:var(--fs-small);font-weight:600;border:1px solid #CFCDC5;padding:0 4px;color:#3F3F46;white-space:nowrap}
+
+/* Hand over with money due: the balance and a way to record the payment. */
+.jj .due{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--alert);font-weight:600}

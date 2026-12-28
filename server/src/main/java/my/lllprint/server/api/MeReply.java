@@ -17,7 +17,11 @@ public record MeReply(
 		String username,
 		String role,
 		boolean admin,
-		List<String> grants) {
+		List<String> grants,
+		/** Staff: the ticked boxes as "page:action". The owner may open everything. */
+		List<String> permissions,
+		boolean canSeePrices,
+		String preset) {
 
 	public static MeReply of(AskingAccount account) {
 		return new MeReply(
@@ -26,7 +30,10 @@ public record MeReply(
 				account.username(),
 				account.role().code(),
 				account.isAdmin(),
-				account.grants().stream().map(GrantAction::code).sorted().toList());
+				account.grants().stream().map(GrantAction::code).sorted().toList(),
+				account.permissions().stream().sorted().toList(),
+				account.seesPrices(),
+				account.preset());
 	}
 
 }

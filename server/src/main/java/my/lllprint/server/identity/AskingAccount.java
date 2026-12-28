@@ -18,10 +18,31 @@ public record AskingAccount(
 		String name,
 		String username,
 		StaffRole role,
-		Set<GrantAction> grants) {
+		Set<GrantAction> grants,
+		/** Staff: the ticked boxes as "page:action", e.g. "print_jobs:edit". */
+		Set<String> permissions,
+		boolean canSeePrices,
+		String preset) {
 
 	public AskingAccount {
 		grants = grants == null ? Set.of() : Collections.unmodifiableSet(Set.copyOf(grants));
+		permissions = permissions == null ? Set.of() : Collections.unmodifiableSet(Set.copyOf(permissions));
+	}
+
+	/** The older shape, for an account with no permission grid. */
+	public AskingAccount(Long accountId, Long shopId, Long sessionId, String name, String username, StaffRole role,
+			Set<GrantAction> grants) {
+		this(accountId, shopId, sessionId, name, username, role, grants, Set.of(), false, null);
+	}
+
+	/** The owner may open every page; staff only the boxes ticked for them. */
+	public boolean mayOpen(String page, String action) {
+		return isAdmin() || permissions.contains(page + ":" + action);
+	}
+
+	/** The owner always sees prices; staff only with "Can see prices". */
+	public boolean seesPrices() {
+		return isAdmin() || canSeePrices;
 	}
 
 	public boolean isAdmin() {

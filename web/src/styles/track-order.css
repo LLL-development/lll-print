@@ -1,0 +1,72 @@
+/*
+ * The customer's tracking page, copied as it is from canvas-F TrackOrder.html,
+ * under .tr so it reaches only this public page. The old global h1, p, table
+ * and link rules in app.css are put back to the board's values at the end.
+ */
+
+.tr{font-family:'Archivo',system-ui,sans-serif;color:#18181B;background:#ECEBE6;min-height:100vh;font-size:var(--fs-item);line-height:1.5}
+.tr a{text-decoration:none;color:inherit}
+.tr :is(button,a):focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}
+.tr .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.tr .reg{display:flex;height:4px}
+.tr .reg i{flex:1}
+.tr .bar{background:#FFFFFF;border-bottom:1px solid #D9D7D0}
+.tr .bar-in{max-width:720px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;gap:12px}
+.tr .logo{width:36px;height:36px;background:#18181B;color:#FFFFFF;font-weight:600;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.tr .bar b{font-size:var(--fs-section);font-weight:600}
+.tr .wrap{max-width:720px;margin:0 auto;padding:24px 24px 48px;display:flex;flex-direction:column;gap:16px}
+.tr .card{background:#FFFFFF;border:1px solid #CFCDC5;border-radius:3px;box-shadow:4px 4px 0 #D9D7D0;padding:24px 24px}
+.tr .ref{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);color:#55555C}
+.tr .pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+.tr .pill{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1.5px solid #18181B;font-size:var(--fs-small);font-weight:600;border-radius:2px}
+.tr .pill.late{background:var(--alert);border-color:var(--alert);color:#FFFFFF}
+.tr h1{margin:0;font-size:var(--fs-stat);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.tr .facts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:var(--fs-body);color:#3F3F46}
+.tr .facts b{color:#18181B}
+.tr .k{font-size:var(--fs-small);color:var(--ink-600);font-weight:400}
+.tr .chead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+.tr .chead span{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-body);font-weight:600;color:#55555C}
+.tr .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tr .steps li{display:grid;grid-template-columns:28px 1fr;gap:16px;position:relative;padding-bottom:16px}
+.tr .steps li:last-child{padding-bottom:0}
+.tr .steps li:not(:last-child)::after{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:#CFCDC5}
+.tr .steps li.done:not(:last-child)::after{background:#18181B}
+.tr .dot{width:28px;height:28px;border:2px solid #B8B5AC;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:var(--fs-body);font-weight:600;color:#6B6B72;font-family:'IBM Plex Mono',monospace}
+.tr .done .dot{background:#18181B;border-color:#18181B;color:#FFFFFF}
+.tr .now .dot{border-color:#18181B;color:#18181B;box-shadow:0 0 0 4px #ECEBE6}
+.tr .sname{font-weight:600;padding-top:4px}
+.tr .wait .sname{color:#6B6B72;font-weight:600}
+.tr .swhen{display:block;font-size:var(--fs-body);color:#55555C;font-weight:500}
+.tr .now .swhen{color:#18181B;font-weight:600}
+.tr .next{margin-top:16px;padding:12px 16px;border:1.5px solid var(--alert);font-size:var(--fs-body)}
+.tr .next b{display:block;color:var(--alert);font-size:var(--fs-body);margin-bottom:4px}
+/* Not on the board: a cancelled order shows this note in place of the steps. */
+.tr .gone{margin:12px 0 0;padding:12px 16px;border:1.5px solid #18181B;font-size:var(--fs-body);font-weight:600}
+.tr .pay{display:flex;flex-direction:column}
+.tr .pay div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-variant-numeric:tabular-nums}
+.tr .pay div+div{border-top:1px solid #E4E2DB}
+.tr .pay .bal{font-size:var(--fs-section);font-weight:600}
+.tr .paid{font-size:var(--fs-small);font-weight:600;border:1.5px solid #18181B;padding:0 8px;margin-left:8px}
+.tr .hint{font-size:var(--fs-body);color:#55555C;margin:8px 0 0}
+.tr table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tr th,.tr td{padding:8px 12px;border:1px solid #E4E2DB;text-align:center;font-size:var(--fs-body)}
+.tr thead th{background:#F4F3EF;font-size:var(--fs-small);font-weight:600}
+.tr th[scope=row]{text-align:left;font-weight:600}
+.tr tfoot th,.tr tfoot td{font-weight:600;background:#FAFAF7}
+.tr .tw{overflow-x:auto}
+.tr .help{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tr .help p{margin:0;font-size:var(--fs-body)}
+.tr .primary{font:inherit;font-size:var(--fs-item);font-weight:600;height:32px;padding:0 16px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.tr .primary:hover{background:var(--ink-700)}
+.tr .foot{text-align:center;font-size:var(--fs-small);color:#55555C}
+
+/* Not on the board: the line shown while the page opens, or when the link opens nothing. */
+.tr .tr-wait{margin:0;color:#55555C}
+
+/* ---- put the old global app.css rules back to the board's values ---- */
+
+.tr p{margin:0}
+.tr .hint{margin:8px 0 0}
+.tr .primary:hover{color:#FFFFFF}
+.tr .addr{margin:8px 0 0;font-size:var(--fs-body);color:var(--ink-600);white-space:pre-line}
+.tr .addr b{font-weight:500;color:var(--ink-900)}

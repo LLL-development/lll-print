@@ -1,0 +1,27 @@
+/*
+ * Record payment, copied from canvas-F RecordPayment.html. Its board CSS is
+ * the Confirm order board's (styles/confirm-order.css, under .co) plus the
+ * two pieces below, so the popup is .co .rp and only these are added here.
+ */
+
+.rp .hist{border:1px solid #CFCDC5}
+.rp .hist .hh{padding:8px 16px;background:#F4F3EF;font-size:var(--fs-small);font-weight:600;letter-spacing: 0.04em;text-transform:uppercase;color:#3F3F46}
+.rp .hist .hr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 16px;font-size:var(--fs-body)}
+.rp .hist .hr+.hr{border-top:1px solid #E4E2DB}
+.rp .hist .hr b{font-variant-numeric:tabular-nums}
+.rp .hist .hr span{font-size:var(--fs-small);color:#55555C}
+.rp .after{font-size:var(--fs-body);color:#3F3F46;padding:12px 12px;border:1.5px dashed #B8B5AC}
+.rp .after b{font-variant-numeric:tabular-nums}
+
+/* The board writes the payment's own name in ink at 14px. */
+.rp .hist .hr .what{font-size:var(--fs-body);color:#18181B}
+
+/* Not on the board: never wider than the screen, and on a phone the sides
+   narrow, the two boxes stack and the footer wraps. */
+.rp .dlg.sm{max-width:100%}
+@media (max-width:820px){
+.rp .ch,.rp .cb2,.rp .cf{padding-left:16px;padding-right:16px}
+.rp .two{grid-template-columns:1fr}
+.rp .cf{flex-wrap:wrap}
+.rp .cf .acts{margin-left:auto}
+}

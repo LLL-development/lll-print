@@ -1,0 +1,512 @@
+
+/*
+ * The order desk.
+ *
+ * One spacing scale, one radius scale, one family of violet. Nothing is sized
+ * by eye: every gap below is a step on the scale, which is what stops a screen
+ * drifting as it grows.
+ *
+ * Written from scratch. Nothing is taken from any other product's stylesheet.
+ */
+
+:root {
+  /* violet, the shop's colour */
+  --v-700: #5b21b6;
+  --v-600: #6d28d9;
+  --v-500: #8b5cf6;
+  --v-100: #ede9fe;
+
+  /* the page */
+  --page: #f6f6fa;
+  --card: #fff;
+  --line: #e6e4ee;
+  --line-soft: #f0eff5;
+
+  /* ink */
+  --ink: #17141f;
+  --ink-2: #5a5568;
+  --ink-3: #8d8899;
+
+  /* what a state means */
+  --draft: #5a5568;
+  --draft-bg: #f1f0f4;
+  --sent: #a35a06;
+  --sent-bg: #fdf3e0;
+
+  /* space, in one scale */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+
+  /* corners */
+  --r-small: 8px;
+
+  --ring: 0 0 0 3px var(--v-100);
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--fs-page);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--fs-item);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 0 0 var(--s1);
+  font-size: var(--fs-item);
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 var(--s2);
+}
+
+.quiet {
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+}
+
+/* ============================================================
+   The frame
+   ============================================================ */
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2);
+  margin-bottom: var(--s5);
+  color: var(--ink);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+/* The shop's mark is the one violet block at the top of a white menu. */
+.mark svg {
+  flex: none;
+  display: block;
+  box-sizing: content-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0.4375rem;
+  border-radius: 10px;
+  background: var(--v-600);
+  color: #fff;
+}
+
+/* A destination that has no screen yet carries a small quiet word rather than
+   being herded into a group at the bottom, so the menu keeps the order the
+   shop works in and still tells the truth about what is there today. */
+
+/* Who is signed in: across the top of the page, on the right. */
+
+@media (width < 60rem) {
+
+  .mark {
+    margin-bottom: var(--s3);
+  }
+
+  /* On a phone the menu lies in a row, where a badge on each unbuilt name
+     would take more width than the name itself. */
+}
+
+.sheet {
+  min-width: 0;
+}
+
+/* ---- the top of a page ---- */
+
+/* ============================================================
+   Cards, numbers, chips
+   ============================================================ */
+
+/* Stacked the way the reference stacks them: the mark on its own line, then
+   the words in small capitals, then the figure large underneath. Read in that
+   order a card says what it is before it says how many. */
+
+/* ---- finding things ---- */
+
+/* ============================================================
+   The order list: a table of documents, not a stack of cards
+   ============================================================ */
+
+/* ============================================================
+   Things you type in
+   ============================================================ */
+
+label {
+  display: block;
+  margin: var(--s4) 0 var(--s1);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+input,
+select {
+  width: 100%;
+  padding: 0.5625rem var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-item);
+}
+
+input::placeholder {
+  color: var(--ink-3);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--v-500);
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--v-600);
+  outline-offset: 2px;
+}
+
+input:disabled,
+select:disabled {
+  background: var(--line-soft);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: 0.5625rem var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--v-500);
+  color: var(--v-700);
+}
+
+button.primary {
+  background: var(--v-600);
+  border-color: var(--v-600);
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--v-700);
+  border-color: var(--v-700);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   Tables and money
+   ============================================================ */
+
+table.list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+}
+
+table.list th {
+  padding: 0 var(--s2) var(--s2);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+table.list td {
+  padding: var(--s3) var(--s2);
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+
+table.list th.money,
+table.list td.money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+table.list th.count,
+table.list td.count {
+  width: 6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+table.sizes {
+  margin-top: var(--s2);
+}
+
+table.sizes input,
+table.sizes select {
+  padding: var(--s1) var(--s2);
+  font-size: var(--fs-body);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ============================================================
+   The two columns, and the working out
+   ============================================================ */
+
+.workings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.workings table.list {
+  font-size: var(--fs-body);
+  table-layout: auto;
+}
+
+.workings table.list th,
+.workings table.list td {
+  padding-left: var(--s1);
+  padding-right: var(--s1);
+}
+
+.workings table.list th.money,
+.workings table.list td.money,
+.workings table.list th.count,
+.workings table.list td.count {
+  width: 1%;
+}
+
+.line-part {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+}
+
+.totals {
+  margin: var(--s4) 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: var(--s3);
+}
+
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s1) 0;
+}
+
+.totals dt {
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+}
+
+.totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.totals .grand {
+  margin-top: var(--s2);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s3);
+}
+
+.totals .grand dt {
+  color: var(--ink);
+  font-size: var(--fs-item);
+  font-weight: 600;
+}
+
+.totals .grand dd {
+  font-size: var(--fs-page);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+/* ============================================================
+   States
+   ============================================================ */
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0.1875rem var(--s3);
+  border-radius: 6px;
+  background: var(--draft-bg);
+  color: var(--draft);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   Notices
+   ============================================================ */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  margin-bottom: var(--s4);
+  background: var(--card);
+  font-size: var(--fs-body);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.notice-sample {
+  margin: 0;
+  padding: var(--s3) var(--s6);
+  border-radius: 0;
+  border-width: 0 0 1px;
+  border-color: #ecd9ae;
+  background: var(--sent-bg);
+  color: var(--sent);
+}
+
+/* ============================================================
+   Signing in
+   ============================================================ */
+
+/* ============================================================
+   The customer's page
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Visible to a screen reader, not on the page. */
+
+/* On a phone the money counter is the one that runs out of room first. */
+
+/* ---- the size grid: sizes across, garment groups down ---- */
+
+/* ---- the free size lines, folded away but never dropped ---- */
+
+.folded-lines {
+  margin-top: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  background: var(--line-soft);
+}
+
+.folded-lines > summary {
+  padding: var(--s3) var(--s4);
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.folded-lines > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--r-small);
+}
+
+.folded-lines[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.folded-lines .list {
+  background: var(--card);
+  border-bottom-left-radius: var(--r-small);
+  border-bottom-right-radius: var(--r-small);
+}
+
+/* ---- the order as a panel over the list ---- */
+
+/* ---- the one-tap chips under a catalogue box ---- */
+
+/* ============================================================
+   Overview: the first screen of the morning
+   ============================================================ */
+
+/* The period to look at, sitting where the reference puts it: on the right of
+   the page heading, one word per button, the chosen one filled in. */
+
+/* What a section says while the module behind it is still to be built. It
+   says what is missing, never nothing at all. */
+
+/* Matches an anchor as well as a button: on Reminders the WhatsApp action is
+   a real link, because it leaves the page. */
+
+/* ============================================================
+   Reminders: what needs chasing
+   ============================================================ */
+
+/* The numbers on this page read figure first, in a coloured circle, with the
+   kind of alert beside it. The reference uses that the other way round from
+   its dashboard, which is how it separates a page you act on from a page you
+   only read. */
+
+/* One card per thing to chase, rather than one row. A row is for reading down
+   a list; this is a thing you pick up and act on. */

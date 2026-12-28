@@ -1,0 +1,849 @@
+/*
+ * New Quotation, copied from canvas-F NewQuoteRef.html.
+ *
+ * Everything sits under .nq, so it reaches only this popup. The old global
+ * label, input, button and table rules in app.css are overridden here where
+ * they would leak in (margins, violet hover, rings).
+ */
+
+.nq .sec {
+  padding: 24px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nq .sec + .sec {
+  border-top: 1px solid var(--rule);
+}
+
+.nq .sec.notes {
+  padding-bottom: 0;
+  gap: 12px;
+}
+
+.nq .sec.notes + .sec {
+  border-top: 0;
+}
+
+.nq .sh {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.nq .sh h2 {
+  margin: 0;
+  font-size: var(--fs-section);
+  font-weight: 600;
+}
+
+.nq .grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 16px;
+}
+
+.nq .fld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nq .lab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.nq .lab.start {
+  justify-content: flex-start;
+}
+
+.nq .lab .opt,
+.nq .lab .lab-note {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-600);
+}
+
+.nq .hint {
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+}
+
+.nq .sh .hint {
+  display: block;
+}
+
+.nq .mono {
+  font-family: var(--font-mono);
+}
+
+.nq .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ---- boxes you type in ---- */
+
+/*
+ * Every control here has the board's 2px corner. The old global rules in
+ * app.css gave buttons and inputs 8px and left selects at 0.
+ */
+.nq :is(button, input, select, textarea, a.obtn),
+.nq .sel select {
+  border-radius: var(--radius);
+}
+
+.nq .inp {
+  font: inherit;
+  font-size: var(--fs-item);
+  height: 32px;
+  padding: 0 16px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  outline: 0;
+  background: var(--white);
+  color: var(--ink-900);
+  width: 100%;
+  box-shadow: none;
+}
+
+.nq .inp:focus {
+  border-color: var(--ink-900);
+  box-shadow: none;
+}
+
+.nq .inp:disabled,
+.nq .cgrp input:disabled {
+  background: var(--white);
+  color: var(--ink-900);
+  cursor: default;
+}
+
+.nq .inp.ro {
+  background: #f4f3ef;
+  border-color: #f4f3ef;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.nq input::placeholder {
+  color: var(--ink-500);
+}
+
+.nq :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.nq .sel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.nq .sel:focus-within {
+  border-color: var(--ink-900);
+}
+
+.nq .sel select {
+  width: 100%;
+  font-size: var(--fs-item);
+  font-weight: 500;
+}
+
+.nq .sel select:disabled {
+  background: transparent;
+  color: var(--ink-900);
+  cursor: default;
+}
+
+.nq .cgrp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  padding: 0 16px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink-600);
+}
+
+.nq .cgrp:focus-within {
+  border-color: var(--ink-900);
+}
+
+.nq .cgrp input {
+  font: inherit;
+  font-size: var(--fs-item);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink-900);
+  box-shadow: none;
+}
+
+/* ---- the customers found while typing ---- */
+
+.nq .cfind {
+  position: relative;
+}
+
+.nq .clist {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sheet);
+}
+
+.nq .clist li + li {
+  border-top: 1px solid var(--rule-faint);
+}
+
+.nq .clist button {
+  font: inherit;
+  width: 100%;
+  min-height: 32px;
+  padding: 8px 16px;
+  border: 0;
+  background: var(--white);
+  color: var(--ink-900);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nq .clist button:hover:not(:disabled) {
+  background: #f4f3ef;
+  color: var(--ink-900);
+}
+
+.nq .clist b {
+  font-weight: 600;
+}
+
+.nq .clist .mono {
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.nq .clist .cnone {
+  padding: 12px 16px;
+  color: var(--ink-600);
+}
+
+/* ---- the grey boxes inside a section ---- */
+
+.nq .box {
+  border: 1px solid var(--rule);
+  background: #fafaf7;
+  padding: 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nq .tog {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.nq .tog:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  color: var(--ink-900);
+}
+
+.nq .tog i {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink-900);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+}
+
+.nq .tog[aria-pressed='true'] {
+  border-color: var(--ink-900);
+}
+
+.nq .tog[aria-pressed='true'] i {
+  background: var(--ink-900);
+}
+
+.nq .cpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nq .cchip {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink-900);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nq .cchip:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  color: var(--ink-900);
+}
+
+.nq .cchip[aria-pressed='true'],
+.nq .cchip[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: var(--white);
+}
+
+/* ---- the item rows ---- */
+
+.nq .sizes {
+  border: 1px solid var(--rule);
+}
+
+.nq .irow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 70px 60px minmax(0, 1.4fr) 38px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: var(--fs-body);
+}
+
+.nq .irow.mc {
+  grid-template-columns: minmax(0, 1.2fr) 70px minmax(0, 1.1fr) 60px minmax(0, 1.2fr) 38px;
+}
+
+.nq .irow + .irow {
+  border-top: 1px solid var(--rule-faint);
+}
+
+.nq .irow.hd {
+  padding: 8px 16px;
+  background: #f4f3ef;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+
+.nq .ssel .sel {
+  height: 32px;
+}
+
+.nq .ssel .sel select {
+  font-size: var(--fs-body);
+  padding: 0 32px 0 12px;
+}
+
+.nq .rmx {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  justify-self: end;
+}
+
+.nq .rmx:hover:not(:disabled) {
+  border-color: var(--rule);
+  color: var(--alert);
+}
+
+.nq .nosize {
+  border: 1.5px dashed var(--dash);
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--ink-600);
+}
+
+.nq .nosize b {
+  display: block;
+  color: var(--ink-900);
+  font-size: var(--fs-item);
+}
+
+.nq .qadd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1.4fr) 44px;
+  gap: 8px;
+}
+
+.nq .qadd.mc {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 72px minmax(0, 1.2fr) 44px;
+}
+
+.nq .plus {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ink-900);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nq .plus:hover:not(:disabled) {
+  background: var(--ink-700);
+  color: var(--white);
+}
+
+/* ---- add-ons ---- */
+
+.nq .aline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--dash);
+}
+
+.nq .aline b {
+  font-weight: 600;
+}
+
+.nq .aline span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.nq .aline em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-600);
+  font-size: var(--fs-body);
+}
+
+.nq .arow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px auto;
+  gap: 8px;
+}
+
+.nq .rm {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nq .rm:hover:not(:disabled) {
+  color: var(--alert);
+}
+
+/* ---- the server's price breakdown, restyled here only ---- */
+
+.nq .workings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.nq .workings-head h2 {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.nq .workings .quiet {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.nq .workings table.list {
+  border: 1px solid var(--rule);
+  font-size: var(--fs-body);
+}
+
+.nq .workings table.list th {
+  padding: 8px 16px;
+  background: #f4f3ef;
+  border-bottom: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+
+.nq .workings table.list td {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rule-faint);
+  vertical-align: top;
+}
+
+.nq .workings table.list td.money,
+.nq .workings table.list td.count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+}
+
+.nq .line-part {
+  display: block;
+  color: var(--ink-600);
+  font-size: var(--fs-small);
+}
+
+.nq .folded-lines {
+  margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: #fafaf7;
+}
+
+.nq .folded-lines > summary {
+  padding: 12px 16px;
+  color: var(--ink-600);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nq .folded-lines > summary:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.nq .folded-lines[open] > summary {
+  border-bottom: 1px solid var(--rule);
+}
+
+.nq .folded-lines .list {
+  border: 0;
+  background: var(--white);
+}
+
+.nq .totals {
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1.5px solid var(--ink-900);
+}
+
+.nq .totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--dash);
+}
+
+.nq .totals dt {
+  color: var(--ink-600);
+  font-size: var(--fs-body);
+}
+
+.nq .totals dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nq .totals .grand {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.nq .totals .grand dt {
+  color: var(--ink-900);
+  font-size: var(--fs-item);
+  font-weight: 600;
+}
+
+.nq .totals .grand dd {
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---- sending, and the customer's link ---- */
+
+.nq .sendrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.nq .sendrow > .fld,
+.nq .sendrow > .inp {
+  flex: 1;
+}
+
+.nq a.obtn {
+  text-decoration: none;
+}
+
+.nq .locked {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.nq .locked svg {
+  flex: none;
+  margin-top: 4px;
+}
+
+.nq .terms {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  background: #fafaf7;
+  font-size: var(--fs-body);
+}
+
+.nq .terms b {
+  font-weight: 600;
+}
+
+/* ---- the pinned total ---- */
+
+/* Label over its caption, then the amount, then the pieces (the board). */
+.nq .tot {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-areas:
+    'tk v q'
+    'tc v q';
+  align-items: center;
+  column-gap: 16px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.nq .tot .tk {
+  grid-area: tk;
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.nq .tot .tc {
+  grid-area: tc;
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+}
+
+.nq .tot .v {
+  grid-area: v;
+  font-size: var(--fs-stat);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nq .tot .q {
+  grid-area: q;
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+  padding-left: 16px;
+  border-left: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.nq .dfa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Not on the board: the short sign that Save Document worked. */
+.nq .dfa .saved {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+/*
+ * The board shows no phone layout for this popup. These are the simplest
+ * stacks that keep every box usable at 390px wide.
+ */
+@media (max-width: 820px) {
+  .nq .sec {
+    padding: 16px 16px 24px;
+  }
+
+  .nq .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /*
+   * Sleeve, size, qty and remove on the first line; the collar and the note
+   * wrap onto lines of their own.
+   */
+  .nq .irow,
+  .nq .irow.mc {
+    grid-template-columns: minmax(0, 1fr) 56px 44px 38px;
+    row-gap: 4px;
+  }
+
+  .nq .irow > .c-collar,
+  .nq .irow > .c-note {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  .nq .irow.hd > .c-collar,
+  .nq .irow.hd > .c-note {
+    display: none;
+  }
+
+  .nq .irow > .c-note:empty {
+    display: none;
+  }
+
+  .nq .qadd,
+  .nq .qadd.mc {
+    grid-template-columns: minmax(0, 1fr) 80px 44px;
+  }
+
+  .nq .qadd > .q-collar,
+  .nq .qadd > .q-note {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  .nq .arow {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+
+  .nq .arow > .obtn {
+    grid-column: 1 / -1;
+  }
+
+  .nq .sendrow {
+    flex-wrap: wrap;
+  }
+
+  /* "Grand Total" and the amount on one line, the caption and pieces under it. */
+  .nq .tot {
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      'tk v'
+      'tc q';
+    align-items: baseline;
+    column-gap: 12px;
+  }
+
+  .nq .tot .tc {
+    font-size: var(--fs-small);
+  }
+
+  .nq .tot .v {
+    font-size: var(--fs-page);
+  }
+
+  .nq .tot .q {
+    padding-left: 0;
+    border-left: 0;
+    font-size: var(--fs-small);
+  }
+}
+
+/* ---- New Customer beside the search, the board's .crow and .ncust ---- */
+
+.nq .cfind{display:flex;gap:12px}
+.nq .cfind .cgrp{flex:1;min-width:0}
+.nq .ncust{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:0;border-radius:2px;background:#18181B;color:#FFFFFF;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none}
+.nq .ncust:hover{background:var(--ink-700);color:#FFFFFF;border:0}

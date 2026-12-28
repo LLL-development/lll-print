@@ -1,257 +1,97 @@
-/* --- Print Jobs View: Summary Ribbon & Scan-Friendly Queue --- */
-.jobs-summary-strip {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
+/*
+ * Print Jobs, copied as it is from canvas-F Jobs.html, under .pj so it reaches
+ * only this page. The menu, top bar, page head and stat cards are the shared
+ * pieces at the Dashboard's sizes (title 26px with no icon, numbers 32px,
+ * 16px gaps), so the board's own .phead, .ticon and .stats are left out.
+ * The old global rules in app.css are put back to the board's values at the end.
+ */
+
+.pj{display:flex;flex-direction:column;gap:16px}
+.pj .filters{display:flex;flex-wrap:wrap;gap:12px;padding:16px 16px}
+.pj .search{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;flex:1 1 300px;min-width:0}
+.pj .search:focus-within{border-color:#18181B}
+.pj .search input{font:inherit;font-size:var(--fs-body);flex:1;min-width:0;border:0;outline:0;background:transparent;color:#18181B}
+.pj input::placeholder{color:#6B6B72}
+.pj .sel{position:relative;display:flex;align-items:center;height:32px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF}
+.pj .sel select{font:inherit;font-size:var(--fs-body);font-weight:600;height:100%;padding:0 32px 0 12px;border:0;outline:0;background:transparent;color:#18181B;appearance:none;-webkit-appearance:none;cursor:pointer}
+.pj .sel svg{position:absolute;right:10px;pointer-events:none}
+.pj .tog{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 16px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.pj .tog i{width:14px;height:14px;border:1.5px solid #18181B;border-radius:2px;display:inline-flex;align-items:center;justify-content:center}
+.pj .tog[aria-pressed="true"]{border-color:#18181B;color:#18181B}
+.pj .tog[aria-pressed="true"] i{background:#18181B;color:#FFFFFF}
+.pj .chipbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.pj .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pj .units{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1.5px dashed #8A8780;border-radius:2px;color:#18181B;background:#F6F5F1}
+.pj .chip{font:inherit;font-size:var(--fs-body);font-weight:600;height:32px;padding:0 12px;border:1.5px solid #CFCDC5;border-radius:2px;background:#FFFFFF;color:#18181B;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.pj .chip:hover{border-color:#18181B}
+.pj .chip[aria-pressed="true"]{background:#18181B;border-color:#18181B;color:#FFFFFF;font-weight:600}
+.pj .chip .c{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small)}
+.pj .chipbar .sel{height:32px}
+.pj .chipbar .sel select{font-size:var(--fs-body)}
+.pj .jobs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.pj .mwrap{position:relative;display:inline-flex}
+.pj .mmenu{position:absolute;right:0;top:42px;z-index:6;min-width:200px;background:#FFFFFF;border:1.5px solid #18181B;border-radius:2px;box-shadow:4px 4px 0 #D9D7D0;display:flex;flex-direction:column;padding:4px}
+.pj .mmenu button{display:flex;align-items:center;justify-content:flex-start;width:100%;font:inherit;font-size:var(--fs-body);font-weight:600;text-align:left;height:32px;padding:0 12px;border:0;background:transparent;color:#18181B;cursor:pointer;border-radius:2px}
+.pj .mmenu button:hover{background:#F4F3EF}
+.pj .mmenu .warn{color:var(--alert);border-top:1px solid #E4E2DB;border-radius:0}
+.pj .job{background:#FFFFFF;border:1px solid #CFCDC5;border-left:5px solid #18181B;border-radius:3px;box-shadow:4px 4px 0 #D9D7D0;padding:16px 24px 16px;display:flex;gap:16px;align-items:flex-start}
+.pj .job.late{border-color:var(--alert);border-left-color:var(--alert)}
+.pj .job.done{border-left-color:#B8B5AC}
+.pj .jmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.pj .jtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pj .badge{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;letter-spacing: 0.04em;text-transform:uppercase;padding:4px 8px;border:1.5px solid #18181B;border-radius:2px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;color:#18181B;background:#FFFFFF}
+.pj .badge.solid{background:#18181B;color:#FFFFFF}
+.pj .badge.quiet{border-color:#8A8780;color:#55555C}
+.pj .badge.due{background:var(--alert);border-color:var(--alert);color:#FFFFFF}
+.pj .jid{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;color:#3F3F46}
+.pj .dpill{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;display:inline-flex;align-items:center;gap:4px;color:#3F3F46}
+.pj .dpill.due{color:var(--alert)}
+.pj .jt{min-width:0;overflow-wrap:anywhere;margin:0;font-size:var(--fs-section);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.pj .jmeta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;font-size:var(--fs-body);color:#55555C}
+.pj .jmeta b{color:#18181B;font-weight:600}
+.pj .jmeta .u{display:inline-flex;align-items:center;gap:4px;color:#18181B;font-weight:600;font-variant-numeric:tabular-nums}
+.pj .svc{display:inline-flex;align-items:center;gap:8px}
+.pj .pill{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;letter-spacing: 0.04em;text-transform:uppercase;padding:4px 8px;background:#F0EFEA;border:1px solid #CFCDC5;border-radius:2px;white-space:nowrap;color:#18181B}
+.pj .more-svc{font-family:'IBM Plex Mono',monospace;font-size:var(--fs-small);font-weight:600;color:#3F3F46}
+.pj .acts{display:flex;align-items:center;gap:4px;flex:none}
+.pj .ibtn{width:28px;height:28px;border:1px solid transparent;border-radius:2px;background:transparent;color:#3F3F46;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pj .ibtn:hover{border-color:#CFCDC5;color:#18181B}
+.pj .empty{border:1.5px dashed #B8B5AC;padding:40px 16px;text-align:center;color:#55555C;font-size:var(--fs-body);display:flex;flex-direction:column;align-items:center;gap:8px;background:#FFFFFF}
+.pj .empty h2{margin:0;font-size:var(--fs-section);font-weight:600;color:#18181B}
+.pj .empty p{margin:0;max-width:380px}
+@media (max-width:820px){
+.pj .filters{padding:12px}
+.pj .filters .sel{flex:1}
+.pj .filters .sel select{width:100%}
+.pj .filters .tog{flex:1 0 100%;justify-content:center}
+.pj .chipbar .sel{width:100%}
+.pj .chipbar .sel select{width:100%}
+.pj .job{flex-direction:column;padding:16px 16px}
+.pj .jmain{align-self:stretch}
+.pj .acts{align-self:stretch;justify-content:space-between;border-top:1px solid #EFEDE7;padding-top:8px}
+.pj .ibtn{min-width:44px;min-height:44px}
+/* Phone tap targets: search, Type, Customer and Sort controls are 44px high; the box's border sits outside. */
+.pj .filters .search,.pj .filters .sel,.pj .chipbar .sel{height:auto}
+.pj .filters .search input,.pj .filters .sel select,.pj .chipbar .sel select{height:44px}
 }
 
-.jobs-summary-pill {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  padding: 5px 12px;
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+/* The job's title opens the job popup, so it is a button that reads as the board's heading. */
+.pj .jt button{white-space:normal;font:inherit;color:inherit;text-align:left;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer}
+.pj .jt button:hover{text-decoration:underline;text-underline-offset:3px}
 
-.summary-pill-label {
-  color: var(--muted);
-}
+/* The board's focus ring: magenta, 2px, 2px away. */
+.pj :is(button, a, input, select):focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}
 
-.jobs-summary-pill b {
-  color: var(--ink);
-  font-weight: 700;
-}
+/* ---- put the old global app.css rules back to the board's values ---- */
 
-.job-board-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.toolbar-search-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 260px;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0 12px;
-  height: 38px;
-}
-
-.toolbar-search-wrap:focus-within {
-  border-color: var(--green);
-}
-
-.search-icon {
-  font-size: 13px;
-  color: #94a3b8;
-}
-
-.search-input {
-  border: 0;
-  outline: none;
-  background: transparent;
-  width: 100%;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-.toolbar-filter-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.filter-select-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.filter-select-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.filter-select {
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #ffffff;
-  padding: 0 10px;
-  color: var(--ink);
-  font-size: 13px;
-  outline: none;
-}
-
-.filter-select:focus {
-  border-color: var(--green);
-}
-
-/* Structured Job Queue */
-.structured-job-queue {
-  display: flex;
-  flex-direction: column;
-}
-
-.queue-list-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(0, 1.1fr);
-  gap: 16px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.queue-list-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-}
-
-.structured-job-card {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px 16px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(0, 1.1fr);
-  align-items: center;
-  gap: 16px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.structured-job-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
-}
-
-.queue-card-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.queue-number-badge {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #047857;
-  padding: 6px 9px;
-  border-radius: 8px;
-  font: 800 13px Manrope;
-  flex-shrink: 0;
-}
-
-.queue-item-details {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.queue-customer-name {
-  font-size: 14px;
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.queue-spec-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.queue-primary-desc {
-  color: #334155;
-}
-
-.queue-spec-divider {
-  color: #cbd5e1;
-}
-
-.queue-qty-pill {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.queue-extra-count {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.queue-card-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.queue-card-status-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
-}
-
-.queue-due-info {
-  text-align: right;
-}
-
-.queue-due-caption {
-  display: block;
-  font-size: 9px;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.queue-due-val {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.queue-view-btn {
-  border: 1px solid var(--line);
-  background: #f8fafc;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.12s ease;
-}
-
-.queue-view-btn:hover {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-}
+.pj .search input,
+.pj .search input:focus{padding:0;width:auto;box-shadow:none}
+.pj .sel select:focus{box-shadow:none}
+.pj .tog:hover:not(:disabled),
+.pj .chip:hover:not(:disabled){border-color:#18181B;color:#18181B}
+.pj .tog[aria-pressed="true"]:hover:not(:disabled){border-color:var(--ink-700);color:#18181B}
+.pj .chip[aria-pressed="true"]:hover:not(:disabled){color:#FFFFFF}
+.pj .ibtn:hover:not(:disabled){border-color:#CFCDC5;color:#18181B}
+.pj .mmenu button:hover:not(:disabled){border:0;color:#18181B}
+.pj .mmenu .warn:hover:not(:disabled){color:var(--alert);border-top:1px solid #E4E2DB}
+.pj .jt button:hover:not(:disabled){border:0;color:inherit}

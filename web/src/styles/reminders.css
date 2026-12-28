@@ -1,0 +1,164 @@
+/*
+ * Reminders, copied from canvas-F Cards.html at the Dashboard's sizes
+ * (16px gaps, 14px by 16px card padding).
+ */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+}
+
+/* Same height as the segmented control beside it. */
+.bar .search {
+  width: 320px;
+  height: 32px;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.rcard {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+  padding: 16px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.rtop .tbtn {
+  height: 28px;
+}
+
+.rname {
+  margin: 0;
+  font-size: var(--fs-item);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.rmeta {
+  margin: -8px 0 0;
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.rmeta b {
+  color: var(--ink-900);
+  font-weight: 600;
+}
+
+.rbox {
+  margin: 0;
+  background: #f6f5f1;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-body);
+}
+
+.rline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rline dt {
+  color: var(--ink-600);
+}
+
+.rline dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.rline dd.due {
+  color: var(--alert);
+}
+
+.ract {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ract .primary {
+  height: 32px;
+  font-size: var(--fs-body);
+  padding: 0 16px;
+  margin-left: auto;
+}
+
+.restore {
+  padding: 0 12px 12px;
+}
+
+@media (max-width: 1100px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .bar {
+    padding: 12px;
+  }
+
+  .bar .search,
+  .bar .seg {
+    width: 100%;
+  }
+
+  /* The four tabs do not fit a phone: the row scrolls inside itself. */
+  .bar .seg {
+    overflow-x: auto;
+  }
+
+  .bar .seg button {
+    flex: 1 0 auto;
+    padding: 0 12px;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ract .sbtn,
+  .ract .primary {
+    flex: 1;
+    height: 32px;
+    justify-content: center;
+  }
+}

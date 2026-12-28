@@ -1,0 +1,582 @@
+/*
+ * Customer quotation, copied from canvas-F CustomerQuote.html.
+ *
+ * Everything sits under .cq, so it reaches only this public page. The old
+ * global h1, h2, p, button and table rules in app.css are overridden here
+ * where they would leak in.
+ */
+
+.cq {
+  font-family: var(--font-text);
+  color: var(--ink-900);
+  background: var(--paper);
+  min-height: 100vh;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+.cq :is(h1, h2, p, ul, dl, dd) {
+  margin: 0;
+}
+
+.cq :is(button, a):focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.cq .mono {
+  font-family: var(--font-mono);
+}
+
+.cq .reg {
+  display: flex;
+  height: 4px;
+}
+
+.cq .reg i {
+  flex: 1;
+}
+
+.cq .reg .c { background: var(--cyan); }
+.cq .reg .m { background: var(--magenta); }
+.cq .reg .y { background: var(--yellow); }
+.cq .reg .k { background: var(--ink-900); }
+
+/* ---- the top bar ---- */
+
+.cq .bar {
+  background: var(--white);
+  border-bottom: 1px solid var(--shade);
+}
+
+.cq .bar-in {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cq .shop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cq .logo {
+  width: 40px;
+  height: 40px;
+  background: var(--ink-900);
+  color: var(--white);
+  font-weight: 600;
+  font-size: var(--fs-item);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+}
+
+.cq .shop b {
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cq .acts {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cq .primary,
+.cq .obtn {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  height: 32px;
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.cq .primary {
+  padding: 0 16px;
+  border: 0;
+  background: var(--ink-900);
+  color: var(--white);
+}
+
+.cq .primary:hover:not(:disabled) {
+  background: var(--ink-700);
+  border-color: var(--ink-700);
+  color: var(--white);
+}
+
+.cq .obtn {
+  padding: 0 16px;
+  border: 1.5px solid var(--ink-900);
+  background: var(--white);
+  color: var(--ink-900);
+}
+
+.cq .obtn:hover {
+  background: #f4f3ef;
+  color: var(--ink-900);
+}
+
+/* ---- the document ---- */
+
+.cq .wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.cq .doc {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+  padding: 40px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.cq .dtop {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 24px;
+  border-bottom: 1.5px solid var(--ink-900);
+}
+
+.cq .from b {
+  display: block;
+  font-size: var(--fs-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cq .from span {
+  display: block;
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.cq .ttl {
+  text-align: right;
+}
+
+.cq .ttl .k {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.cq .ttl h1 {
+  margin: 4px 0 12px;
+  font-size: var(--fs-stat);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.cq .meta {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+  justify-content: end;
+  font-size: var(--fs-body);
+}
+
+.cq .meta dt {
+  color: var(--ink-600);
+  text-align: right;
+}
+
+.cq .meta dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A passed validity date is the one magenta thing on the page. */
+.cq .expired {
+  padding: 12px 16px;
+  border: 1.5px solid var(--alert);
+  border-radius: var(--radius);
+  color: var(--alert);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  margin-bottom: 16px;
+  background: var(--white);
+}
+
+.cq .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.cq .k {
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+  font-weight: 400;
+}
+
+.cq .blk .k {
+  margin-bottom: 8px;
+}
+
+.cq .blk p {
+  font-size: var(--fs-body);
+}
+
+.cq .blk p b {
+  font-weight: 600;
+}
+
+.cq .blk dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: var(--fs-body);
+}
+
+.cq .blk dt {
+  color: var(--ink-600);
+}
+
+.cq .blk dd {
+  font-weight: 600;
+}
+
+/* ---- the priced lines ---- */
+
+.cq table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cq .lines th {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  text-align: left;
+  padding: 8px 12px;
+  background: #f4f3ef;
+  border-bottom: 1px solid var(--ink-900);
+}
+
+.cq .lines th.n,
+.cq .lines td.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cq .lines td {
+  padding: 12px;
+  border-bottom: 1px solid var(--rule-soft);
+  vertical-align: top;
+}
+
+.cq .lines td b {
+  display: block;
+  font-weight: 600;
+}
+
+.cq .lines td small {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+}
+
+/* Shown only on a phone, where the Qty column is gone. */
+.cq .lines .times {
+  display: none;
+}
+
+/* ---- size and quantity ---- */
+
+.cq .sz .k {
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.cq .sz th,
+.cq .sz td {
+  padding: 8px 12px;
+  border: 1px solid var(--rule-soft);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cq .sz thead th {
+  background: #f4f3ef;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.cq .sz th.left,
+.cq .sz th[scope='row'] {
+  text-align: left;
+}
+
+.cq .sz th[scope='row'] {
+  font-weight: 600;
+}
+
+.cq .sz tfoot td,
+.cq .sz tfoot th {
+  font-weight: 600;
+  background: #fafaf7;
+}
+
+.cq .sz .note,
+.cq .sz .named {
+  margin: 8px 0 0;
+  font-size: var(--fs-small);
+  color: var(--ink-600);
+}
+
+.cq .sz .named {
+  padding-left: 16px;
+}
+
+.cq .sz .named span {
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+/* ---- terms and the total ---- */
+
+.cq .bottom {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 32px;
+  align-items: start;
+}
+
+.cq .terms .k {
+  margin-bottom: 8px;
+}
+
+.cq .terms ul {
+  padding-left: 16px;
+  font-size: var(--fs-body);
+  color: var(--ink-700);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cq .terms p {
+  margin: 0 0 16px;
+  font-size: var(--fs-body);
+  color: var(--ink-700);
+}
+
+.cq .fin {
+  border: 1.5px solid var(--ink-900);
+}
+
+.cq .fin div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.cq .fin div + div {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.cq .fin .gt {
+  background: var(--ink-900);
+  color: var(--white);
+  font-weight: 600;
+  font-size: var(--fs-section);
+}
+
+.cq .thanks {
+  text-align: center;
+  font-size: var(--fs-body);
+  color: var(--ink-600);
+}
+
+.cq .cq-wait {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--ink-600);
+}
+
+.cq .cq-refused {
+  padding: 12px 16px;
+  background: var(--white);
+  border: 1.5px solid var(--ink-900);
+  border-radius: var(--radius);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .cq .bar-in {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .cq .acts {
+    width: 100%;
+  }
+
+  .cq .acts > * {
+    flex: 1;
+  }
+
+  .cq .wrap {
+    padding: 16px 16px 32px;
+  }
+
+  .cq .doc {
+    padding: 24px 16px;
+  }
+
+  .cq .two,
+  .cq .bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .cq .ttl {
+    text-align: left;
+  }
+
+  .cq .meta {
+    justify-content: start;
+  }
+
+  .cq .meta dt {
+    text-align: left;
+  }
+
+  .cq .szscroll {
+    overflow-x: auto;
+  }
+
+  /* Each priced line stacks: description on top, "qty x unit price" and the
+     amount on one row below it. Nothing scrolls sideways. */
+  .cq .lines thead {
+    display: none;
+  }
+
+  .cq .lines tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  .cq .lines td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .cq .lines td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .cq .lines td.qty {
+    display: none;
+  }
+
+  .cq .lines td.each {
+    text-align: left;
+    color: var(--ink-600);
+  }
+
+  .cq .lines .times {
+    display: inline;
+  }
+
+  .cq .lines td.amt {
+    font-weight: 600;
+  }
+}
+
+/* Download PDF prints the document alone, as a plain sheet. */
+@media print {
+  .cq {
+    background: var(--white);
+    min-height: 0;
+  }
+
+  .cq .reg,
+  .cq .bar {
+    display: none;
+  }
+
+  .cq .wrap {
+    max-width: none;
+    padding: 0;
+  }
+
+  .cq .doc {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .cq .fin .gt {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* Expired: a clear label at the top; the page stays readable. */
+.cq .expired {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cq .expired .xtag {
+  padding: 2px 8px;
+  background: var(--alert);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cq .expired span {
+  font-weight: 400;
+  color: var(--ink-900);
+}
+
+/* Bill to: the courier's delivery address under the customer. */
+.cq .blk .dk {
+  margin: 12px 0 4px;
+}
+
+.cq .blk p.addr {
+  white-space: pre-line;
+}

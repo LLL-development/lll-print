@@ -1,6 +1,11 @@
 package my.lllprint.server.order;
 
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +20,8 @@ import my.lllprint.server.catalogue.CustomerPriceRepository;
 import my.lllprint.server.contacts.Contact;
 import my.lllprint.server.contacts.ContactRepository;
 import my.lllprint.server.identity.AskingAccount;
+import my.lllprint.server.shop.Shop;
+import my.lllprint.server.shop.ShopRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +43,17 @@ public class OrderService {
 
 	private static final String QUOTATION = "quotation";
 
+	/** The shop's own day, which is what a validity date is measured against (NFR-2.3). */
+	private static final ZoneId THE_SHOPS_DAY = ZoneId.of("Asia/Kuala_Lumpur");
+
+	/**
+	 * 32 random bytes behind the customer's link. Long enough that guessing one
+	 * is not a thing anybody does, and unrelated to Q-0001 (SEC-5).
+	 */
+	private static final int LINK_BYTES = 32;
+
+	private static final SecureRandom RANDOM = new SecureRandom();
+
 	private final QuotationRepository quotations;
 
 	private final QuotationSpecificationRepository specifications;
@@ -54,11 +72,15 @@ public class OrderService {
 
 	private final ContactRepository contacts;
 
+	private final ShopRepository shops;
+
+	private final Clock clock;
+
 	public OrderService(QuotationRepository quotations, QuotationSpecificationRepository specifications,
 			QuotationGarmentGroupRepository garmentGroups, QuotationSizeRepository sizes,
 			QuotationChargeRepository charges, DocumentNumberRepository numbers,
 			CatalogueOptionRepository options, CustomerPriceRepository customerPrices,
-			ContactRepository contacts) {
+			ContactRepository contacts, ShopRepository shops, Clock clock) {
 		this.quotations = quotations;
 		this.specifications = specifications;
 		this.garmentGroups = garmentGroups;
@@ -68,20 +90,18 @@ public class OrderService {
 		this.options = options;
 		this.customerPrices = customerPrices;
 		this.contacts = contacts;
+		this.shops = shops;
+		this.clock = clock;
 	}
 
 	/**
-	 * Starts a draft. The job title is the first thing typed, and the order is
-	 * known by it from then on (FR-1.2).
+	 * Starts a draft. The job title may still be blank; a draft needs no title
+	 * until it is sent (BUILD_PLAN finish run fixes).
 	 */
 	@Transactional
 	public Quotation startDraft(AskingAccount account, String jobTitle) {
-		String title = tidy(jobTitle);
-		if (title == null) {
-			throw new Refused(Refusal.INVALID, "The order needs a job title.",
-					Map.of("jobTitle", "Type what this order is called."));
-		}
-		return quotations.saveAndFlush(new Quotation(account.shopId(), nextNumber(account), title));
+		return quotations.saveAndFlush(
+				new Quotation(account.shopId(), nextNumber(account), jobTitle == null ? "" : jobTitle.strip()));
 	}
 
 	/**
@@ -145,12 +165,14 @@ public class OrderService {
 				chargesToPrice, typed.shippingChargeSen());
 		PriceWorkings workings = OrderPricing.workOut(toPrice);
 
-		quotation.typedOnTheForm(tidy(typed.jobTitle()), customer == null ? null : customer.id(),
+		quotation.typedOnTheForm(typed.jobTitle().strip(), customer == null ? null : customer.id(),
 				customer == null ? null : customer.name(),
 				customer == null ? null : customer.phone(),
 				customer == null ? null : customer.email(),
 				customer == null ? null : customer.address(),
 				typed.dateWanted(), tidy(typed.sourceNote()), typed.shippingChargeSen());
+		String handOver = handOverOf(typed.handOver());
+		quotation.handOverIs(handOver, "collect".equals(handOver) ? null : tidy(typed.deliveryAddress()));
 		quotation.totals(workings.lines().get(0).eachSen(), workings.itemSubtotalSen(), workings.grandTotalSen());
 
 		writeTheLevels(account, quotation, specificationsToPrice, groupsToPrice, chargesToPrice, typed);
@@ -158,11 +180,114 @@ public class OrderService {
 		return read(account, quotation.id());
 	}
 
+	/**
+	 * Sends it to the customer: the validity date is set, the customer's link is
+	 * made, and from here what the customer was shown is frozen (FR-2.3, FR-2.4,
+	 * SEC-9a).
+	 *
+	 * <p>Nothing is sent anywhere by the server. It makes the link; Admin copies
+	 * it and sends it themselves (FR-2.4).
+	 *
+	 * <p>Only a draft can be sent. A second send is refused rather than quietly
+	 * making a second link, because the customer may already be holding the
+	 * first one.
+	 */
+	@Transactional
+	public SavedOrder send(AskingAccount account, Long id, LocalDate validUntil) {
+		Quotation quotation = mine(account, id);
+
+		if (!quotation.isDraft()) {
+			throw new Refused(Refusal.NOT_POSSIBLE_NOW, "This order has already been sent.");
+		}
+		if (quotation.jobTitle() == null || quotation.jobTitle().isBlank()) {
+			throw new Refused(Refusal.INVALID, "Type the job title before sending.",
+					Map.of("jobTitle", "Type what this order is called."));
+		}
+		if (quotation.needsADeliveryAddress() && quotation.deliveryAddress() == null) {
+			throw new Refused(Refusal.INVALID, "Type the delivery address before sending.",
+					Map.of("deliveryAddress", "A courier order needs a delivery address."));
+		}
+		if (validUntil == null) {
+			throw new Refused(Refusal.INVALID, "Say how long these prices are good for.",
+					Map.of("validUntil", "Choose the last day this quotation is good for."));
+		}
+		if (validUntil.isBefore(today())) {
+			throw new Refused(Refusal.INVALID, "That date has already passed.",
+					Map.of("validUntil", "Choose today or a day after it."));
+		}
+
+		SavedOrder beforeSending = load(quotation);
+		if (beforeSending.workings().pieces() <= 0) {
+			throw new Refused(Refusal.NOT_POSSIBLE_NOW,
+					"There is nothing on this order yet, so there is nothing to send.");
+		}
+
+		quotation.sent(validUntil, aLinkNobodyCanGuess(), clock.instant());
+		quotations.flush();
+
+		return load(quotation);
+	}
+
+	/**
+	 * Deletes a draft and everything typed on it. A draft was never shown to the
+	 * customer, so nothing points at it; a sent quotation is never deleted. Its
+	 * Q number is not handed out again.
+	 */
+	@Transactional
+	public void deleteDraft(AskingAccount account, Long id) {
+		Quotation quotation = mine(account, id);
+		if (!quotation.isDraft()) {
+			throw new Refused(Refusal.NOT_POSSIBLE_NOW,
+					"Only a draft can be deleted. This quotation has already been sent.");
+		}
+		for (QuotationGarmentGroup group : garmentGroups.findByQuotationIdOrderBySortOrderAscIdAsc(quotation.id())) {
+			sizes.deleteByGarmentGroupId(group.id());
+		}
+		sizes.flush();
+		garmentGroups.deleteByQuotationId(quotation.id());
+		specifications.deleteByQuotationId(quotation.id());
+		charges.deleteByQuotationId(quotation.id());
+		garmentGroups.flush();
+		quotations.delete(quotation);
+		quotations.flush();
+	}
+
 	/** One order, all three levels, and the total worked out again from them (SEC-7). */
 	@Transactional(readOnly = true)
 	public SavedOrder read(AskingAccount account, Long id) {
-		Quotation quotation = mine(account, id);
+		return load(mine(account, id));
+	}
 
+	/**
+	 * The customer's copy, found by the link and nothing else (FR-2.4, SEC-5).
+	 *
+	 * <p>This is the only read in the server that is not scoped by a signed-in
+	 * account, so the token does all the work: it reaches exactly one quotation,
+	 * and the shop comes off the row that is found. There is no way to list, to
+	 * search, or to reach anything else from here.
+	 *
+	 * <p>A quotation past its validity date still answers and says so. Passing
+	 * the date deletes and changes nothing (FR-2.3).
+	 */
+	@Transactional(readOnly = true)
+	public CustomerCopy readByPublicToken(String token) {
+		String link = tidy(token);
+		if (link == null) {
+			throw new Refused(Refusal.NOT_FOUND, "This link does not open a quotation.");
+		}
+		Quotation quotation = quotations.findByPublicToken(link)
+				// A dead link, a withdrawn one and one that never existed are all
+				// answered identically, so nothing is revealed (SEC-5).
+				.orElseThrow(() -> new Refused(Refusal.NOT_FOUND, "This link does not open a quotation."));
+
+		Shop shop = shops.findById(quotation.shopId())
+				.orElseThrow(() -> new Refused(Refusal.NOT_FOUND, "This link does not open a quotation."));
+
+		return new CustomerCopy(shop, load(quotation), quotation.hasPassedItsValidityDate(today()));
+	}
+
+	/** One order with its levels and its working out, however it was found. */
+	private SavedOrder load(Quotation quotation) {
 		List<QuotationSpecification> savedSpecifications =
 				specifications.findByQuotationIdOrderBySortOrderAscIdAsc(quotation.id());
 		List<QuotationGarmentGroup> savedGroups =
@@ -191,9 +316,13 @@ public class OrderService {
 				.toList();
 
 		PriceWorkings workings = OrderPricing.workOut(new OrderToPrice(
-				// A one-off price is already stored in the base line, so reading
-				// back needs no override.
-				null, toPriceSpecifications, toPriceGroups, toPriceCharges, quotation.shippingChargeSen()));
+				// The base price per piece shown at save time (typed override or
+				// catalogue price) is frozen on the quotation itself; reusing it here
+				// is what keeps every re-read matching what was saved (FR-2.2), instead
+				// of recomputing from the material's own saved price, which ignores a
+				// typed override.
+				quotation.pricePerPieceSen(), toPriceSpecifications, toPriceGroups, toPriceCharges,
+				quotation.shippingChargeSen()));
 
 		return new SavedOrder(quotation, savedSpecifications, savedGroups, sizesByGroup, savedCharges, workings);
 	}
@@ -336,10 +465,47 @@ public class OrderService {
 		}
 	}
 
+	/**
+	 * Collect at shop or Delivery. The courier is chosen at Sent out, so a
+	 * courier sent here (an older form) is kept as Delivery. Empty is collect.
+	 */
+	private static String handOverOf(String typed) {
+		String plan = tidy(typed);
+		if (plan == null) {
+			return "collect";
+		}
+		if (my.lllprint.server.job.JobService.COURIERS.contains(plan)) {
+			return "delivery";
+		}
+		if (!"collect".equals(plan) && !"delivery".equals(plan)) {
+			throw new Refused(Refusal.INVALID, "Choose how the order is handed over.",
+					Map.of("handOver", "Use collect or delivery."));
+		}
+		return plan;
+	}
+
 	private static ChargedPer chargedPer(String chargedPer) {
 		return ChargedPer.find(chargedPer == null ? "" : chargedPer.strip())
 				.orElseThrow(() -> new Refused(Refusal.INVALID, "Say how this charge is made.",
 						Map.of("chargedPer", "Use piece or order.")));
+	}
+
+	/** The shop's own day, not the server's (NFR-2.3). */
+	private LocalDate today() {
+		return LocalDate.ofInstant(clock.instant(), THE_SHOPS_DAY);
+	}
+
+	/**
+	 * The customer's link (FR-2.4, SEC-5).
+	 *
+	 * <p>Random, not worked out from the quotation, so one link says nothing
+	 * about the next. Written in the URL-safe alphabet because it is going into
+	 * a web address that a person will paste into WhatsApp.
+	 */
+	private static String aLinkNobodyCanGuess() {
+		byte[] bytes = new byte[LINK_BYTES];
+		RANDOM.nextBytes(bytes);
+		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 	}
 
 	private static String tidy(String value) {
@@ -358,6 +524,13 @@ public class OrderService {
 			Map<Long, List<QuotationSize>> sizesByGroup,
 			List<QuotationCharge> charges,
 			PriceWorkings workings) {
+	}
+
+	/**
+	 * What the customer's link opens: the shop's own details, the order as it was
+	 * quoted, and whether the prices are still being offered (FR-2.3, FR-2.4).
+	 */
+	public record CustomerCopy(Shop shop, SavedOrder order, boolean hasPassedItsValidityDate) {
 	}
 
 }
